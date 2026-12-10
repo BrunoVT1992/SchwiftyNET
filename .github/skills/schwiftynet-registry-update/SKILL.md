@@ -1,6 +1,6 @@
 ---
 name: schwiftynet-registry-update
-description: Update and verify SchwiftyNET registry data, provenance, licensing, and parity against a pinned schwifty reference.
+description: Update and verify SchwiftyNET registry data against a pinned schwifty reference.
 ---
 
 # Registry updates
