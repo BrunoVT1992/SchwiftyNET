@@ -10,7 +10,7 @@ At implementation start, the solution is empty and the local Python source direc
 
 ## What the reference does
 
-The workspace is intended to contain a local reference input at `schwifty-python`, ignored by the parent repository and not a project dependency. The proposal records `20ea643e4c1c9f0adec4d5529977a47df13f3af1` (2026-11-26) as the inspected reference revision. At implementation start (2026-12-10), that directory has no nested `.git` metadata, so its contents cannot yet be verified against the recorded revision; the parent repository's commit is not evidence of the upstream revision. Treat the pinned source baseline as unverified until the exact upstream checkout and data snapshot are verified. Do not assume the checkout exists in CI, builds, packages, or downstream consumer environments.
+The workspace is intended to contain a local reference input at `schwifty-python`, ignored by the parent repository and not a project dependency. The proposal records `20ea643e4c1c9f0adec4d5529977a47df13f3af1` (2026-11-26) as the inspected reference revision. The local directory has no nested `.git` metadata, and the parent repository's commit is not evidence of the upstream revision. The upstream commit exists; the local bank, IBAN and SCL registry directories contain the same 60 files as its Git tree, with matching Git blob hashes either directly or after CRLF-to-LF normalization. The local `bic.py`, `domain.py`, `iban.py`, `registry.py` and `LICENSE` also match after line-ending normalization. The rest of the checkout and redistribution rights remain unverified, so the complete baseline and data provenance are not yet approved. Do not assume the checkout exists in CI, builds, packages, or downstream consumer environments.
 
 `schwifty` validates and normalizes an IBAN, uses its country-specific BBAN layout to extract a bank lookup key, and selects a BIC from its bank registry. Its documentation describes bank registries for **47 countries** and IBAN format specifications for **127 countries** at the inspected revision. Registry presence does not mean every bank code has a BIC. The bank registry combines generated and manually maintained records, and entries can have multiple BICs or retired/merged status. Country layouts can require multiple components, such as a bank code and branch code; extracting the same fixed substring from every IBAN is not sufficient.
 
@@ -66,9 +66,13 @@ The initial `Bic` type validates the same basic structure as registry lookups: e
 
 `Bic.CandidatesFromBankCode` creates ranked, canonical, deduplicated BIC objects from a caller-supplied bank registry. It throws `KeyNotFoundException` for an unknown bank code and returns an immutable empty list for a known code without BICs. `Bic.FromBankCode` returns the first candidate and throws `KeyNotFoundException` for either an unknown code or a known code without a BIC. Tests cover synthetic country and bank records, including cross-country BICs, ranking and missing mappings; real-country and bank parity remains untestable until verified data is available.
 
+`Bic.GetBanks` returns immutable, ranked direct current- or legacy-BIC matches scoped to the BIC country, retaining duplicate records; it does not fall back for branches. `Bic.FindBank` returns the first direct match, or falls back to the primary-office BIC if a branch has no direct match. `Bic.Exists` checks direct matches only; its domestic-bank-code, bank-name and short-name metadata queries preserve ranked order, deduplicate values and use the same branch fallback as `FindBank`. `Bic.Type` classifies the second location character; `Iban.GetBicCandidates` and `Bban.GetBicCandidates` return ranked canonical BIC strings or an empty list for unknown or unmapped banks. Equal-rank records use .NET ordinal name and bank-code ordering; this can differ from Python Unicode code-point ordering for supplementary characters. Tests cover that adaptation and synthetic statuses, duplicates, country scoping, current and legacy branch fallback, missing records and composite lookup keys. Real-bank parity remains untestable until verified, redistributable data is available.
+
 `IbanSpecificationRegistry` indexes caller-supplied specifications by normalized country code, includes aspirational entries, rejects duplicate country codes and exposes immutable country and specification lists. `GetSpecification` returns null for an unlisted country and rejects malformed codes. The registry does not include specifications or automatically select them during parsing; tests use synthetic countries until verified, redistributable country data is available.
 
-The generator project and its tests were removed at the owner's request. Runtime API source and registry classes belong to the single `SchwiftyNET\SchwiftyNET.csproj` library project. No registry content is committed yet because the source revision and redistribution rights remain unverified. **The library must contain no JSON reader, JSON resource or runtime JSON dependency; registry data must be directly readable compiled C# classes or collections.** A safe, reproducible development-time data update procedure remains to be determined without adding a generator project.
+`Iban.IsInSepaZone` and `Iban.IsAspirational` validate a caller-supplied specification before returning its country metadata. Country-level SEPA status does not establish a bank's scheme participation. Tests cover both values of each flag and invalid specifications; real-country metadata remains unavailable until verified, redistributable data is included.
+
+The generator project and its tests were removed at the owner's request. Runtime API source and registry classes belong to the single `SchwiftyNET\SchwiftyNET.csproj` library project. No registry content is committed yet because redistribution rights and the full source baseline remain unverified. **The library must contain no JSON reader, JSON resource or runtime JSON dependency; registry data must be directly readable compiled C# classes or collections.** A safe, reproducible development-time data update procedure remains to be determined without adding a generator project.
 
 The removed validator previously reported 34,142 bank records after v2 expansion, 127 merged IBAN specification entries, and 4,724 SCL BIC entries from the local `schwifty-python\schwifty` directory. These historical counts are not independently verified against the proposal's pinned reference revision.
 
@@ -229,6 +233,7 @@ Work proceeds iteratively, not strictly in numbered order: establish the referen
 
 #### 6.2. BIC properties and value semantics
 - [x] Expose normalized and canonical BIC strings, components, formatted text and value semantics, with tests for eight-character, primary-office and branch forms.
+- [x] Classify BIC type from the second location character, testing every ASCII alphanumeric possibility.
 - [ ] Implement BIC normalization, equality, canonical and formatted forms, and component access.
 - [ ] Add and run xUnit tests for every component and representation, `XXX` canonicalization, casing, equality and invalid inputs.
 
@@ -245,16 +250,21 @@ Work proceeds iteratively, not strictly in numbered order: establish the referen
 #### 6.5. Bank and country registry queries
 - [x] Index caller-supplied bank records by country, bank code and country-scoped current or legacy BIC, with immutable results and focused tests.
 - [x] Index caller-supplied country specifications, including aspirational entries, with tests for lookup, unknown and malformed countries, duplicates, empty inputs and immutable results.
+- [x] Add ranked BIC-to-bank lookup over caller-supplied records, with tests for current and legacy BICs, duplicates, statuses, country scoping, branch fallback and ordinal tie-breaking.
+- [x] Expose BIC existence and deduplicated bank-code, name and short-name metadata over caller-supplied records, testing direct and legacy lookups, branch fallback, unknown records and immutable results.
+- [x] Expose aspirational country-layout status on IBANs using a validated caller-supplied specification, testing both values and invalid specifications.
 - [ ] Implement every public bank and country-specification query, including all-country enumeration, country and bank-code lookup, and reverse BIC/legacy-BIC lookups.
 - [ ] Add and run xUnit tests for every query, unknown and empty results, canonical BICs, duplicates, cross-country cases and immutable results.
 
 #### 6.6. SEPA scheme queries
 - [x] Index caller-supplied SEPA entries, preserving unknown-versus-empty scheme results, canonical BIC lookup and immutable sets.
 - [x] Resolve caller-supplied SEPA entries from BIC, IBAN and BBAN objects, falling back to the primary office only for unlisted branches; test each scheme, direct and fallback results, known empty and unknown cases.
+- [x] Expose country-level SEPA-zone status on IBANs using a validated caller-supplied specification, separately from bank scheme participation, testing both values and invalid specifications.
 - [ ] Implement SCL scheme queries and country/SEPA information, preserving unknown-versus-empty scheme semantics.
 - [ ] Add and run xUnit tests for every scheme, known and unknown BICs, empty participation, canonical forms and immutable results.
 
 #### 6.7. End-to-end IBAN-to-BIC lookup
+- [x] Expose ranked BIC candidates from IBAN and BBAN objects using caller-supplied specifications and bank records, testing missing mappings, ambiguous banks and composite lookup keys.
 - [ ] Integrate the lookup paths without implying account ownership or payment reachability.
 - [ ] Add and run xUnit tests for `DE89 3704 0044 0532 0130 00` resolving to `COBADEFF` at the pinned snapshot, plus missing, ambiguous, retired and composite-key cases.
 

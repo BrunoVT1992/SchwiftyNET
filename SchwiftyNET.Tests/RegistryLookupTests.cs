@@ -158,6 +158,66 @@ public sealed class RegistryLookupTests
     }
 
     [Fact]
+    public void IbanAndBbanExposeAllRankedCandidatesForCompositeBankCodes()
+    {
+        var specification = new IbanSpecification(
+            "ZZ", "2!n3!n10!n", 15, "ZZ2!n2!n3!n10!n", 19, false,
+            new Dictionary<BbanComponent, ComponentRange>
+            {
+                [BbanComponent.BankCode] = new(0, 2),
+                [BbanComponent.BranchCode] = new(2, 5)
+            },
+            [BbanComponent.BankCode, BbanComponent.BranchCode]);
+        var registry = new BankRegistry(
+        [
+            new Bank("ZZ", "00123", "BRANZZ01ABC", "Branch"),
+            new Bank("ZZ", "00123", "AAAAZZ01XXX", "Office", primary: true),
+            new Bank("ZZ", "00123", "AAAAZZ01", "Duplicate", primary: true),
+            new Bank("ZZ", "00123", "MERGZZ01", "Merged", status: BankStatus.Merged),
+            new Bank("ZZ", "00124", null, "No BIC")
+        ]);
+        var iban = Iban.FromBban(new Bban("ZZ", "001230000000001"), specification);
+        var knownWithoutBic = Iban.FromBban(new Bban("ZZ", "001240000000001"), specification);
+        var unknown = Iban.FromBban(new Bban("ZZ", "001250000000001"), specification);
+
+        Assert.Equal(["AAAAZZ01", "BRANZZ01ABC", "MERGZZ01"], iban.GetBicCandidates(specification, registry));
+        Assert.Equal(iban.GetBicCandidates(specification, registry), iban.Bban.GetBicCandidates(specification, registry));
+        Assert.Equal(iban.FindBic(specification, registry), iban.GetBicCandidates(specification, registry)[0]);
+        Assert.Empty(knownWithoutBic.GetBicCandidates(specification, registry));
+        Assert.Empty(knownWithoutBic.Bban.GetBicCandidates(specification, registry));
+        Assert.Empty(unknown.GetBicCandidates(specification, registry));
+        Assert.Empty(unknown.Bban.GetBicCandidates(specification, registry));
+        Assert.Throws<NotSupportedException>(() => ((IList<string>)iban.GetBicCandidates(specification, registry)).Clear());
+        Assert.Throws<NotSupportedException>(() => ((IList<string>)unknown.GetBicCandidates(specification, registry)).Clear());
+        Assert.Throws<ArgumentNullException>(() => iban.GetBicCandidates(specification, null!));
+        Assert.Throws<ArgumentNullException>(() => iban.Bban.GetBicCandidates(specification, null!));
+        Assert.Throws<ArgumentNullException>(() => iban.GetBicCandidates(null!, registry));
+        Assert.Throws<ArgumentNullException>(() => iban.Bban.GetBicCandidates(null!, registry));
+        var wrongCountry = new IbanSpecification("YY", "15!n", 15, "YY2!n15!n", 19, false);
+        Assert.Throws<IbanFormatException>(() => iban.GetBicCandidates(wrongCountry, registry));
+        Assert.Throws<BbanFormatException>(() => iban.Bban.GetBicCandidates(wrongCountry, registry));
+    }
+
+    [Fact]
+    public void IbanCandidatesUseIbanCountryEvenForCrossCountryBics()
+    {
+        var specification = new IbanSpecification(
+            "YY", "2!n13!n", 15, "YY2!n2!n13!n", 19, false,
+            new Dictionary<BbanComponent, ComponentRange> { [BbanComponent.BankCode] = new(0, 2) });
+        var registry = new BankRegistry(
+        [
+            new Bank("YY", "01", "BBBBZZ02", "Cross-border"),
+            new Bank("ZZ", "01", "CCCCZZ01", "Different IBAN country")
+        ]);
+        var iban = Iban.FromBban(new Bban("YY", "010000000000000"), specification);
+
+        Assert.Equal(["BBBBZZ02"], iban.GetBicCandidates(specification, registry));
+        Assert.Equal(["BBBBZZ02"], iban.Bban.GetBicCandidates(specification, registry));
+        Assert.Equal("BBBBZZ02", iban.FindBic(specification, registry));
+        Assert.Empty(Bic.Parse("BBBBZZ02").GetBanks(registry));
+    }
+
+    [Fact]
     public void SepaLookupDistinguishesUnknownFromKnownEmptyAndCanonicalizesPrimaryOffice()
     {
         var source = new List<SepaRegistryEntry>

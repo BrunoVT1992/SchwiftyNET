@@ -46,6 +46,36 @@ public sealed class IbanSpecificationValidationTests
         Assert.Throws<BbanFormatException>(() => wrongCountry.Bban.Validate(NumericSpecification));
     }
 
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public void IbanCountryMetadataUsesMatchingSpecification(bool inSepaZone, bool aspirational)
+    {
+        var specification = new IbanSpecification(
+            "ZZ", "15!n", 15, "ZZ2!n15!n", 19, inSepaZone, aspirational: aspirational);
+        var iban = Iban.FromBban(new Bban("ZZ", "123456789012345"), specification);
+
+        Assert.Equal(inSepaZone, iban.IsInSepaZone(specification));
+        Assert.Equal(aspirational, iban.IsAspirational(specification));
+    }
+
+    [Fact]
+    public void IbanCountryMetadataRejectsNullMismatchedAndInvalidSpecifications()
+    {
+        var iban = Iban.FromBban("ZZ", new Bban("ZZ", "A23456789012345"));
+        var otherCountry = new IbanSpecification("YY", "15!c", 15, "YY2!n15!c", 19, true);
+        var wrongFormat = new IbanSpecification("ZZ", "15!n", 15, "ZZ2!n15!n", 19, true);
+
+        Assert.Throws<ArgumentNullException>(() => iban.IsInSepaZone(null!));
+        Assert.Throws<ArgumentNullException>(() => iban.IsAspirational(null!));
+        Assert.Throws<IbanFormatException>(() => iban.IsInSepaZone(otherCountry));
+        Assert.Throws<IbanFormatException>(() => iban.IsAspirational(otherCountry));
+        Assert.Throws<IbanFormatException>(() => iban.IsInSepaZone(wrongFormat));
+        Assert.Throws<IbanFormatException>(() => iban.IsAspirational(wrongFormat));
+    }
+
     [Fact]
     public void FromBbanWithSpecificationRejectsInvalidFormatAndCountry()
     {

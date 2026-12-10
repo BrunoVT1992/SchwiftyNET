@@ -161,6 +161,25 @@ public sealed class Iban : IEquatable<Iban>, IComparable<Iban>
         return Bban.GetComponent(specification, component);
     }
 
+    /// <summary>
+    /// Determines whether the supplied specification places this IBAN's country in the SEPA zone.
+    /// This does not establish that its bank participates in any SEPA scheme.
+    /// </summary>
+    /// <param name="specification">The matching country specification to validate and query.</param>
+    public bool IsInSepaZone(IbanSpecification specification)
+    {
+        Validate(specification);
+        return specification.InSepaZone;
+    }
+
+    /// <summary>Determines whether the supplied specification marks this IBAN's country layout as aspirational.</summary>
+    /// <param name="specification">The matching country specification to validate and query.</param>
+    public bool IsAspirational(IbanSpecification specification)
+    {
+        Validate(specification);
+        return specification.Aspirational;
+    }
+
     /// <summary>Returns the highest-ranked matching bank from the supplied registry, or null if unknown.</summary>
     /// <param name="specification">The specification defining the bank lookup components.</param>
     /// <param name="registry">The bank registry to query.</param>
@@ -177,6 +196,15 @@ public sealed class Iban : IEquatable<Iban>, IComparable<Iban>
     {
         Validate(specification);
         return Bban.FindBic(specification, registry);
+    }
+
+    /// <summary>Returns ranked, distinct BIC candidates, or an empty list when no mapping is available.</summary>
+    /// <param name="specification">The specification defining the bank lookup components.</param>
+    /// <param name="registry">The bank registry to query.</param>
+    public IReadOnlyList<string> GetBicCandidates(IbanSpecification specification, BankRegistry registry)
+    {
+        Validate(specification);
+        return Bban.GetBicCandidates(specification, registry);
     }
 
     /// <summary>Returns BIC or primary-office schemes, or an empty set when participation is unknown.</summary>

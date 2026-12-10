@@ -160,6 +160,16 @@ public sealed class Bban : IEquatable<Bban>, IComparable<Bban>
         return registry.FindBic(CountryCode, GetBankLookupKey(specification));
     }
 
+    /// <summary>Returns ranked, distinct BIC candidates, or an empty list when no mapping is available.</summary>
+    /// <param name="specification">The specification defining the bank lookup components.</param>
+    /// <param name="registry">The bank registry to query.</param>
+    public IReadOnlyList<string> GetBicCandidates(IbanSpecification specification, BankRegistry registry)
+    {
+        ArgumentNullException.ThrowIfNull(registry);
+        var banks = registry.GetBanksByCode(CountryCode, GetBankLookupKey(specification));
+        return BankRegistry.GetBicCandidatesForBanks(banks);
+    }
+
     /// <summary>Returns BIC or primary-office schemes, or an empty set when participation is unknown.</summary>
     /// <param name="specification">The specification defining the bank lookup components.</param>
     /// <param name="bankRegistry">The bank registry used to find the BIC.</param>

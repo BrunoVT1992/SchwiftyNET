@@ -201,4 +201,141 @@ public sealed class BicTests
         Assert.Throws<ArgumentException>(() => Bic.CandidatesFromBankCode("Z", "001", registry));
         Assert.Throws<ArgumentException>(() => Bic.FromBankCode("Z", "001", registry));
     }
+
+    [Fact]
+    public void BankLookupRanksDirectMatchesAndPreservesDuplicatesWithinBicCountry()
+    {
+        var alphaFirst = new Bank("ZZ", "001", "AAAAZZ01", "Alpha", primary: true, legacyBic: "AAAAZZ01XXX");
+        var alphaSecond = new Bank("ZZ", "002", "AAAAZZ01XXX", "Alpha", primary: true);
+        var beta = new Bank("ZZ", "003", "AAAAZZ01", "Beta", primary: true);
+        var secondary = new Bank("ZZ", "004", "AAAAZZ01", "A Secondary");
+        var branch = new Bank("ZZ", "005", "AAAAZZ01ABC", "A Branch", primary: true, legacyBic: "AAAAZZ01");
+        var noBic = new Bank("ZZ", "006", null, "A No BIC", primary: true, legacyBic: "AAAAZZ01");
+        var merged = new Bank("ZZ", "007", "AAAAZZ01", "Merged", primary: true, status: BankStatus.Merged);
+        var closed = new Bank("ZZ", "008", "AAAAZZ01", "Closed", status: BankStatus.Closed);
+        var delisted = new Bank("ZZ", "009", "AAAAZZ01", "Delisted", status: BankStatus.Delisted);
+        var foreign = new Bank("YY", "010", "AAAAZZ01", "Foreign", primary: true);
+        var registry = new BankRegistry(
+            [delisted, branch, alphaSecond, noBic, closed, alphaFirst, merged, beta, secondary, alphaFirst, foreign]);
+        var bic = Bic.Parse("aaaazz01xxx");
+
+        var records = bic.GetBanks(registry);
+
+        Assert.Equal([alphaFirst, alphaFirst, alphaSecond, beta, secondary, branch, noBic, merged, closed, delisted], records);
+        Assert.Same(alphaFirst, bic.FindBank(registry));
+        Assert.Equal(records, Bic.Parse("AAAAZZ01").GetBanks(registry));
+        Assert.Throws<NotSupportedException>(() => ((IList<Bank>)records).Clear());
+    }
+
+    [Fact]
+    public void BankLookupFallsBackOnlyWhenBranchHasNoDirectRecords()
+    {
+        var office = new Bank("YY", "001", "BBBBYY02", "Office");
+        var branch = new Bank("YY", "002", "BBBBYY02ABC", "Branch", status: BankStatus.Closed);
+        var registry = new BankRegistry([office, branch]);
+        var unlistedBranch = Bic.Parse("BBBBYY02DEF");
+        var listedBranch = Bic.Parse("BBBBYY02ABC");
+
+        Assert.Empty(unlistedBranch.GetBanks(registry));
+        Assert.Same(office, unlistedBranch.FindBank(registry));
+        Assert.Equal([branch], listedBranch.GetBanks(registry));
+        Assert.Same(branch, listedBranch.FindBank(registry));
+        Assert.Same(office, Bic.Parse("BBBBYY02XXX").FindBank(registry));
+        Assert.Empty(Bic.Parse("CCCCYY02").GetBanks(registry));
+        Assert.Null(Bic.Parse("CCCCYY02").FindBank(registry));
+        Assert.Null(Bic.Parse("CCCCYY02ABC").FindBank(registry));
+        Assert.Throws<ArgumentNullException>(() => listedBranch.GetBanks(null!));
+        Assert.Throws<ArgumentNullException>(() => unlistedBranch.FindBank(null!));
+    }
+
+    [Fact]
+    public void BankLookupBreaksEqualRankTiesUsingOrdinalNames()
+    {
+        var supplementary = new Bank("YY", "001", "BBBBYY02", "\U00010000");
+        var privateUse = new Bank("YY", "002", "BBBBYY02", "\uE000");
+        var registry = new BankRegistry([privateUse, supplementary]);
+
+        Assert.Equal([supplementary, privateUse], Bic.Parse("BBBBYY02").GetBanks(registry));
+    }
+
+    [Fact]
+    public void TypeUsesEveryPossibleSecondLocationCharacter()
+    {
+        const string characters = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        foreach (var character in characters)
+        {
+            var expected = character switch
+            {
+                '0' => BicType.Testing,
+                '1' => BicType.Passive,
+                '2' => BicType.ReverseBilling,
+                _ => BicType.Default
+            };
+
+            Assert.Equal(expected, Bic.Parse("AAAAZZ0" + character).Type);
+        }
+    }
+
+    [Fact]
+    public void BankMetadataReturnsDistinctRankedValuesAndFallsBackOnlyForUnlistedBranches()
+    {
+        var first = new Bank("ZZ", "001", "AAAAZZ01", "Alpha", "A", primary: true);
+        var second = new Bank("ZZ", "002", "AAAAZZ01", "Alpha", "A");
+        var emptyCode = new Bank("ZZ", "", "AAAAZZ01", "Gamma", "");
+        var merged = new Bank("ZZ", "003", "AAAAZZ01", "Beta", "B", status: BankStatus.Merged);
+        var directBranch = new Bank("ZZ", "004", "AAAAZZ01ABC", "Branch");
+        var foreign = new Bank("YY", "005", "AAAAZZ01", "Foreign", "F");
+        var registry = new BankRegistry([merged, second, emptyCode, first, first, directBranch, foreign]);
+        var office = Bic.Parse("AAAAZZ01");
+        var unlistedBranch = Bic.Parse("AAAAZZ01DEF");
+        var listedBranch = Bic.Parse("AAAAZZ01ABC");
+
+        Assert.Equal(["001", "002", "003"], office.GetDomesticBankCodes(registry));
+        Assert.Equal(["Alpha", "Gamma", "Beta"], office.GetBankNames(registry));
+        Assert.Equal(["A", "B"], office.GetBankShortNames(registry));
+        Assert.Equal(office.GetDomesticBankCodes(registry), unlistedBranch.GetDomesticBankCodes(registry));
+        Assert.Equal(office.GetBankNames(registry), unlistedBranch.GetBankNames(registry));
+        Assert.Equal(office.GetBankShortNames(registry), unlistedBranch.GetBankShortNames(registry));
+        Assert.Equal(["004"], listedBranch.GetDomesticBankCodes(registry));
+        Assert.Equal(["Branch"], listedBranch.GetBankNames(registry));
+        Assert.Empty(listedBranch.GetBankShortNames(registry));
+        Assert.True(office.Exists(registry));
+        Assert.True(Bic.Parse("AAAAZZ01XXX").Exists(registry));
+        Assert.True(listedBranch.Exists(registry));
+        Assert.False(unlistedBranch.Exists(registry));
+        Assert.Same(first, unlistedBranch.FindBank(registry));
+        Assert.Throws<NotSupportedException>(() => ((IList<string>)office.GetBankNames(registry)).Clear());
+        Assert.Throws<NotSupportedException>(() => ((IList<string>)listedBranch.GetBankShortNames(registry)).Clear());
+    }
+
+    [Fact]
+    public void BankMetadataReturnsEmptyForUnknownBicsAndRejectsNullRegistries()
+    {
+        var bic = Bic.Parse("BBBBYY02ABC");
+        var registry = new BankRegistry([]);
+
+        Assert.Empty(bic.GetDomesticBankCodes(registry));
+        Assert.Empty(bic.GetBankNames(registry));
+        Assert.Empty(bic.GetBankShortNames(registry));
+        Assert.False(bic.Exists(registry));
+        Assert.Throws<ArgumentNullException>(() => bic.GetDomesticBankCodes(null!));
+        Assert.Throws<ArgumentNullException>(() => bic.GetBankNames(null!));
+        Assert.Throws<ArgumentNullException>(() => bic.GetBankShortNames(null!));
+        Assert.Throws<ArgumentNullException>(() => bic.Exists(null!));
+    }
+
+    [Fact]
+    public void BankMetadataSupportsLegacyBicsAndUnlistedLegacyBranches()
+    {
+        var bank = new Bank("YY", "001", "NEWXYY02", "Current", "Short", legacyBic: "OLDXYY02XXX");
+        var registry = new BankRegistry([bank]);
+        var legacyOffice = Bic.Parse("OLDXYY02");
+        var legacyBranch = Bic.Parse("OLDXYY02ABC");
+
+        Assert.True(legacyOffice.Exists(registry));
+        Assert.False(legacyBranch.Exists(registry));
+        Assert.Equal(["001"], legacyBranch.GetDomesticBankCodes(registry));
+        Assert.Equal(["Current"], legacyBranch.GetBankNames(registry));
+        Assert.Equal(["Short"], legacyBranch.GetBankShortNames(registry));
+    }
 }

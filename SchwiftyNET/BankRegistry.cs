@@ -102,6 +102,11 @@ public sealed class BankRegistry
             throw new KeyNotFoundException("No bank records were found for the supplied country and bank code.");
         }
 
+        return GetBicCandidatesForBanks(banks);
+    }
+
+    internal static IReadOnlyList<string> GetBicCandidatesForBanks(IReadOnlyList<Bank> banks)
+    {
         var candidates = RankBanks(banks)
             .Where(bank => !string.IsNullOrEmpty(bank.Bic))
             .Select(bank => BicCode.Canonicalize(bank.Bic!))
@@ -126,7 +131,7 @@ public sealed class BankRegistry
             .Select(bank => BicCode.Canonicalize(bank.Bic!))
             .FirstOrDefault();
 
-    private static IOrderedEnumerable<Bank> RankBanks(IEnumerable<Bank> banks) => banks
+    internal static IOrderedEnumerable<Bank> RankBanks(IEnumerable<Bank> banks) => banks
         .OrderByDescending(bank => StatusRank(bank.Status))
         .ThenByDescending(bank => !string.IsNullOrEmpty(bank.Bic))
         .ThenByDescending(bank => !string.IsNullOrEmpty(bank.Bic) && BicCode.Canonicalize(bank.Bic).Length == 8)

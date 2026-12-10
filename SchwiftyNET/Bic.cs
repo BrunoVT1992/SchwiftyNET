@@ -50,6 +50,15 @@ public sealed class Bic : IEquatable<Bic>, IComparable<Bic>
     /// <summary>Gets the two-character location code.</summary>
     public string LocationCode => Value.Substring(6, 2);
 
+    /// <summary>Gets the category indicated by the second location-code character.</summary>
+    public BicType Type => Value[7] switch
+    {
+        '0' => BicType.Testing,
+        '1' => BicType.Passive,
+        '2' => BicType.ReverseBilling,
+        _ => BicType.Default
+    };
+
     /// <summary>Gets the three-character branch code, or an empty string when it is absent.</summary>
     public string BranchCode => Value[8..];
 
@@ -129,6 +138,77 @@ public sealed class Bic : IEquatable<Bic>, IComparable<Bic>
         }
 
         return candidates[0];
+    }
+
+    /// <summary>
+    /// Returns ranked bank records directly matching this BIC, without falling back to the primary office.
+    /// </summary>
+    /// <param name="registry">The bank registry to query.</param>
+    public IReadOnlyList<Bank> GetBanks(BankRegistry registry)
+    {
+        ArgumentNullException.ThrowIfNull(registry);
+        var records = BankRegistry.RankBanks(registry.GetBanksByBic(Value))
+            .ThenBy(bank => bank.Name, StringComparer.Ordinal)
+            .ThenBy(bank => bank.BankCode, StringComparer.Ordinal)
+            .ToArray();
+        return Array.AsReadOnly(records);
+    }
+
+    /// <summary>
+    /// Returns the highest-ranked matching bank, falling back to the primary office for an unlisted branch.
+    /// Returns null if no bank is found.
+    /// </summary>
+    /// <param name="registry">The bank registry to query.</param>
+    public Bank? FindBank(BankRegistry registry)
+    {
+        return GetBanksWithFallback(registry).FirstOrDefault();
+    }
+
+    /// <summary>Determines whether this BIC has a direct bank-registry match, without branch fallback.</summary>
+    /// <param name="registry">The bank registry to query.</param>
+    public bool Exists(BankRegistry registry)
+    {
+        ArgumentNullException.ThrowIfNull(registry);
+        return registry.GetBanksByBic(Value).Count != 0;
+    }
+
+    /// <summary>Returns distinct domestic bank codes from ranked matching bank records.</summary>
+    /// <param name="registry">The bank registry to query, including primary-office fallback for unlisted branches.</param>
+    public IReadOnlyList<string> GetDomesticBankCodes(BankRegistry registry) =>
+        GetBankValues(registry, bank => bank.BankCode);
+
+    /// <summary>Returns distinct full bank names from ranked matching bank records.</summary>
+    /// <param name="registry">The bank registry to query, including primary-office fallback for unlisted branches.</param>
+    public IReadOnlyList<string> GetBankNames(BankRegistry registry) =>
+        GetBankValues(registry, bank => bank.Name);
+
+    /// <summary>Returns distinct nonempty short bank names from ranked matching bank records.</summary>
+    /// <param name="registry">The bank registry to query, including primary-office fallback for unlisted branches.</param>
+    public IReadOnlyList<string> GetBankShortNames(BankRegistry registry) =>
+        GetBankValues(registry, bank => bank.ShortName);
+
+    private IReadOnlyList<Bank> GetBanksWithFallback(BankRegistry registry)
+    {
+        var records = GetBanks(registry);
+        return records.Count == 0 && Value.Length == 11
+            ? new Bic(Value[..8]).GetBanks(registry)
+            : records;
+    }
+
+    private IReadOnlyList<string> GetBankValues(BankRegistry registry, Func<Bank, string?> selector)
+    {
+        var values = new List<string>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var bank in GetBanksWithFallback(registry))
+        {
+            var value = selector(bank);
+            if (!string.IsNullOrEmpty(value) && seen.Add(value))
+            {
+                values.Add(value);
+            }
+        }
+
+        return Array.AsReadOnly(values.ToArray());
     }
 
     /// <summary>
