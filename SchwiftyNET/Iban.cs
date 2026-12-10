@@ -142,6 +142,16 @@ public sealed class Iban : IEquatable<Iban>, IComparable<Iban>
         return Bban.FindBic(specification, registry);
     }
 
+    /// <summary>Returns the listed schemes, or an empty set when the BIC or its participation is unknown.</summary>
+    public IReadOnlySet<SepaScheme> GetSepaSchemes(
+        IbanSpecification specification,
+        BankRegistry bankRegistry,
+        SepaRegistry sepaRegistry)
+    {
+        Validate(specification);
+        return Bban.GetSepaSchemes(specification, bankRegistry, sepaRegistry);
+    }
+
     public bool Equals(Iban? other) =>
         other is not null && string.Equals(Value, other.Value, StringComparison.Ordinal);
 

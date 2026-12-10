@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using SchwiftyNET.Tools;
 
 namespace SchwiftyNET;
@@ -8,6 +9,8 @@ namespace SchwiftyNET;
 /// </summary>
 public sealed class Bban : IEquatable<Bban>, IComparable<Bban>
 {
+    private static readonly IReadOnlySet<SepaScheme> NoSepaSchemes = Array.Empty<SepaScheme>().ToFrozenSet();
+
     public Bban(string countryCode, string value)
     {
         ArgumentException.ThrowIfNullOrEmpty(countryCode);
@@ -33,6 +36,59 @@ public sealed class Bban : IEquatable<Bban>, IComparable<Bban>
     public int Length => Value.Length;
 
     public string Formatted => CodeFormatting.Group(Value);
+
+    public static Bban Parse(string countryCode, string value) => new(countryCode, value);
+
+    public static Bban Parse(string countryCode, string value, IbanSpecification specification)
+    {
+        ArgumentNullException.ThrowIfNull(specification);
+        var bban = new Bban(countryCode, value);
+        bban.Validate(specification);
+        return bban;
+    }
+
+    public static bool TryParse(string? countryCode, string? value, out Bban? bban)
+    {
+        bban = null;
+        if (string.IsNullOrEmpty(countryCode) || string.IsNullOrEmpty(value))
+        {
+            return false;
+        }
+
+        try
+        {
+            bban = new Bban(countryCode, value);
+            return true;
+        }
+        catch (BbanFormatException)
+        {
+            return false;
+        }
+    }
+
+    public static bool TryParse(
+        string? countryCode,
+        string? value,
+        IbanSpecification specification,
+        out Bban? bban)
+    {
+        ArgumentNullException.ThrowIfNull(specification);
+        bban = null;
+        if (string.IsNullOrEmpty(countryCode) || string.IsNullOrEmpty(value))
+        {
+            return false;
+        }
+
+        try
+        {
+            bban = Parse(countryCode, value, specification);
+            return true;
+        }
+        catch (BbanFormatException)
+        {
+            return false;
+        }
+    }
 
     public void Validate(IbanSpecification specification)
     {
@@ -71,6 +127,18 @@ public sealed class Bban : IEquatable<Bban>, IComparable<Bban>
     {
         ArgumentNullException.ThrowIfNull(registry);
         return registry.FindBic(CountryCode, GetBankLookupKey(specification));
+    }
+
+    /// <summary>Returns the listed schemes, or an empty set when the BIC or its participation is unknown.</summary>
+    public IReadOnlySet<SepaScheme> GetSepaSchemes(
+        IbanSpecification specification,
+        BankRegistry bankRegistry,
+        SepaRegistry sepaRegistry)
+    {
+        ArgumentNullException.ThrowIfNull(bankRegistry);
+        ArgumentNullException.ThrowIfNull(sepaRegistry);
+        var bic = FindBic(specification, bankRegistry);
+        return bic is null ? NoSepaSchemes : sepaRegistry.GetSchemes(bic) ?? NoSepaSchemes;
     }
 
     private string GetBankLookupKey(IbanSpecification specification)

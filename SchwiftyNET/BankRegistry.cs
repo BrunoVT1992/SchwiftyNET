@@ -58,13 +58,13 @@ public sealed class BankRegistry
 
     public IReadOnlyList<Bank> GetBanksByCountry(string countryCode)
     {
-        var country = NormalizeCountry(countryCode);
+        var country = CodeNormalization.NormalizeCountryCode(countryCode);
         return _byCountry.TryGetValue(country, out var banks) ? banks : NoBanks;
     }
 
     public IReadOnlyList<Bank> GetBanksByCode(string countryCode, string bankCode)
     {
-        var country = NormalizeCountry(countryCode);
+        var country = CodeNormalization.NormalizeCountryCode(countryCode);
         ArgumentNullException.ThrowIfNull(bankCode);
         var code = CodeNormalization.Normalize(bankCode);
         return _byCode.TryGetValue((country, code), out var banks) ? banks : NoBanks;
@@ -109,18 +109,6 @@ public sealed class BankRegistry
         .ThenByDescending(bank => !string.IsNullOrEmpty(bank.Bic) && BicCode.Canonicalize(bank.Bic).Length == 8)
         .ThenByDescending(bank => bank.Primary)
         .ThenByDescending(bank => string.IsNullOrEmpty(bank.Bic) ? string.Empty : BicCode.Canonicalize(bank.Bic), StringComparer.Ordinal);
-
-    private static string NormalizeCountry(string countryCode)
-    {
-        ArgumentNullException.ThrowIfNull(countryCode);
-        var country = CodeNormalization.Normalize(countryCode);
-        if (!CodeNormalization.IsCountryCode(country))
-        {
-            throw new ArgumentException("Country code must contain exactly two ASCII letters.", nameof(countryCode));
-        }
-
-        return country;
-    }
 
     private static int StatusRank(BankStatus status) => status switch
     {

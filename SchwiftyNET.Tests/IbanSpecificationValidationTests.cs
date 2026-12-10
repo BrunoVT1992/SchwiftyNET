@@ -91,4 +91,43 @@ public sealed class IbanSpecificationValidationTests
         Assert.Throws<ArgumentNullException>(() => bban.Validate(null!));
         Assert.Throws<ArgumentNullException>(() => Iban.TryParse(null, null!, out _));
     }
+
+    [Theory]
+    [InlineData("ZZ", "4!n", "1234", "12A4")]
+    [InlineData("YY", "4!c", "AB12", "AB1!")]
+    public void BbanParseWithSpecificationValidatesEachSuppliedLayout(
+        string countryCode, string format, string valid, string invalid)
+    {
+        var specification = new IbanSpecification(countryCode, format, 4, countryCode + "2!n" + format, 8, false);
+
+        Assert.Equal(valid, Bban.Parse(countryCode, valid, specification).Value);
+        Assert.True(Bban.TryParse(countryCode, valid, specification, out var parsed));
+        Assert.Equal(valid, parsed!.Value);
+        Assert.Throws<BbanFormatException>(() => Bban.Parse(countryCode, invalid, specification));
+        Assert.False(Bban.TryParse(countryCode, invalid, specification, out var rejected));
+        Assert.Null(rejected);
+        Assert.False(Bban.TryParse(countryCode, "123", specification, out _));
+        Assert.False(Bban.TryParse("XX", valid, specification, out _));
+        Assert.Throws<BbanFormatException>(() => Bban.Parse("XX", valid, specification));
+    }
+
+    [Theory]
+    [InlineData(null, "1234")]
+    [InlineData("", "1234")]
+    [InlineData("ZZ", null)]
+    [InlineData("ZZ", "")]
+    public void BbanTryParseWithSpecificationReturnsFalseForNullOrEmptyInput(string? countryCode, string? value)
+    {
+        var specification = new IbanSpecification("ZZ", "4!n", 4, "ZZ2!n4!n", 8, false);
+
+        Assert.False(Bban.TryParse(countryCode, value, specification, out var bban));
+        Assert.Null(bban);
+    }
+
+    [Fact]
+    public void BbanParsingRejectsNullSpecification()
+    {
+        Assert.Throws<ArgumentNullException>(() => Bban.Parse("ZZ", "1234", null!));
+        Assert.Throws<ArgumentNullException>(() => Bban.TryParse(null, null, null!, out _));
+    }
 }

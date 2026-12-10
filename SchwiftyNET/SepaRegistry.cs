@@ -1,5 +1,5 @@
-using System.Collections.Frozen;
 using SchwiftyNET.Tools;
+using System.Collections.Frozen;
 
 namespace SchwiftyNET;
 

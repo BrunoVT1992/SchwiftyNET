@@ -6,6 +6,59 @@ namespace SchwiftyNET.Tests;
 public sealed class RegistryLookupTests
 {
     [Fact]
+    public void SpecificationRegistryIndexesAllSuppliedCountriesAndPreservesAspirationalEntries()
+    {
+        var first = new IbanSpecification("ZZ", "15!n", 15, "ZZ2!n15!n", 19, false);
+        var aspirational = new IbanSpecification("YY", "15!c", 15, "YY2!n15!c", 19, false, aspirational: true);
+        var source = new List<IbanSpecification> { first, aspirational };
+        var registry = new IbanSpecificationRegistry(source);
+        source.Clear();
+
+        Assert.Equal(["ZZ", "YY"], registry.Countries);
+        Assert.Equal([first, aspirational], registry.Specifications);
+        Assert.Same(first, registry.GetSpecification(" z z "));
+        Assert.Same(aspirational, registry.GetSpecification("yy"));
+        Assert.True(registry.GetSpecification("YY")!.Aspirational);
+        Assert.Null(registry.GetSpecification("XX"));
+        Assert.Throws<NotSupportedException>(() => ((IList<string>)registry.Countries).Clear());
+        Assert.Throws<NotSupportedException>(() => ((IList<IbanSpecification>)registry.Specifications).Clear());
+
+        var iban = Iban.FromBban(new Bban("YY", "A00000000000001"), registry.GetSpecification("YY")!);
+        Assert.Equal(iban, Iban.Parse(iban.Value, registry.GetSpecification(iban.CountryCode)!));
+    }
+
+    [Fact]
+    public void SpecificationRegistryRejectsDuplicatesAndNullInputsAndSupportsEmptyRegistry()
+    {
+        var first = new IbanSpecification("ZZ", "15!n", 15, "ZZ2!n15!n", 19, false);
+        var duplicate = new IbanSpecification("zz", "15!c", 15, "ZZ2!n15!c", 19, false, aspirational: true);
+        var registry = new IbanSpecificationRegistry([]);
+
+        Assert.Empty(registry.Countries);
+        Assert.Empty(registry.Specifications);
+        Assert.Null(registry.GetSpecification("ZZ"));
+        Assert.Throws<ArgumentNullException>(() => new IbanSpecificationRegistry(null!));
+        Assert.Throws<ArgumentNullException>(() => new IbanSpecificationRegistry([null!]));
+        Assert.Throws<ArgumentNullException>(() => registry.GetSpecification(null!));
+        var exception = Assert.Throws<ArgumentException>(() => new IbanSpecificationRegistry([first, duplicate]));
+        Assert.Equal("specifications", exception.ParamName);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("Z")]
+    [InlineData("ZZZ")]
+    [InlineData("Z1")]
+    [InlineData("\u00c9Z")]
+    public void SpecificationRegistryRejectsMalformedCountryCodes(string countryCode)
+    {
+        var registry = new IbanSpecificationRegistry([]);
+
+        var exception = Assert.Throws<ArgumentException>(() => registry.GetSpecification(countryCode));
+        Assert.Equal("countryCode", exception.ParamName);
+    }
+
+    [Fact]
     public void BankLookupsPreserveDuplicatesAndScopeReverseBicLookupToBicCountry()
     {
         var local = new Bank("ZZ", "001", "AAAAZZ01XXX", "Local", legacyBic: "OLDXZZ01XXX");
@@ -124,6 +177,76 @@ public sealed class RegistryLookupTests
         Assert.Null(registry.GetSchemes("CCCCZZ01"));
         Assert.Throws<NotSupportedException>(() => ((ISet<SepaScheme>)schemes).Clear());
         Assert.Throws<FormatException>(() => registry.GetSchemes("BAD"));
+    }
+
+    [Theory]
+    [InlineData(SepaScheme.CreditTransfer)]
+    [InlineData(SepaScheme.CoreDirectDebit)]
+    [InlineData(SepaScheme.BusinessToBusinessDirectDebit)]
+    [InlineData(SepaScheme.CardClearing)]
+    public void IbanAndBbanResolveEachSepaSchemeUsingCompositeBankKey(SepaScheme scheme)
+    {
+        var specification = new IbanSpecification(
+            "ZZ", "2!n3!n10!n", 15, "ZZ2!n2!n3!n10!n", 19, false,
+            new Dictionary<BbanComponent, ComponentRange>
+            {
+                [BbanComponent.BankCode] = new(0, 2),
+                [BbanComponent.BranchCode] = new(2, 5)
+            },
+            [BbanComponent.BankCode, BbanComponent.BranchCode]);
+        var banks = new BankRegistry([new Bank("ZZ", "00123", "AAAAZZ01XXX", "Composite")]);
+        var sepa = new SepaRegistry([new SepaRegistryEntry("AAAAZZ01", [scheme])]);
+        var iban = Iban.FromBban(new Bban("ZZ", "001230000000001"), specification);
+
+        Assert.Equal([scheme], iban.GetSepaSchemes(specification, banks, sepa));
+        Assert.Equal([scheme], iban.Bban.GetSepaSchemes(specification, banks, sepa));
+        Assert.Throws<NotSupportedException>(() =>
+            ((ISet<SepaScheme>)iban.GetSepaSchemes(specification, banks, sepa)).Add(scheme));
+    }
+
+    [Theory]
+    [InlineData("01")]
+    [InlineData("02")]
+    [InlineData("03")]
+    [InlineData("04")]
+    public void IbanAndBbanReturnImmutableEmptySchemesForUnknownOrEmptyParticipation(string bankCode)
+    {
+        var specification = new IbanSpecification(
+            "YY", "2!n13!n", 15, "YY2!n2!n13!n", 19, false,
+            new Dictionary<BbanComponent, ComponentRange> { [BbanComponent.BankCode] = new(0, 2) });
+        var banks = new BankRegistry(
+        [
+            new Bank("YY", "01", null, "No BIC"),
+            new Bank("YY", "02", "AAAAYY01", "Unknown participation"),
+            new Bank("YY", "03", "BBBBYY01", "Empty participation")
+        ]);
+        var sepa = new SepaRegistry([new SepaRegistryEntry("BBBBYY01", [])]);
+        var iban = Iban.FromBban(new Bban("YY", bankCode + "0000000000000"), specification);
+
+        Assert.Empty(iban.GetSepaSchemes(specification, banks, sepa));
+        var schemes = iban.Bban.GetSepaSchemes(specification, banks, sepa);
+        Assert.Empty(schemes);
+        Assert.Throws<NotSupportedException>(() => ((ISet<SepaScheme>)schemes).Add(SepaScheme.CreditTransfer));
+    }
+
+    [Fact]
+    public void IbanAndBbanSepaLookupRejectsNullDependenciesAndMismatchedSpecification()
+    {
+        var specification = new IbanSpecification(
+            "ZZ", "15!n", 15, "ZZ2!n15!n", 19, false);
+        var wrongCountry = new IbanSpecification("YY", "15!n", 15, "YY2!n15!n", 19, false);
+        var banks = new BankRegistry([]);
+        var sepa = new SepaRegistry([]);
+        var iban = Iban.FromBban(new Bban("ZZ", "000000000000001"), specification);
+
+        Assert.Throws<ArgumentNullException>(() => iban.GetSepaSchemes(null!, banks, sepa));
+        Assert.Throws<ArgumentNullException>(() => iban.Bban.GetSepaSchemes(null!, banks, sepa));
+        Assert.Throws<ArgumentNullException>(() => iban.GetSepaSchemes(specification, null!, sepa));
+        Assert.Throws<ArgumentNullException>(() => iban.Bban.GetSepaSchemes(specification, null!, sepa));
+        Assert.Throws<ArgumentNullException>(() => iban.GetSepaSchemes(specification, banks, null!));
+        Assert.Throws<ArgumentNullException>(() => iban.Bban.GetSepaSchemes(specification, banks, null!));
+        Assert.Throws<IbanFormatException>(() => iban.GetSepaSchemes(wrongCountry, banks, sepa));
+        Assert.Throws<BbanFormatException>(() => iban.Bban.GetSepaSchemes(wrongCountry, banks, sepa));
     }
 
     [Fact]

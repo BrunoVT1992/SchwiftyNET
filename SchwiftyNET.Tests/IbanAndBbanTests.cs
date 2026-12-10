@@ -97,4 +97,33 @@ public sealed class IbanAndBbanTests
 
         Assert.Equal(parameterName, exception.ParamName);
     }
+
+    [Theory]
+    [InlineData(null, "1234")]
+    [InlineData("", "1234")]
+    [InlineData(" ", "1234")]
+    [InlineData("Z", "1234")]
+    [InlineData("ZZ", null)]
+    [InlineData("ZZ", "")]
+    [InlineData("ZZ", " ")]
+    [InlineData("ZZ", "123!")]
+    public void BbanTryParseReturnsFalseForInvalidInput(string? countryCode, string? value)
+    {
+        Assert.False(Bban.TryParse(countryCode, value, out var bban));
+        Assert.Null(bban);
+    }
+
+    [Fact]
+    public void BbanParseAndTryParseNormalizeValidInput()
+    {
+        var parsed = Bban.Parse("zz", "ab 123");
+
+        Assert.Equal("ZZ", parsed.CountryCode);
+        Assert.Equal("AB123", parsed.Value);
+        Assert.True(Bban.TryParse("zz", "ab 123", out var result));
+        Assert.Equal(parsed, result);
+        Assert.Throws<BbanFormatException>(() => Bban.Parse("ZZ", "123!"));
+        Assert.Throws<ArgumentNullException>(() => Bban.Parse(null!, "123"));
+        Assert.Throws<ArgumentException>(() => Bban.Parse("ZZ", ""));
+    }
 }
