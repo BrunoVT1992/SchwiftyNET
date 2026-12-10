@@ -15,11 +15,6 @@ Follow `docs\iban-to-bic-proposal.md` and the repository instructions.
   specification as the source. For each update, ask the user to download the
   newest TXT from that page and provide the file; do not assume an existing
   copy is current.
-- If `schwifty-python` is missing, clone the upstream repository into that
-  directory and verify the requested commit. If it already exists, inspect its
-  identity, remote and working tree first; do not overwrite or discard changes.
-  Stop if the directory is not a suitable verified checkout or its state cannot
-  be preserved.
 
 ## Update and verification
 

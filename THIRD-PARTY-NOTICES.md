@@ -15,8 +15,3 @@
   [SWIFT's IBAN specification](https://www.swift.com/standards/data-standards/iban-international-bank-account-number)
   as its source; bank registries have multiple sources and its SEPA updater
   identifies the [Bundesbank SCL directory](https://www.bundesbank.de/en/tasks/payment-systems/rps/sepa-clearer/scl-directory/scl-directory-626672).
-  Their redistribution rights have not been verified. No built-in IBAN-layout,
-  bank or SCL participation registry is included in this library.
-
-These notes do not grant rights to any third-party source. Complete the
-workplan's rights and notice review before public distribution.
