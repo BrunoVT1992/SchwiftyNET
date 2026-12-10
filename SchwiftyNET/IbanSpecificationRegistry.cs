@@ -1,5 +1,4 @@
 using System.Collections.Frozen;
-using SchwiftyNET.Tools;
 
 namespace SchwiftyNET;
 
@@ -20,7 +19,7 @@ public sealed class IbanSpecificationRegistry
         foreach (var specification in specifications)
         {
             ArgumentNullException.ThrowIfNull(specification);
-            if (!byCountry.TryAdd(specification.CountryCode, specification))
+            if (!byCountry.TryAdd(specification.CountryCode.Value, specification))
             {
                 throw new ArgumentException("Specifications contain duplicate country codes.", nameof(specifications));
             }
@@ -41,7 +40,7 @@ public sealed class IbanSpecificationRegistry
     /// <param name="countryCode">The country code to look up.</param>
     public IbanSpecification? GetSpecification(string countryCode)
     {
-        var country = CodeNormalization.NormalizeCountryCode(countryCode);
+        var country = CountryCode.Normalize(countryCode, nameof(countryCode));
         return _byCountry.TryGetValue(country, out var specification) ? specification : null;
     }
 
@@ -51,7 +50,7 @@ public sealed class IbanSpecificationRegistry
     public Iban ParseIban(string value)
     {
         var iban = Iban.Parse(value);
-        var specification = GetSpecification(iban.CountryCode)
+        var specification = GetSpecification(iban.CountryCode.Value)
             ?? throw new IbanFormatException("No IBAN specification is available for the country.");
         iban.Validate(specification);
         return iban;
@@ -68,7 +67,7 @@ public sealed class IbanSpecificationRegistry
             return false;
         }
 
-        var specification = GetSpecification(parsed.CountryCode);
+        var specification = GetSpecification(parsed.CountryCode.Value);
         if (specification is null)
         {
             return false;
@@ -93,7 +92,7 @@ public sealed class IbanSpecificationRegistry
     public Bban ParseBban(string countryCode, string value)
     {
         var bban = Bban.Parse(countryCode, value);
-        var specification = GetSpecification(bban.CountryCode)
+        var specification = GetSpecification(bban.CountryCode.Value)
             ?? throw new BbanFormatException("No BBAN specification is available for the country.");
         bban.Validate(specification);
         return bban;
@@ -111,7 +110,7 @@ public sealed class IbanSpecificationRegistry
             return false;
         }
 
-        var specification = GetSpecification(parsed.CountryCode);
+        var specification = GetSpecification(parsed.CountryCode.Value);
         if (specification is null)
         {
             return false;

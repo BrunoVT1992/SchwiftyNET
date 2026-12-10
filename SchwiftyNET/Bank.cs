@@ -1,5 +1,3 @@
-using SchwiftyNET.Tools;
-
 namespace SchwiftyNET;
 
 /// <summary>Describes a bank record supplied to a registry.</summary>
@@ -34,17 +32,14 @@ public sealed record Bank
         ArgumentNullException.ThrowIfNull(bankCode);
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentException.ThrowIfNullOrWhiteSpace(checksumAlgorithm);
-        if (!CodeNormalization.IsCountryCode(countryCode.AsSpan()))
-        {
-            throw new ArgumentException("Country code must contain exactly two ASCII letters.", nameof(countryCode));
-        }
+        var normalizedCountryCode = global::SchwiftyNET.CountryCode.Normalize(countryCode, nameof(countryCode));
 
         if (!Enum.IsDefined(status))
         {
             throw new ArgumentOutOfRangeException(nameof(status));
         }
 
-        CountryCode = CodeNormalization.Normalize(countryCode);
+        CountryCode = new CountryCode(normalizedCountryCode);
         BankCode = bankCode;
         Bic = bic;
         Name = name;
@@ -58,7 +53,7 @@ public sealed record Bank
     }
 
     /// <summary>Gets the normalized country code associated with the bank record.</summary>
-    public string CountryCode { get; }
+    public CountryCode CountryCode { get; }
 
     /// <summary>Gets the domestic bank lookup code, preserving its original characters and leading zeros.</summary>
     public string BankCode { get; }

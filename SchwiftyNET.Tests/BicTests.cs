@@ -18,7 +18,7 @@ public sealed class BicTests
         Assert.Equal(value, bic.Value);
         Assert.Equal(canonical, bic.CanonicalValue);
         Assert.Equal(bank, bic.BankCode);
-        Assert.Equal(country, bic.CountryCode);
+        Assert.Equal(new CountryCode(country), bic.CountryCode);
         Assert.Equal(location, bic.LocationCode);
         Assert.Equal(branch, bic.BranchCode);
         Assert.Equal(formatted, bic.Formatted);

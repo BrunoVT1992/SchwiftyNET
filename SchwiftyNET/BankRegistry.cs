@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using SchwiftyNET.Extensions;
 using SchwiftyNET.Tools;
 
 namespace SchwiftyNET;
@@ -28,22 +29,22 @@ public sealed class BankRegistry
         {
             ArgumentNullException.ThrowIfNull(bank);
             all.Add(bank);
-            Add(byCountry, bank.CountryCode, bank);
+            Add(byCountry, bank.CountryCode.Value, bank);
             if (!string.IsNullOrEmpty(bank.BankCode))
             {
-                Add(byCode, (bank.CountryCode, CodeNormalization.Normalize(bank.BankCode)), bank);
+                Add(byCode, (bank.CountryCode.Value, bank.BankCode.NormalizeCode()), bank);
             }
 
             var bic = string.IsNullOrEmpty(bank.Bic) ? null : BicCode.Canonicalize(bank.Bic);
             var legacyBic = string.IsNullOrEmpty(bank.LegacyBic) ? null : BicCode.Canonicalize(bank.LegacyBic);
             if (bic is not null)
             {
-                Add(byBic, (bank.CountryCode, bic), bank);
+                Add(byBic, (bank.CountryCode.Value, bic), bank);
             }
 
             if (legacyBic is not null && legacyBic != bic)
             {
-                Add(byBic, (bank.CountryCode, legacyBic), bank);
+                Add(byBic, (bank.CountryCode.Value, legacyBic), bank);
             }
         }
 
@@ -64,7 +65,7 @@ public sealed class BankRegistry
     /// <param name="countryCode">The country whose records are requested.</param>
     public IReadOnlyList<Bank> GetBanksByCountry(string countryCode)
     {
-        var country = CodeNormalization.NormalizeCountryCode(countryCode);
+        var country = CountryCode.Normalize(countryCode, nameof(countryCode));
         return _byCountry.TryGetValue(country, out var banks) ? banks : NoBanks;
     }
 
@@ -73,9 +74,9 @@ public sealed class BankRegistry
     /// <param name="bankCode">The domestic bank code to look up.</param>
     public IReadOnlyList<Bank> GetBanksByCode(string countryCode, string bankCode)
     {
-        var country = CodeNormalization.NormalizeCountryCode(countryCode);
+        var country = CountryCode.Normalize(countryCode, nameof(countryCode));
         ArgumentNullException.ThrowIfNull(bankCode);
-        var code = CodeNormalization.Normalize(bankCode);
+        var code = bankCode.NormalizeCode();
         return _byCode.TryGetValue((country, code), out var banks) ? banks : NoBanks;
     }
 

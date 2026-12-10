@@ -21,7 +21,7 @@ public sealed class RegistryModelsTests
             legacyName: "Old Example Bank",
             legacyBic: "OLDEXADE");
 
-        Assert.Equal("DE", bank.CountryCode);
+        Assert.Equal(new CountryCode("DE"), bank.CountryCode);
         Assert.Equal("00123", bank.BankCode);
         Assert.Equal("EXAMDEFF", bank.Bic);
         Assert.Equal("Example Bank", bank.Name);
@@ -53,6 +53,28 @@ public sealed class RegistryModelsTests
     }
 
     [Fact]
+    public void RegistryModelsNormalizeCountryCodesAndRejectMalformedCodes()
+    {
+        var bank = new Bank(" d e ", "001", null, "Example");
+        var specification = new IbanSpecification(" d e ", "18!n", 18, "DE2!n18!n", 22, true);
+
+        Assert.Equal(new CountryCode("DE"), bank.CountryCode);
+        Assert.Equal(new CountryCode("DE"), specification.CountryCode);
+        Assert.Equal("countryCode", Assert.Throws<ArgumentException>(() =>
+            new Bank("D1", "001", null, "Example")).ParamName);
+        Assert.Equal("countryCode", Assert.Throws<ArgumentException>(() =>
+            new IbanSpecification("D1", "18!n", 18, "DE2!n18!n", 22, true)).ParamName);
+        Assert.Equal("countryCode", Assert.Throws<ArgumentException>(() =>
+            new Bank(" \t ", "001", null, "Example")).ParamName);
+        Assert.Equal("countryCode", Assert.Throws<ArgumentException>(() =>
+            new IbanSpecification(" \t ", "18!n", 18, "DE2!n18!n", 22, true)).ParamName);
+        Assert.Equal("countryCode", Assert.Throws<ArgumentNullException>(() =>
+            new Bank(null!, "001", null, "Example")).ParamName);
+        Assert.Equal("countryCode", Assert.Throws<ArgumentNullException>(() =>
+            new IbanSpecification(null!, "18!n", 18, "DE2!n18!n", 22, true)).ParamName);
+    }
+
+    [Fact]
     public void IbanSpecificationCopiesAndExposesRequiredLayoutMetadata()
     {
         var positions = new Dictionary<BbanComponent, ComponentRange>
@@ -76,7 +98,7 @@ public sealed class RegistryModelsTests
         positions.Clear();
         defaults["currency_code"] = "USD";
 
-        Assert.Equal("DE", specification.CountryCode);
+        Assert.Equal(new CountryCode("DE"), specification.CountryCode);
         Assert.Equal(18, specification.BbanLength);
         Assert.Equal(22, specification.IbanLength);
         Assert.True(specification.InSepaZone);

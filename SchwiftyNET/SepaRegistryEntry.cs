@@ -1,5 +1,5 @@
 using System.Collections.Frozen;
-using SchwiftyNET.Tools;
+using SchwiftyNET.Extensions;
 
 namespace SchwiftyNET;
 
@@ -14,7 +14,7 @@ public sealed record SepaRegistryEntry
         ArgumentException.ThrowIfNullOrWhiteSpace(bic);
         ArgumentNullException.ThrowIfNull(schemes);
 
-        Bic = CodeNormalization.Normalize(bic);
+        Bic = bic.NormalizeCode();
         Schemes = schemes.ToFrozenSet();
         if (Schemes.Any(scheme => !Enum.IsDefined(scheme)))
         {

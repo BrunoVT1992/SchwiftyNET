@@ -1,11 +1,13 @@
 using System.ComponentModel;
+using SchwiftyNET.Extensions;
 using SchwiftyNET.Tools;
 
 namespace SchwiftyNET;
 
 /// <summary>
 /// A normalized BIC with its basic structure validated. An optional check enforces the SWIFT
-/// alphabetic party prefix; country assignment and full SWIFT compliance are not yet checked.
+/// alphabetic party prefix. Country assignment can be checked separately; full SWIFT compliance
+/// and reachability are not established.
 /// </summary>
 [TypeConverter(typeof(BicTypeConverter))]
 public sealed class Bic : IEquatable<Bic>, IComparable<Bic>
@@ -23,17 +25,12 @@ public sealed class Bic : IEquatable<Bic>, IComparable<Bic>
     {
         ArgumentNullException.ThrowIfNull(value);
 
-        Value = CodeNormalization.Normalize(value);
+        Value = value.NormalizeCode();
         CanonicalValue = BicCode.Canonicalize(Value);
+        CountryCode = new CountryCode(Value.Substring(4, 2));
         if (enforceSwiftStructure)
         {
-            foreach (var character in Value.AsSpan(0, 4))
-            {
-                if (!char.IsAsciiLetter(character))
-                {
-                    throw new FormatException("SWIFT BIC structure requires four ASCII letters in the party prefix.");
-                }
-            }
+            ValidateSwiftPrefix();
         }
     }
 
@@ -47,7 +44,7 @@ public sealed class Bic : IEquatable<Bic>, IComparable<Bic>
     public string BankCode => Value[..4];
 
     /// <summary>Gets the two-letter country code; its assignment is not validated.</summary>
-    public string CountryCode => Value.Substring(4, 2);
+    public CountryCode CountryCode { get; }
 
     /// <summary>Gets the two-character location code.</summary>
     public string LocationCode => Value.Substring(6, 2);
@@ -81,6 +78,16 @@ public sealed class Bic : IEquatable<Bic>, IComparable<Bic>
     /// <param name="enforceSwiftStructure">Whether to require four ASCII letters in the party prefix.</param>
     public static Bic Parse(string value, bool enforceSwiftStructure) => new(value, enforceSwiftStructure);
 
+    /// <summary>Parses a BIC and validates its country against the built-in ISO snapshot and XK exception.</summary>
+    /// <param name="value">The BIC to parse.</param>
+    /// <param name="enforceSwiftStructure">Whether to require four ASCII letters in the party prefix.</param>
+    public static Bic ParseWithIsoCountry(string value, bool enforceSwiftStructure = false)
+    {
+        var bic = new Bic(value, enforceSwiftStructure);
+        bic.ValidateIsoCountry();
+        return bic;
+    }
+
     /// <summary>Attempts to parse a BIC using basic structural validation.</summary>
     /// <param name="value">The BIC to parse, or null.</param>
     /// <param name="bic">Receives the parsed BIC, or null if parsing fails.</param>
@@ -106,6 +113,75 @@ public sealed class Bic : IEquatable<Bic>, IComparable<Bic>
         catch (FormatException)
         {
             return false;
+        }
+    }
+
+    /// <summary>Attempts to parse a BIC using the built-in ISO country snapshot and XK exception.</summary>
+    /// <param name="value">The BIC to parse, or null.</param>
+    /// <param name="bic">Receives the parsed BIC, or null if parsing fails.</param>
+    public static bool TryParseWithIsoCountry(string? value, out Bic? bic) =>
+        TryParseWithIsoCountry(value, false, out bic);
+
+    /// <summary>Attempts to parse a BIC using the ISO country snapshot and optional SWIFT party-prefix check.</summary>
+    /// <param name="value">The BIC to parse, or null.</param>
+    /// <param name="enforceSwiftStructure">Whether to require four ASCII letters in the party prefix.</param>
+    /// <param name="bic">Receives the parsed BIC, or null if parsing fails.</param>
+    public static bool TryParseWithIsoCountry(string? value, bool enforceSwiftStructure, out Bic? bic)
+    {
+        bic = null;
+        if (!TryParse(value, enforceSwiftStructure, out var parsed) || parsed is null)
+        {
+            return false;
+        }
+
+        if (parsed.CountryCode.Value != "XK" && !Country.IsAssigned(parsed.CountryCode.Value))
+        {
+            return false;
+        }
+
+        bic = parsed;
+        return true;
+    }
+
+    /// <summary>Returns the built-in country record for this BIC, or null when it is not listed.</summary>
+    public Country? GetCountry() => Country.GetByAlpha2(CountryCode.Value);
+
+    /// <summary>Validates country assignment and optionally the stricter SWIFT party-prefix structure.</summary>
+    /// <param name="enforceSwiftStructure">Whether to require four ASCII letters in the party prefix.</param>
+    /// <remarks>Basic BIC structure is validated during construction; this does not establish reachability.</remarks>
+    /// <exception cref="FormatException">The country or the requested SWIFT party prefix is invalid.</exception>
+    public void Validate(bool enforceSwiftStructure = false)
+    {
+        if (enforceSwiftStructure)
+        {
+            ValidateSwiftPrefix();
+        }
+
+        ValidateIsoCountry();
+    }
+
+    private void ValidateSwiftPrefix()
+    {
+        foreach (var character in Value.AsSpan(0, 4))
+        {
+            if (!char.IsAsciiLetter(character))
+            {
+                throw new FormatException("SWIFT BIC structure requires four ASCII letters in the party prefix.");
+            }
+        }
+    }
+
+    /// <summary>Validates this BIC's country against the built-in ISO snapshot and the separate XK exception.</summary>
+    /// <exception cref="FormatException">The country is neither listed nor the XK exception.</exception>
+    public void ValidateCountry() => ValidateIsoCountry();
+
+    /// <summary>Validates this BIC's country against the built-in ISO snapshot and the separate XK exception.</summary>
+    /// <exception cref="FormatException">The country is neither ISO-assigned in the snapshot nor XK.</exception>
+    public void ValidateIsoCountry()
+    {
+        if (CountryCode.Value != "XK" && !Country.IsAssigned(CountryCode.Value))
+        {
+            throw new FormatException("The BIC country is not in the ISO country snapshot.");
         }
     }
 

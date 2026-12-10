@@ -6,6 +6,43 @@ namespace SchwiftyNET.Tests;
 public sealed class RegistryLookupTests
 {
     [Fact]
+    public void GermanIbanResolvesCallerSuppliedBankAndPreservesUnknownAndRetiredCases()
+    {
+        var specification = new IbanSpecification(
+            "DE", "8!n10!n", 18, "DE2!n8!n10!n", 22, true,
+            new Dictionary<BbanComponent, ComponentRange>
+            {
+                [BbanComponent.BankCode] = new(0, 8),
+                [BbanComponent.AccountCode] = new(8, 18)
+            });
+        var iban = Iban.Parse("DE89 3704 0044 0532 0130 00", specification);
+        var bank = new Bank("DE", "37040044", "COBADEFF", "Example");
+        var merged = new Bank("DE", "37040044", "MERGDEFF", "Former bank",
+            status: BankStatus.Merged, successorBankCode: "12345678");
+        var closed = new Bank("DE", "37040044", "CLOSDEFF", "Closed bank",
+            status: BankStatus.Closed);
+        var registry = new BankRegistry([closed, merged, bank]);
+
+        Assert.Same(bank, iban.FindBank(specification, registry));
+        Assert.Equal("COBADEFF", iban.FindBic(specification, registry));
+        Assert.Equal(["COBADEFF", "MERGDEFF", "CLOSDEFF"], iban.GetBicCandidates(specification, registry));
+        Assert.Equal(iban.GetBicCandidates(specification, registry), iban.Bban.GetBicCandidates(specification, registry));
+
+        var mergedOnly = new BankRegistry([merged, new Bank("DE", "12345678", "SUCCDEFF", "Successor")]);
+        Assert.Same(merged, iban.FindBank(specification, mergedOnly));
+        Assert.Equal(["MERGDEFF"], iban.GetBicCandidates(specification, mergedOnly));
+
+        var empty = new BankRegistry([]);
+        Assert.Null(iban.FindBank(specification, empty));
+        Assert.Null(iban.FindBic(specification, empty));
+        Assert.Empty(iban.GetBicCandidates(specification, empty));
+        var withoutBic = new BankRegistry([new Bank("DE", "37040044", null, "Unmapped")]);
+        Assert.NotNull(iban.FindBank(specification, withoutBic));
+        Assert.Null(iban.FindBic(specification, withoutBic));
+        Assert.Empty(iban.GetBicCandidates(specification, withoutBic));
+    }
+
+    [Fact]
     public void SpecificationRegistryIndexesAllSuppliedCountriesAndPreservesAspirationalEntries()
     {
         var first = new IbanSpecification("ZZ", "15!n", 15, "ZZ2!n15!n", 19, false);
@@ -24,7 +61,7 @@ public sealed class RegistryLookupTests
         Assert.Throws<NotSupportedException>(() => ((IList<IbanSpecification>)registry.Specifications).Clear());
 
         var iban = Iban.FromBban(new Bban("YY", "A00000000000001"), registry.GetSpecification("YY")!);
-        Assert.Equal(iban, Iban.Parse(iban.Value, registry.GetSpecification(iban.CountryCode)!));
+        Assert.Equal(iban, Iban.Parse(iban.Value, registry.GetSpecification(iban.CountryCode.Value)!));
     }
 
     [Fact]

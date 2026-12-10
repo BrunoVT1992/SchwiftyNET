@@ -1,4 +1,4 @@
-using SchwiftyNET.Tools;
+using SchwiftyNET.Extensions;
 
 namespace SchwiftyNET;
 
@@ -27,7 +27,7 @@ public static class SepaSchemeCodes
             return false;
         }
 
-        switch (CodeNormalization.Normalize(code))
+        switch (code.NormalizeCode())
         {
             case "SCT":
                 scheme = SepaScheme.CreditTransfer;

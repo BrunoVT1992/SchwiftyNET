@@ -1,4 +1,4 @@
-using SchwiftyNET.Tools;
+using SchwiftyNET.Extensions;
 
 namespace SchwiftyNET;
 
@@ -6,7 +6,7 @@ namespace SchwiftyNET;
 /// A normalized BBAN. Supply an <see cref="IbanSpecification"/> to validate
 /// the country-specific structure; national checksums are not yet verified.
 /// </summary>
-public sealed class Bban : IEquatable<Bban>, IComparable<Bban>
+public sealed class Bban : AccountNumber, IEquatable<Bban>, IComparable<Bban>
 {
     /// <summary>Creates a BBAN after normalizing and checking its basic structure.</summary>
     /// <param name="countryCode">The BBAN's two-letter country code.</param>
@@ -16,30 +16,26 @@ public sealed class Bban : IEquatable<Bban>, IComparable<Bban>
         ArgumentException.ThrowIfNullOrEmpty(countryCode);
         ArgumentException.ThrowIfNullOrEmpty(value);
 
-        CountryCode = CodeNormalization.Normalize(countryCode);
-        Value = CodeNormalization.Normalize(value);
-        if (!CodeNormalization.IsCountryCode(CountryCode))
+        var normalizedCountryCode = countryCode.NormalizeCode();
+        Value = value.NormalizeCode();
+        if (!global::SchwiftyNET.CountryCode.IsWellFormed(normalizedCountryCode))
         {
             throw new BbanFormatException("Country code must contain exactly two ASCII letters.");
         }
 
-        if (Value.Length == 0 || !CodeNormalization.IsAsciiAlphaNumeric(Value))
+        if (Value.Length == 0 || !Value.AsSpan().IsAsciiAlphaNumeric())
         {
             throw new BbanFormatException("BBAN must contain only ASCII letters and digits.");
         }
+
+        CountryCode = new CountryCode(normalizedCountryCode);
     }
 
     /// <summary>Gets the normalized two-letter country code.</summary>
-    public string CountryCode { get; }
+    public override CountryCode CountryCode { get; }
 
     /// <summary>Gets the normalized BBAN without formatting spaces.</summary>
-    public string Value { get; }
-
-    /// <summary>Gets the number of characters in the normalized BBAN.</summary>
-    public int Length => Value.Length;
-
-    /// <summary>Gets the BBAN grouped into blocks of four characters.</summary>
-    public string Formatted => CodeFormatting.Group(Value);
+    public override string Value { get; }
 
     /// <summary>Parses a BBAN using basic country-code and character validation.</summary>
     /// <param name="countryCode">The BBAN's two-letter country code.</param>
@@ -107,7 +103,7 @@ public sealed class Bban : IEquatable<Bban>, IComparable<Bban>
                 throw new ArgumentException("Component values cannot be null.", nameof(components));
             }
 
-            var normalized = CodeNormalization.Normalize(value);
+            var normalized = value.NormalizeCode();
             if (!specification.Positions.TryGetValue(component, out var range) || range.Length == 0)
             {
                 if (normalized.Length != 0)
@@ -144,7 +140,7 @@ public sealed class Bban : IEquatable<Bban>, IComparable<Bban>
             value.AsSpan().CopyTo(result.AsSpan(range.End - value.Length));
         }
 
-        return Parse(specification.CountryCode, new string(result), specification);
+        return Parse(specification.CountryCode.Value, new string(result), specification);
     }
 
     /// <summary>
@@ -157,7 +153,7 @@ public sealed class Bban : IEquatable<Bban>, IComparable<Bban>
     {
         ArgumentNullException.ThrowIfNull(specification);
         ArgumentNullException.ThrowIfNull(random);
-        return Parse(specification.CountryCode, specification.GenerateBban(random), specification);
+        return Parse(specification.CountryCode.Value, specification.GenerateBban(random), specification);
     }
 
     /// <summary>Attempts to parse a BBAN using basic country-code and character validation.</summary>
@@ -214,10 +210,10 @@ public sealed class Bban : IEquatable<Bban>, IComparable<Bban>
 
     /// <summary>Validates the BBAN's country and structure against the supplied specification.</summary>
     /// <param name="specification">The country specification to validate against.</param>
-    public void Validate(IbanSpecification specification)
+    public override void Validate(IbanSpecification specification)
     {
         ArgumentNullException.ThrowIfNull(specification);
-        if (!string.Equals(CountryCode, specification.CountryCode, StringComparison.Ordinal))
+        if (CountryCode != specification.CountryCode)
         {
             throw new BbanFormatException("The country code does not match the BBAN specification.");
         }
@@ -231,7 +227,7 @@ public sealed class Bban : IEquatable<Bban>, IComparable<Bban>
     /// <summary>Returns a specified BBAN component, or an empty string if its position is absent.</summary>
     /// <param name="specification">The country specification defining component positions.</param>
     /// <param name="component">The component to extract.</param>
-    public string GetComponent(IbanSpecification specification, BbanComponent component)
+    public override string GetComponent(IbanSpecification specification, BbanComponent component)
     {
         Validate(specification);
         if (!Enum.IsDefined(component))
@@ -247,28 +243,30 @@ public sealed class Bban : IEquatable<Bban>, IComparable<Bban>
     /// <summary>Returns the highest-ranked matching bank from the supplied registry, or null if unknown.</summary>
     /// <param name="specification">The specification defining the bank lookup components.</param>
     /// <param name="registry">The bank registry to query.</param>
-    public Bank? FindBank(IbanSpecification specification, BankRegistry registry)
+    public override Bank? FindBank(IbanSpecification specification, BankRegistry registry)
     {
         ArgumentNullException.ThrowIfNull(registry);
-        return registry.FindBank(CountryCode, GetBankLookupKey(specification));
+        return registry.FindBank(CountryCode.Value, GetBankLookupKey(specification));
     }
 
     /// <summary>Returns the highest-ranked available BIC from the supplied registry, or null if unknown.</summary>
+    /// <remarks>A mapping does not establish account ownership or payment reachability.</remarks>
     /// <param name="specification">The specification defining the bank lookup components.</param>
     /// <param name="registry">The bank registry to query.</param>
-    public string? FindBic(IbanSpecification specification, BankRegistry registry)
+    public override string? FindBic(IbanSpecification specification, BankRegistry registry)
     {
         ArgumentNullException.ThrowIfNull(registry);
-        return registry.FindBic(CountryCode, GetBankLookupKey(specification));
+        return registry.FindBic(CountryCode.Value, GetBankLookupKey(specification));
     }
 
     /// <summary>Returns ranked, distinct BIC candidates, or an empty list when no mapping is available.</summary>
+    /// <remarks>Mappings do not establish account ownership or payment reachability.</remarks>
     /// <param name="specification">The specification defining the bank lookup components.</param>
     /// <param name="registry">The bank registry to query.</param>
-    public IReadOnlyList<string> GetBicCandidates(IbanSpecification specification, BankRegistry registry)
+    public override IReadOnlyList<string> GetBicCandidates(IbanSpecification specification, BankRegistry registry)
     {
         ArgumentNullException.ThrowIfNull(registry);
-        var banks = registry.GetBanksByCode(CountryCode, GetBankLookupKey(specification));
+        var banks = registry.GetBanksByCode(CountryCode.Value, GetBankLookupKey(specification));
         return BankRegistry.GetBicCandidatesForBanks(banks);
     }
 
@@ -276,7 +274,7 @@ public sealed class Bban : IEquatable<Bban>, IComparable<Bban>
     /// <param name="specification">The specification defining the bank lookup components.</param>
     /// <param name="bankRegistry">The bank registry used to find the BIC.</param>
     /// <param name="sepaRegistry">The SEPA registry used to look up schemes.</param>
-    public IReadOnlySet<SepaScheme> GetSepaSchemes(
+    public override IReadOnlySet<SepaScheme> GetSepaSchemes(
         IbanSpecification specification,
         BankRegistry bankRegistry,
         SepaRegistry sepaRegistry)
@@ -300,7 +298,7 @@ public sealed class Bban : IEquatable<Bban>, IComparable<Bban>
     /// <param name="other">The BBAN to compare, or null.</param>
     public bool Equals(Bban? other) =>
         other is not null
-        && string.Equals(CountryCode, other.CountryCode, StringComparison.Ordinal)
+        && CountryCode == other.CountryCode
         && string.Equals(Value, other.Value, StringComparison.Ordinal);
 
     /// <summary>Determines whether an object is a BBAN with the same normalized country and value.</summary>
@@ -329,14 +327,11 @@ public sealed class Bban : IEquatable<Bban>, IComparable<Bban>
             return 1;
         }
 
-        var countryComparison = string.Compare(CountryCode, other.CountryCode, StringComparison.Ordinal);
+        var countryComparison = string.Compare(CountryCode.Value, other.CountryCode.Value, StringComparison.Ordinal);
         return countryComparison != 0
             ? countryComparison
             : string.Compare(Value, other.Value, StringComparison.Ordinal);
     }
-
-    /// <summary>Returns the normalized BBAN without formatting spaces.</summary>
-    public override string ToString() => Value;
 }
 
 /// <summary>Indicates that a BBAN has an invalid structure or does not match its specification.</summary>

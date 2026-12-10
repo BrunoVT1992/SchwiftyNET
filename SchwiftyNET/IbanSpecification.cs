@@ -1,7 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Text;
 using System.Text.RegularExpressions;
-using SchwiftyNET.Tools;
 
 namespace SchwiftyNET;
 
@@ -37,10 +36,7 @@ public sealed class IbanSpecification
         ArgumentNullException.ThrowIfNull(countryCode);
         ArgumentException.ThrowIfNullOrWhiteSpace(bbanFormat);
         ArgumentException.ThrowIfNullOrWhiteSpace(ibanFormat);
-        if (!CodeNormalization.IsCountryCode(countryCode.AsSpan()))
-        {
-            throw new ArgumentException("Country code must contain exactly two ASCII letters.", nameof(countryCode));
-        }
+        var normalizedCountryCode = global::SchwiftyNET.CountryCode.Normalize(countryCode, nameof(countryCode));
 
         if (bbanLength <= 0 || ibanLength != bbanLength + 4)
         {
@@ -71,7 +67,7 @@ public sealed class IbanSpecification
             throw new ArgumentException("Default values must have non-empty keys and non-null values.", nameof(defaults));
         }
 
-        CountryCode = CodeNormalization.Normalize(countryCode);
+        CountryCode = new CountryCode(normalizedCountryCode);
         BbanFormat = bbanFormat;
         BbanLength = bbanLength;
         IbanFormat = ibanFormat;
@@ -84,7 +80,7 @@ public sealed class IbanSpecification
     }
 
     /// <summary>Gets the normalized two-letter country code.</summary>
-    public string CountryCode { get; }
+    public CountryCode CountryCode { get; }
 
     /// <summary>Gets the BBAN format expression used for structural validation.</summary>
     public string BbanFormat { get; }
