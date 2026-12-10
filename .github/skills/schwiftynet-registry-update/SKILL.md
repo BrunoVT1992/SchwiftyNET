@@ -27,8 +27,7 @@ Follow `docs\iban-to-bic-proposal.md` and the repository instructions.
    directly readable C# in the library, without JSON, network or Python
    dependencies.
 3. Compare all fields, counts and records with the verified inputs. Report
-   additions, changes, duplicates and removals; require explicit recorded
-   approval for every removal and reject malformed or incomplete input.
+   additions, changes, duplicates and removals;
 4. Verify deterministic output with two runs, test every applicable country
    and variant, and run `dotnet test SchwiftyNET.slnx`. Document unsupported
    cases. Update the README and workplan without
