@@ -1,0 +1,94 @@
+using SchwiftyNET;
+using Xunit;
+
+namespace SchwiftyNET.Tests;
+
+public class IbanCheckDigitsTests
+{
+    [Fact]
+    public void Calculate_ReturnsKnownGermanCheckDigits()
+    {
+        Assert.Equal("89", IbanCheckDigits.Calculate("DE", "370400440532013000"));
+    }
+
+    [Theory]
+    [InlineData("00048", "98")]
+    [InlineData("00030", "02")]
+    public void Calculate_HandlesRemainderBoundaries(string bban, string expected)
+    {
+        Assert.Equal(expected, IbanCheckDigits.Calculate("DE", bban));
+    }
+
+    [Theory]
+    [InlineData("DE0000066", "DE9700066")]
+    [InlineData("DE0100048", "DE9800048")]
+    [InlineData("DE9900030", "DE0200030")]
+    public void IsValid_RejectsNoncanonicalAliasesWithIdenticalRemainders(string alias, string canonical)
+    {
+        Assert.True(IbanCheckDigits.IsValid(canonical));
+        Assert.False(IbanCheckDigits.IsValid(alias));
+    }
+
+    [Fact]
+    public void CalculateAndIsValid_HandleLongInputs()
+    {
+        var bban = new string('0', 64);
+        var iban = string.Concat("DE", IbanCheckDigits.Calculate("DE", bban), bban);
+
+        Assert.True(IbanCheckDigits.IsValid(iban));
+    }
+
+    [Theory]
+    [InlineData("DE89 3704 0044 0532 0130 00")]
+    [InlineData("de89\u00a03704 0044 0532 0130 00")]
+    public void IsValid_AcceptsNormalizedValidIban(string iban)
+    {
+        Assert.True(IbanCheckDigits.IsValid(iban));
+    }
+
+    [Theory]
+    [InlineData("DE00 3704 0044 0532 0130 00")]
+    [InlineData("DE01 3704 0044 0532 0130 00")]
+    [InlineData("DE99 3704 0044 0532 0130 00")]
+    [InlineData("DE89 3704 0044 0532 0130 0!")]
+    [InlineData("ＤＥ89 3704 0044 0532 0130 00")]
+    public void IsValid_RejectsInvalidChecksumsAndNonAsciiStructure(string iban)
+    {
+        Assert.False(IbanCheckDigits.IsValid(iban));
+    }
+
+    [Fact]
+    public void Calculate_RejectsUnicodeUppercaseExpansion()
+    {
+        var exception = Assert.Throws<ArgumentException>(() => IbanCheckDigits.Calculate("DE", "ß"));
+
+        Assert.Equal("bban", exception.ParamName);
+    }
+
+    [Theory]
+    [InlineData("USA", "123", "countryCode")]
+    [InlineData("DE", "AB!", "bban")]
+    [InlineData("DE", "", "bban")]
+    public void Calculate_RejectsInvalidInputs(string countryCode, string bban, string parameterName)
+    {
+        var exception = Assert.Throws<ArgumentException>(() => IbanCheckDigits.Calculate(countryCode, bban));
+        Assert.Equal(parameterName, exception.ParamName);
+    }
+
+    [Fact]
+    public void NullArgumentsThrowArgumentNullException()
+    {
+        Assert.Throws<ArgumentNullException>(() => IbanCheckDigits.Calculate(null!, "123"));
+        Assert.Throws<ArgumentNullException>(() => IbanCheckDigits.Calculate("DE", null!));
+        Assert.Throws<ArgumentNullException>(() => IbanCheckDigits.IsValid(null!));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("D")]
+    [InlineData("DE8")]
+    public void IsValid_ReturnsFalseForShortInputs(string iban)
+    {
+        Assert.False(IbanCheckDigits.IsValid(iban));
+    }
+}

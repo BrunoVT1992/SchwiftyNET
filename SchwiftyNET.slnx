@@ -1,1 +1,4 @@
-<Solution />
+<Solution>
+  <Project Path="SchwiftyNET\SchwiftyNET.csproj" />
+  <Project Path="SchwiftyNET.Tests\SchwiftyNET.Tests.csproj" />
+</Solution>

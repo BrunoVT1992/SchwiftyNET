@@ -1,0 +1,148 @@
+using System.Collections.Frozen;
+using SchwiftyNET.Tools;
+
+namespace SchwiftyNET;
+
+/// <summary>
+/// An immutable index over explicitly supplied bank records. No bank data is included by default.
+/// </summary>
+public sealed class BankRegistry
+{
+    private static readonly IReadOnlyList<Bank> NoBanks = Array.AsReadOnly(Array.Empty<Bank>());
+    private readonly FrozenDictionary<string, IReadOnlyList<Bank>> _byCountry;
+    private readonly FrozenDictionary<(string Country, string BankCode), IReadOnlyList<Bank>> _byCode;
+    private readonly FrozenDictionary<(string Country, string Bic), IReadOnlyList<Bank>> _byBic;
+
+    public BankRegistry(IEnumerable<Bank> banks)
+    {
+        ArgumentNullException.ThrowIfNull(banks);
+
+        var all = new List<Bank>();
+        var byCountry = new Dictionary<string, List<Bank>>(StringComparer.Ordinal);
+        var byCode = new Dictionary<(string Country, string BankCode), List<Bank>>();
+        var byBic = new Dictionary<(string Country, string Bic), List<Bank>>();
+
+        foreach (var bank in banks)
+        {
+            ArgumentNullException.ThrowIfNull(bank);
+            all.Add(bank);
+            Add(byCountry, bank.CountryCode, bank);
+            if (!string.IsNullOrEmpty(bank.BankCode))
+            {
+                Add(byCode, (bank.CountryCode, CodeNormalization.Normalize(bank.BankCode)), bank);
+            }
+
+            var bic = string.IsNullOrEmpty(bank.Bic) ? null : BicCode.Canonicalize(bank.Bic);
+            var legacyBic = string.IsNullOrEmpty(bank.LegacyBic) ? null : BicCode.Canonicalize(bank.LegacyBic);
+            if (bic is not null)
+            {
+                Add(byBic, (bank.CountryCode, bic), bank);
+            }
+
+            if (legacyBic is not null && legacyBic != bic)
+            {
+                Add(byBic, (bank.CountryCode, legacyBic), bank);
+            }
+        }
+
+        Banks = Array.AsReadOnly(all.ToArray());
+        Countries = Array.AsReadOnly(byCountry.Keys.ToArray());
+        _byCountry = Freeze(byCountry);
+        _byCode = Freeze(byCode);
+        _byBic = Freeze(byBic);
+    }
+
+    public IReadOnlyList<Bank> Banks { get; }
+
+    public IReadOnlyList<string> Countries { get; }
+
+    public IReadOnlyList<Bank> GetBanksByCountry(string countryCode)
+    {
+        var country = NormalizeCountry(countryCode);
+        return _byCountry.TryGetValue(country, out var banks) ? banks : NoBanks;
+    }
+
+    public IReadOnlyList<Bank> GetBanksByCode(string countryCode, string bankCode)
+    {
+        var country = NormalizeCountry(countryCode);
+        ArgumentNullException.ThrowIfNull(bankCode);
+        var code = CodeNormalization.Normalize(bankCode);
+        return _byCode.TryGetValue((country, code), out var banks) ? banks : NoBanks;
+    }
+
+    public IReadOnlyList<Bank> GetBanksByBic(string bic)
+    {
+        var canonical = BicCode.Canonicalize(bic);
+        var country = canonical.Substring(4, 2);
+        return _byBic.TryGetValue((country, canonical), out var banks) ? banks : NoBanks;
+    }
+
+    public IReadOnlyList<string> GetBicCandidates(string countryCode, string bankCode)
+    {
+        var banks = GetBanksByCode(countryCode, bankCode);
+        if (banks.Count == 0)
+        {
+            throw new KeyNotFoundException("No bank records were found for the supplied country and bank code.");
+        }
+
+        var candidates = RankBanks(banks)
+            .Where(bank => !string.IsNullOrEmpty(bank.Bic))
+            .Select(bank => BicCode.Canonicalize(bank.Bic!))
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+
+        return Array.AsReadOnly(candidates);
+    }
+
+    public Bank? FindBank(string countryCode, string bankCode) =>
+        RankBanks(GetBanksByCode(countryCode, bankCode)).FirstOrDefault();
+
+    public string? FindBic(string countryCode, string bankCode) =>
+        RankBanks(GetBanksByCode(countryCode, bankCode))
+            .Where(bank => !string.IsNullOrEmpty(bank.Bic))
+            .Select(bank => BicCode.Canonicalize(bank.Bic!))
+            .FirstOrDefault();
+
+    private static IOrderedEnumerable<Bank> RankBanks(IEnumerable<Bank> banks) => banks
+        .OrderByDescending(bank => StatusRank(bank.Status))
+        .ThenByDescending(bank => !string.IsNullOrEmpty(bank.Bic))
+        .ThenByDescending(bank => !string.IsNullOrEmpty(bank.Bic) && BicCode.Canonicalize(bank.Bic).Length == 8)
+        .ThenByDescending(bank => bank.Primary)
+        .ThenByDescending(bank => string.IsNullOrEmpty(bank.Bic) ? string.Empty : BicCode.Canonicalize(bank.Bic), StringComparer.Ordinal);
+
+    private static string NormalizeCountry(string countryCode)
+    {
+        ArgumentNullException.ThrowIfNull(countryCode);
+        var country = CodeNormalization.Normalize(countryCode);
+        if (!CodeNormalization.IsCountryCode(country))
+        {
+            throw new ArgumentException("Country code must contain exactly two ASCII letters.", nameof(countryCode));
+        }
+
+        return country;
+    }
+
+    private static int StatusRank(BankStatus status) => status switch
+    {
+        BankStatus.Active => 2,
+        BankStatus.Merged => 1,
+        BankStatus.Closed or BankStatus.Delisted => 0,
+        _ => throw new ArgumentOutOfRangeException(nameof(status))
+    };
+
+    private static void Add<TKey>(Dictionary<TKey, List<Bank>> index, TKey key, Bank bank)
+        where TKey : notnull
+    {
+        if (!index.TryGetValue(key, out var records))
+        {
+            records = [];
+            index.Add(key, records);
+        }
+
+        records.Add(bank);
+    }
+
+    private static FrozenDictionary<TKey, IReadOnlyList<Bank>> Freeze<TKey>(Dictionary<TKey, List<Bank>> index)
+        where TKey : notnull =>
+        index.ToFrozenDictionary(pair => pair.Key, pair => (IReadOnlyList<Bank>)Array.AsReadOnly(pair.Value.ToArray()), index.Comparer);
+}

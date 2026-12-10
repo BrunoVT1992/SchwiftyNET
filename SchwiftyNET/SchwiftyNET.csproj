@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <PackageId>SchwiftyNET</PackageId>
+    <Version>0.1.0</Version>
+    <Description>Standalone .NET IBAN and BIC validation and lookup library.</Description>
+    <PackageTags>iban;bic;banking;finance</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/BrunoVT1992/SchwiftyNET</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/BrunoVT1992/SchwiftyNET</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
+    <IsPackable>true</IsPackable>
+  </PropertyGroup>
+</Project>
