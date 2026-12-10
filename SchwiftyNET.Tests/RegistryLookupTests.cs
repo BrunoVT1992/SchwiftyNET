@@ -6,6 +6,67 @@ namespace SchwiftyNET.Tests;
 public sealed class RegistryLookupTests
 {
     [Fact]
+    public async Task SharedRegistriesAndCountryLookupsRemainConsistentDuringConcurrentReads()
+    {
+        var positions = new Dictionary<BbanComponent, ComponentRange>
+        {
+            [BbanComponent.BankCode] = new(0, 2),
+            [BbanComponent.BranchCode] = new(2, 5)
+        };
+        var specification = new IbanSpecification(
+            "ZZ", "15!n", 15, "ZZ2!n15!n", 19, true, positions,
+            [BbanComponent.BankCode, BbanComponent.BranchCode]);
+        var bank = new Bank("ZZ", "00123", "AAAAZZ01ABC", "Active", legacyBic: "OLDXZZ01");
+        var sourceBanks = new List<Bank>
+        {
+            bank,
+            new Bank("ZZ", "00123", "BBBBZZ01", "Merged", status: BankStatus.Merged),
+            new Bank("ZZ", "00123", "CCCCZZ01", "Closed", status: BankStatus.Closed),
+            new Bank("ZZ", "00123", "DDDDZZ01", "Delisted", status: BankStatus.Delisted)
+        };
+        var schemes = Enum.GetValues<SepaScheme>().ToHashSet();
+        var bankRegistry = new BankRegistry(sourceBanks);
+        var sepaRegistry = new SepaRegistry([new SepaRegistryEntry("AAAAZZ01", schemes)]);
+        var specifications = new IbanSpecificationRegistry([specification]);
+        var iban = Iban.FromBban(new Bban("ZZ", "001230000000001"), specification);
+        var branch = Bic.Parse("AAAAZZ01ABC");
+        positions.Clear();
+        sourceBanks.Clear();
+        schemes.Clear();
+
+        const int workerCount = 8;
+        using var start = new Barrier(workerCount);
+        var tasks = Enumerable.Range(0, workerCount).Select(_ => Task.Factory.StartNew(() =>
+        {
+            Assert.True(start.SignalAndWait(TimeSpan.FromSeconds(15)));
+            foreach (var country in Country.All)
+            {
+                Assert.Same(country, Country.GetByAlpha2(country.Alpha2));
+                Assert.Same(country, Country.GetByAlpha3(country.Alpha3));
+                Assert.Same(country, Country.GetByNumeric(country.Numeric));
+                Assert.Same(country, Bic.ParseWithIsoCountry($"AAAA{country.Alpha2}01").GetCountry());
+                Assert.Same(specification, specifications.GetSpecification("zz"));
+                Assert.Same(bank, iban.FindBank(specification, bankRegistry));
+                Assert.Equal(["AAAAZZ01ABC", "BBBBZZ01", "DDDDZZ01", "CCCCZZ01"],
+                    iban.GetBicCandidates(specification, bankRegistry));
+                Assert.Equal([bank], bankRegistry.GetBanksByBic("OLDXZZ01XXX"));
+                Assert.Equal(["Active"], branch.GetBankNames(bankRegistry));
+                Assert.True(iban.GetSepaSchemes(specification, bankRegistry, sepaRegistry)
+                    .SetEquals(Enum.GetValues<SepaScheme>()));
+                Assert.True(branch.GetSepaSchemes(sepaRegistry).SetEquals(Enum.GetValues<SepaScheme>()));
+                Assert.Null(sepaRegistry.GetSchemes("UNKNZZ01"));
+            }
+        }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default)).ToArray();
+
+        await Task.WhenAll(tasks);
+        Assert.Throws<NotSupportedException>(() => ((IList<Bank>)bankRegistry.Banks).Clear());
+        Assert.Throws<NotSupportedException>(() =>
+            ((IDictionary<BbanComponent, ComponentRange>)specification.Positions).Clear());
+        Assert.Throws<NotSupportedException>(() =>
+            ((ISet<SepaScheme>)iban.GetSepaSchemes(specification, bankRegistry, sepaRegistry)).Clear());
+    }
+
+    [Fact]
     public void GermanIbanResolvesCallerSuppliedBankAndPreservesUnknownAndRetiredCases()
     {
         var specification = new IbanSpecification(

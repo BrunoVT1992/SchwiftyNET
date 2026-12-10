@@ -5,6 +5,7 @@
     <Description>Standalone .NET IBAN and BIC validation and lookup library.</Description>
     <PackageTags>iban;bic;banking;finance</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageProjectUrl>https://github.com/BrunoVT1992/SchwiftyNET</PackageProjectUrl>
     <RepositoryUrl>https://github.com/BrunoVT1992/SchwiftyNET</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
@@ -12,4 +13,8 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <IsPackable>true</IsPackable>
   </PropertyGroup>
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+    <None Include="..\THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
 </Project>

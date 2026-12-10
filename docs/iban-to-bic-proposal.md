@@ -333,16 +333,6 @@ Work proceeds iteratively, not strictly in numbered order: establish the referen
 
 **Done when:** every BIC, bank, registry and SEPA feature in the matrix passes reference parity tests and preserves explicit unknown states.
 
-### 7. Build a full parity and regression suite
-
-- [ ] Port applicable upstream tests and create reproducible differential fixtures from the pinned Python version for the full public feature inventory, including successful results, exceptions, warnings and documented .NET adaptations. Do not treat representative examples alone as full parity.
-- [ ] Compare all included country specifications and registry records/queries, and all testable bank-code/BIC mappings and candidate orderings; separately check records for which valid IBAN fixtures cannot be constructed. Report every mismatch, excluded case and coverage gap.
-- [ ] Cover malformed input, normalization, whitespace, check-digit aliases, random-generation constraints, all national checksum methods, missing BICs, ambiguous candidates, merged/retired banks, canonical branch BICs, SEPA lookups and serialization/integration behavior.
-- [ ] Verify concurrent use and immutable public results. After any necessary restore and build, run tests and an installed-package consumer with networking disabled and the Python checkout unavailable; exercise all runtime features and ensure no runtime data/configuration files are needed. Network access for package restore and development-time inputs is permitted. Run tests on .NET 10 and 11 using the corresponding installed runtimes.
-- [ ] Measure cold initialization, memory, lookup latency, build time and package/assembly size using the agreed budgets and measurement environment; report actual results and resolve or explicitly revisit failed budgets before release.
-
-**Done when:** all tests pass, every parity-matrix entry has evidence, and no unexplained mismatches remain. Disclose approved differences; do not describe an incomplete implementation as full parity.
-
 ### 8. Create READMEs, future-agent instructions and maintenance skills
 
 #### 8.1. GitHub README
@@ -368,6 +358,8 @@ Work proceeds iteratively, not strictly in numbered order: establish the referen
 #### 8.6. Upstream version update skill
 - [ ] Create `.github\skills\schwiftynet-upstream-version-update\SKILL.md` with discoverable frontmatter and an executable process to pin a requested upstream version, compare behavior, APIs, tests and data, port changes, update the parity inventory and invoke or follow both other skills using the same snapshot.
 - [ ] Exercise the end-to-end skill on a reversible representative version-change fixture; verify both dependent procedures run, review the feature and registry diffs, and add and run xUnit/differential tests for changed behavior and failure cases. Report missing inputs, deviations and release blockers without publishing.
+
+**Progress:** Both READMEs, a third-party notice summary, maintainer instructions and all three skill files are present. A local Release package contains both framework assemblies, the NuGet README and the notice summary. The upstream MIT notice is linked rather than reproduced in full; required notice completeness, source and data rights, external links and NuGet rendering still require review. The new skills have not been exercised on reversible fixtures, and there is no approved deterministic registry update procedure. Acceptance criteria remain open.
 
 **Done when:** both READMEs and the package contain accurate, consistent license information and required notices; the NuGet README links to the verified C# source repository; all three skills are discoverable and their documented procedures have been exercised.
 

@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Numerics;
 using SchwiftyNET;
 using Xunit;
 
@@ -5,6 +7,40 @@ namespace SchwiftyNET.Tests;
 
 public class IbanCheckDigitsTests
 {
+    [Fact]
+    public void CalculateMatchesBigIntegerReferenceForEveryAsciiCountryCodeAndMultipleLengths()
+    {
+        const string alphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        int[] lengths = [1, 15, 30, 64];
+        var random = new Random(173);
+
+        for (var first = 'A'; first <= 'Z'; first++)
+        {
+            for (var second = 'A'; second <= 'Z'; second++)
+            {
+                var country = string.Concat(first, second);
+                foreach (var length in lengths)
+                {
+                    var bban = new string(Enumerable.Range(0, length)
+                        .Select(_ => alphabet[random.Next(alphabet.Length)]).ToArray());
+                    var rearranged = bban + country + "00";
+                    var numeric = string.Concat(rearranged.Select(character =>
+                        character <= '9'
+                            ? character.ToString()
+                            : (character - 'A' + 10).ToString(CultureInfo.InvariantCulture)));
+                    var expected = (98 - (int)(BigInteger.Parse(numeric, CultureInfo.InvariantCulture) % 97))
+                        .ToString("D2", CultureInfo.InvariantCulture);
+
+                    var actual = IbanCheckDigits.Calculate(country, bban);
+                    Assert.Equal(expected, actual);
+                    Assert.True(IbanCheckDigits.IsValid(country + actual + bban));
+                    var wrongDigits = int.Parse(actual, CultureInfo.InvariantCulture) == 98 ? "02" : "98";
+                    Assert.False(IbanCheckDigits.IsValid(country + wrongDigits + bban));
+                }
+            }
+        }
+    }
+
     [Fact]
     public void Calculate_ReturnsKnownGermanCheckDigits()
     {

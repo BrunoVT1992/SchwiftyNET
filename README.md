@@ -4,6 +4,22 @@ SchwiftyNET is a work-in-progress .NET library for IBAN, BBAN and BIC validation
 and lookup. It targets .NET 10 and .NET 11. Full parity and public package
 release are not yet complete; see the [workplan](docs/iban-to-bic-proposal.md).
 
+## Current coverage
+
+The library provides generic IBAN and BBAN parsing, ISO 7064 check digits,
+BIC structure and optional country validation, and 249 built-in country
+records. Country layouts, bank records and SEPA participation can be supplied
+by the caller for format validation and lookups. The library currently
+includes no bank, IBAN-layout or SEPA participation registry, and does not
+implement national checksum algorithms. Generic IBAN validation does not
+check a country's layout. BIC validation does not prove assignment or
+reachability. Mappings may be missing, ambiguous or stale; none proves account
+ownership.
+
+See the [consumer README](SchwiftyNET/README.md) for examples and the
+[third-party notices](THIRD-PARTY-NOTICES.md) for source and rights caveats.
+Do not log complete account numbers or other sensitive financial information.
+
 ## Registry sources
 
 The reference implementation is [schwifty](https://github.com/mdomke/schwifty),
@@ -31,6 +47,13 @@ and packs the library without publishing it. To create a local package, run
 `dotnet pack SchwiftyNET\SchwiftyNET.csproj --configuration Release`; the
 package is not release-ready while the workplan's legal and parity gates remain
 open. The C# project is licensed under the [MIT license](LICENSE).
+
+For maintenance, follow the
+[registry update](.github/skills/schwiftynet-registry-update/SKILL.md),
+[README and license update](.github/skills/schwiftynet-readme-license-update/SKILL.md),
+and [upstream version update](.github/skills/schwiftynet-upstream-version-update/SKILL.md)
+procedures as applicable. Registry updates require a fresh SWIFT TXT supplied
+by the user and a separate rights review for each input.
 
 ## Publishing
 

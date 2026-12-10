@@ -1,0 +1,67 @@
+# SchwiftyNET
+
+SchwiftyNET is an incomplete .NET library for IBAN, BBAN and BIC validation
+and caller-supplied registry lookups. It targets .NET 10 and .NET 11; framework
+availability and security support follow the corresponding Microsoft
+[.NET support policy](https://dotnet.microsoft.com/platform/support/policy).
+The package is not yet approved for public release.
+
+Once published by the owner, install with `dotnet add package SchwiftyNET`.
+Until then, use the [source repository](https://github.com/BrunoVT1992/SchwiftyNET).
+
+## Parsing and formatting
+
+```csharp
+using SchwiftyNET;
+
+var iban = Iban.Parse("DE89 3704 0044 0532 0130 00");
+Console.WriteLine(iban.Value);     // DE89370400440532013000
+Console.WriteLine(iban.Formatted); // DE89 3704 0044 0532 0130 00
+
+if (Bic.TryParse("COBADEFF", out var bic))
+{
+    Console.WriteLine(bic!.CanonicalValue);
+}
+```
+
+Generic IBAN parsing checks structure and ISO 7064 check digits, not a
+country-specific layout. BIC parsing checks structure, not whether a BIC is
+assigned. For an ISO-country check, call `bic.ValidateCountry()`; strict BIC
+prefix validation is separately available. `Parse` throws on malformed input;
+`TryParse` returns `false`. Neither proves account ownership or payment
+reachability. Avoid logging full account numbers.
+
+## Caller-supplied lookup data
+
+```csharp
+using SchwiftyNET;
+
+var specification = new IbanSpecification(
+    "ZZ", "2!n13!n", 15, "ZZ2!n2!n13!n", 19, false,
+    new Dictionary<BbanComponent, ComponentRange>
+    {
+        [BbanComponent.BankCode] = new(0, 2)
+    });
+var banks = new BankRegistry([new Bank("ZZ", "01", "AAAAZZ01", "Example")]);
+var iban = Iban.FromBban(new Bban("ZZ", "010000000000000"), specification);
+var candidates = iban.GetBicCandidates(specification, banks);
+```
+
+This example uses fictitious data. No bank, country-layout or SEPA
+participation registry is built in; callers must provide appropriate data.
+Candidate lists can be empty or ambiguous, and supplied mappings may be stale.
+National checksums and broader serialization integration are not implemented.
+The library does contain 249 independently sourced country records. Normal
+runtime use does not require Python or a network service.
+
+## Sources and license
+
+The C# project is [MIT licensed](https://github.com/BrunoVT1992/SchwiftyNET/blob/main/LICENSE).
+Its Python reference is [schwifty](https://github.com/mdomke/schwifty),
+pinned for the current work to commit `20ea643e4c1c9f0adec4d5529977a47df13f3af1`;
+see the [upstream MIT license](https://github.com/mdomke/schwifty/blob/20ea643e4c1c9f0adec4d5529977a47df13f3af1/LICENSE).
+See the [third-party notices](https://github.com/BrunoVT1992/SchwiftyNET/blob/main/THIRD-PARTY-NOTICES.md)
+and [workplan](https://github.com/BrunoVT1992/SchwiftyNET/blob/main/docs/iban-to-bic-proposal.md)
+for country-data provenance, unresolved third-party rights, limitations and
+release gates. The upstream software license does not automatically cover
+its third-party registry data.
