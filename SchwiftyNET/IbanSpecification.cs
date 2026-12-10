@@ -9,6 +9,7 @@ namespace SchwiftyNET;
 public sealed class IbanSpecification
 {
     private readonly Regex _bbanPattern;
+    private readonly FormatSegment[] _bbanSegments;
 
     /// <summary>Creates a specification and copies its component, lookup, and default metadata.</summary>
     /// <param name="countryCode">The two-letter country code.</param>
@@ -46,7 +47,8 @@ public sealed class IbanSpecification
             throw new ArgumentOutOfRangeException(nameof(bbanLength), "IBAN length must equal BBAN length plus four.");
         }
 
-        _bbanPattern = CreateBbanPattern(bbanFormat, bbanLength);
+        _bbanSegments = ParseBbanFormat(bbanFormat, bbanLength);
+        _bbanPattern = CreateBbanPattern(_bbanSegments);
         var positionCopy = positions is null
             ? new Dictionary<BbanComponent, ComponentRange>()
             : new Dictionary<BbanComponent, ComponentRange>(positions);
@@ -117,9 +119,50 @@ public sealed class IbanSpecification
     internal bool MatchesBban(string value) =>
         value.Length == BbanLength && _bbanPattern.IsMatch(value);
 
-    private static Regex CreateBbanPattern(string format, int bbanLength)
+    internal string GenerateBban(Random random)
     {
-        var pattern = new StringBuilder(@"\A");
+        if (_bbanSegments.Any(segment => segment.Type == 'e'))
+        {
+            throw new NotSupportedException("Random generation does not support literal spaces in BBAN formats.");
+        }
+
+        var minimumRemaining = _bbanSegments.Sum(segment => (long)segment.MinimumLength);
+        var maximumRemaining = _bbanSegments.Sum(segment => (long)segment.MaximumLength);
+        if (BbanLength < minimumRemaining || BbanLength > maximumRemaining)
+        {
+            throw new NotSupportedException("BBAN format cannot produce the specified BBAN length.");
+        }
+
+        var value = new StringBuilder(BbanLength);
+        var remaining = BbanLength;
+        foreach (var segment in _bbanSegments)
+        {
+            minimumRemaining -= segment.MinimumLength;
+            maximumRemaining -= segment.MaximumLength;
+            var minimum = (int)Math.Max(segment.MinimumLength, remaining - maximumRemaining);
+            var maximum = (int)Math.Min(segment.MaximumLength, remaining - minimumRemaining);
+            var length = (int)random.NextInt64(minimum, (long)maximum + 1);
+            var alphabet = segment.Type switch
+            {
+                'n' => "0123456789",
+                'a' => "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+                'c' => "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",
+                _ => throw new InvalidOperationException("The BBAN format contains an unsupported component type.")
+            };
+            for (var index = 0; index < length; index++)
+            {
+                value.Append(alphabet[random.Next(alphabet.Length)]);
+            }
+
+            remaining -= length;
+        }
+
+        return value.ToString();
+    }
+
+    private static FormatSegment[] ParseBbanFormat(string format, int bbanLength)
+    {
+        var segments = new List<FormatSegment>();
         var position = 0;
         while (position < format.Length)
         {
@@ -152,20 +195,42 @@ public sealed class IbanSpecification
                 throw new ArgumentException("BBAN format is missing a component type.", nameof(format));
             }
 
-            pattern.Append(format[position++] switch
+            var type = format[position++];
+            if (type is not ('n' or 'a' or 'c' or 'e'))
+            {
+                throw new ArgumentException("BBAN format contains an unknown component type.", nameof(format));
+            }
+
+            segments.Add(new FormatSegment(type, fixedLength ? count : 1, count));
+        }
+
+        return segments.ToArray();
+    }
+
+    private static Regex CreateBbanPattern(IEnumerable<FormatSegment> segments)
+    {
+        var pattern = new StringBuilder(@"\A");
+        foreach (var segment in segments)
+        {
+            pattern.Append(segment.Type switch
             {
                 'n' => "[0-9]",
                 'a' => "[A-Z]",
                 'c' => "[A-Z0-9]",
                 'e' => " ",
-                _ => throw new ArgumentException("BBAN format contains an unknown component type.", nameof(format))
+                _ => throw new InvalidOperationException("The BBAN format contains an unsupported component type.")
             });
-            pattern.Append(fixedLength ? "{" : "{1,");
-            pattern.Append(count);
+            pattern.Append('{').Append(segment.MinimumLength);
+            if (segment.MinimumLength != segment.MaximumLength)
+            {
+                pattern.Append(',').Append(segment.MaximumLength);
+            }
+
             pattern.Append('}');
         }
-
         pattern.Append(@"\z");
         return new Regex(pattern.ToString(), RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
     }
+
+    private readonly record struct FormatSegment(char Type, int MinimumLength, int MaximumLength);
 }

@@ -89,6 +89,101 @@ public sealed class IbanSpecificationValidationTests
             Iban.FromBban(new Bban("FR", bban.Value), NumericSpecification));
     }
 
+    [Theory]
+    [InlineData("1", "23")]
+    [InlineData("01023", "")]
+    [InlineData(" 0 1 0 2 3 ", "  ")]
+    public void FromComponentsPadsValuesAndSplitsCombinedBankAndBranchCodes(string bank, string branch)
+    {
+        var specification = new IbanSpecification(
+            "ZZ", "2!n3!n10!n", 15, "ZZ2!n2!n3!n10!n", 19, false,
+            new Dictionary<BbanComponent, ComponentRange>
+            {
+                [BbanComponent.BankCode] = new(0, 2),
+                [BbanComponent.BranchCode] = new(2, 5),
+                [BbanComponent.AccountCode] = new(5, 15)
+            });
+        var components = new Dictionary<BbanComponent, string>
+        {
+            [BbanComponent.BankCode] = bank,
+            [BbanComponent.BranchCode] = branch,
+            [BbanComponent.AccountCode] = "123"
+        };
+
+        var bban = Bban.FromComponents(specification, components);
+        var iban = Iban.FromComponents(specification, components);
+
+        Assert.Equal("010230000000123", bban.Value);
+        Assert.Equal(bban, iban.Bban);
+        Assert.Equal(iban, Iban.Parse(iban.Value, specification));
+    }
+
+    [Fact]
+    public void FromComponentsSupportsEveryComponentAndFillsUnusedPositionsWithZeros()
+    {
+        var components = Enum.GetValues<BbanComponent>();
+        var positions = components.Select((component, index) => (component, index))
+            .ToDictionary(item => item.component, item => new ComponentRange(item.index * 2, item.index * 2 + 2));
+        var specification = new IbanSpecification("YY", "18!c", 18, "YY2!n18!c", 22, false, positions);
+        var values = components.ToDictionary(component => component, _ => " a ");
+        values[BbanComponent.NationalChecksumDigits] = "9";
+
+        var bban = Bban.FromComponents(specification, values);
+
+        foreach (var component in components)
+        {
+            Assert.Equal(component == BbanComponent.NationalChecksumDigits ? "09" : "0A",
+                bban.GetComponent(specification, component));
+        }
+
+        Assert.EndsWith("00", bban.Value);
+        Assert.Equal(bban, Iban.FromComponents(specification, values).Bban);
+    }
+
+    [Fact]
+    public void FromComponentsRejectsUnsupportedLayoutsAndInvalidValues()
+    {
+        var positions = new Dictionary<BbanComponent, ComponentRange>
+        {
+            [BbanComponent.BankCode] = new(0, 2),
+            [BbanComponent.BranchCode] = new(2, 5),
+            [BbanComponent.AccountCode] = new(5, 15)
+        };
+        var specification = new IbanSpecification("ZZ", "15!n", 15, "ZZ2!n15!n", 19, false, positions);
+        var empty = new Dictionary<BbanComponent, string>();
+        var noPositions = new IbanSpecification("ZZ", "15!n", 15, "ZZ2!n15!n", 19, false);
+        var overlapping = new IbanSpecification("ZZ", "15!n", 15, "ZZ2!n15!n", 19, false,
+            new Dictionary<BbanComponent, ComponentRange>
+            {
+                [BbanComponent.BankCode] = new(0, 3),
+                [BbanComponent.BranchCode] = new(2, 5)
+            });
+
+        Assert.Throws<ArgumentNullException>(() => Bban.FromComponents(null!, empty));
+        Assert.Throws<ArgumentNullException>(() => Iban.FromComponents(specification, null!));
+        Assert.Equal("000000000000000", Bban.FromComponents(specification, empty).Value);
+        Assert.Equal("000000000000000", Bban.FromComponents(specification,
+            new Dictionary<BbanComponent, string> { [BbanComponent.CurrencyCode] = " " }).Value);
+        Assert.Throws<NotSupportedException>(() => Bban.FromComponents(noPositions, empty));
+        Assert.Throws<NotSupportedException>(() => Bban.FromComponents(overlapping, empty));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Bban.FromComponents(specification,
+            new Dictionary<BbanComponent, string> { [(BbanComponent)999] = "1" }));
+        Assert.Throws<ArgumentException>(() => Bban.FromComponents(specification,
+            new Dictionary<BbanComponent, string> { [BbanComponent.BankCode] = null! }));
+        Assert.Throws<ArgumentException>(() => Bban.FromComponents(specification,
+            new Dictionary<BbanComponent, string> { [BbanComponent.CurrencyCode] = "1" }));
+        Assert.Throws<ArgumentException>(() => Bban.FromComponents(specification,
+            new Dictionary<BbanComponent, string> { [BbanComponent.BankCode] = "123456" }));
+        Assert.Throws<ArgumentException>(() => Bban.FromComponents(specification,
+            new Dictionary<BbanComponent, string>
+            {
+                [BbanComponent.BankCode] = "12345",
+                [BbanComponent.BranchCode] = "9"
+            }));
+        Assert.Throws<BbanFormatException>(() => Bban.FromComponents(specification,
+            new Dictionary<BbanComponent, string> { [BbanComponent.BankCode] = "AB" }));
+    }
+
     [Fact]
     public void VariableLengthAndAlphanumericComponentsAreMatchedAcrossTheFullBban()
     {

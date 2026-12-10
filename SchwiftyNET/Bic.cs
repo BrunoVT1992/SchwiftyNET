@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using SchwiftyNET.Tools;
 
 namespace SchwiftyNET;
@@ -6,6 +7,7 @@ namespace SchwiftyNET;
 /// A normalized BIC with its basic structure validated. An optional check enforces the SWIFT
 /// alphabetic party prefix; country assignment and full SWIFT compliance are not yet checked.
 /// </summary>
+[TypeConverter(typeof(BicTypeConverter))]
 public sealed class Bic : IEquatable<Bic>, IComparable<Bic>
 {
     /// <summary>Creates a BIC after normalizing and checking its basic structure.</summary>

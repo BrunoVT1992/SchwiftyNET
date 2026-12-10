@@ -58,6 +58,108 @@ public sealed class Bban : IEquatable<Bban>, IComparable<Bban>
         return bban;
     }
 
+    /// <summary>
+    /// Constructs a BBAN from components using nonoverlapping positions in the supplied specification.
+    /// Missing components and unused positions are filled with zeros. Empty values without a position
+    /// are ignored; nonempty values without a position are rejected. National checksums are neither
+    /// calculated nor validated; supply checksum digits explicitly when required.
+    /// </summary>
+    /// <param name="specification">The country specification defining component positions and format.</param>
+    /// <param name="components">Component values to normalize and left-pad with zeros.</param>
+    public static Bban FromComponents(
+        IbanSpecification specification,
+        IReadOnlyDictionary<BbanComponent, string> components)
+    {
+        ArgumentNullException.ThrowIfNull(specification);
+        ArgumentNullException.ThrowIfNull(components);
+
+        var occupied = new bool[specification.BbanLength];
+        var hasPosition = false;
+        foreach (var range in specification.Positions.Values)
+        {
+            for (var index = range.Start; index < range.End; index++)
+            {
+                if (occupied[index])
+                {
+                    throw new NotSupportedException("BBAN construction does not support overlapping component positions.");
+                }
+
+                occupied[index] = true;
+                hasPosition = true;
+            }
+        }
+
+        if (!hasPosition)
+        {
+            throw new NotSupportedException("BBAN construction requires component positions.");
+        }
+
+        var values = new Dictionary<BbanComponent, string>();
+        foreach (var (component, value) in components)
+        {
+            if (!Enum.IsDefined(component))
+            {
+                throw new ArgumentOutOfRangeException(nameof(components), "An unknown component was supplied.");
+            }
+
+            if (value is null)
+            {
+                throw new ArgumentException("Component values cannot be null.", nameof(components));
+            }
+
+            var normalized = CodeNormalization.Normalize(value);
+            if (!specification.Positions.TryGetValue(component, out var range) || range.Length == 0)
+            {
+                if (normalized.Length != 0)
+                {
+                    throw new ArgumentException("A supplied component has no position in the specification.", nameof(components));
+                }
+
+                continue;
+            }
+
+            values.Add(component, normalized);
+        }
+
+        if (specification.Positions.TryGetValue(BbanComponent.BankCode, out var bankRange)
+            && specification.Positions.TryGetValue(BbanComponent.BranchCode, out var branchRange)
+            && branchRange.Length > 0
+            && values.TryGetValue(BbanComponent.BankCode, out var bankCode)
+            && (!values.TryGetValue(BbanComponent.BranchCode, out var branchCode) || branchCode.Length == 0)
+            && bankCode.Length == bankRange.Length + branchRange.Length)
+        {
+            values[BbanComponent.BankCode] = bankCode[..bankRange.Length];
+            values[BbanComponent.BranchCode] = bankCode[bankRange.Length..];
+        }
+
+        var result = new string('0', specification.BbanLength).ToCharArray();
+        foreach (var (component, value) in values)
+        {
+            var range = specification.Positions[component];
+            if (value.Length > range.Length)
+            {
+                throw new ArgumentException($"Component {component} exceeds its maximum length of {range.Length}.", nameof(components));
+            }
+
+            value.AsSpan().CopyTo(result.AsSpan(range.End - value.Length));
+        }
+
+        return Parse(specification.CountryCode, new string(result), specification);
+    }
+
+    /// <summary>
+    /// Generates a structurally valid BBAN using a supplied random source and country specification.
+    /// This does not select a bank, calculate or validate national checksums, or establish that an account exists.
+    /// </summary>
+    /// <param name="specification">The country specification defining the BBAN format.</param>
+    /// <param name="random">The random source used to select lengths and characters.</param>
+    public static Bban GenerateRandom(IbanSpecification specification, Random random)
+    {
+        ArgumentNullException.ThrowIfNull(specification);
+        ArgumentNullException.ThrowIfNull(random);
+        return Parse(specification.CountryCode, specification.GenerateBban(random), specification);
+    }
+
     /// <summary>Attempts to parse a BBAN using basic country-code and character validation.</summary>
     /// <param name="countryCode">The BBAN's two-letter country code, or null.</param>
     /// <param name="value">The BBAN to parse, or null.</param>

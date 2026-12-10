@@ -44,4 +44,88 @@ public sealed class IbanSpecificationRegistry
         var country = CodeNormalization.NormalizeCountryCode(countryCode);
         return _byCountry.TryGetValue(country, out var specification) ? specification : null;
     }
+
+    /// <summary>Parses an IBAN and validates it using the specification for its country.</summary>
+    /// <param name="value">The IBAN to parse.</param>
+    /// <exception cref="IbanFormatException">The IBAN is invalid or its country is not listed.</exception>
+    public Iban ParseIban(string value)
+    {
+        var iban = Iban.Parse(value);
+        var specification = GetSpecification(iban.CountryCode)
+            ?? throw new IbanFormatException("No IBAN specification is available for the country.");
+        iban.Validate(specification);
+        return iban;
+    }
+
+    /// <summary>Attempts to parse an IBAN using the specification for its country.</summary>
+    /// <param name="value">The IBAN to parse, or null.</param>
+    /// <param name="iban">Receives the validated IBAN, or null if parsing fails or the country is unlisted.</param>
+    public bool TryParseIban(string? value, out Iban? iban)
+    {
+        iban = null;
+        if (!Iban.TryParse(value, out var parsed) || parsed is null)
+        {
+            return false;
+        }
+
+        var specification = GetSpecification(parsed.CountryCode);
+        if (specification is null)
+        {
+            return false;
+        }
+
+        try
+        {
+            parsed.Validate(specification);
+            iban = parsed;
+            return true;
+        }
+        catch (IbanFormatException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Parses a BBAN and validates it using the specification for its country.</summary>
+    /// <param name="countryCode">The BBAN's two-letter country code.</param>
+    /// <param name="value">The BBAN to parse.</param>
+    /// <exception cref="BbanFormatException">The BBAN is invalid or its country is not listed.</exception>
+    public Bban ParseBban(string countryCode, string value)
+    {
+        var bban = Bban.Parse(countryCode, value);
+        var specification = GetSpecification(bban.CountryCode)
+            ?? throw new BbanFormatException("No BBAN specification is available for the country.");
+        bban.Validate(specification);
+        return bban;
+    }
+
+    /// <summary>Attempts to parse a BBAN using the specification for its country.</summary>
+    /// <param name="countryCode">The BBAN's two-letter country code, or null.</param>
+    /// <param name="value">The BBAN to parse, or null.</param>
+    /// <param name="bban">Receives the validated BBAN, or null if parsing fails or the country is unlisted.</param>
+    public bool TryParseBban(string? countryCode, string? value, out Bban? bban)
+    {
+        bban = null;
+        if (!Bban.TryParse(countryCode, value, out var parsed) || parsed is null)
+        {
+            return false;
+        }
+
+        var specification = GetSpecification(parsed.CountryCode);
+        if (specification is null)
+        {
+            return false;
+        }
+
+        try
+        {
+            parsed.Validate(specification);
+            bban = parsed;
+            return true;
+        }
+        catch (BbanFormatException)
+        {
+            return false;
+        }
+    }
 }

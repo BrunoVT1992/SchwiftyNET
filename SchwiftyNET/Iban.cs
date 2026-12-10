@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using SchwiftyNET.Tools;
 
 namespace SchwiftyNET;
@@ -7,6 +8,7 @@ namespace SchwiftyNET;
 /// <see cref="IbanSpecification"/> to additionally validate its country-specific format.
 /// National BBAN checksums are not yet verified.
 /// </summary>
+[TypeConverter(typeof(IbanTypeConverter))]
 public sealed class Iban : IEquatable<Iban>, IComparable<Iban>
 {
     /// <summary>Creates an IBAN after normalizing and validating its generic structure and check digits.</summary>
@@ -135,6 +137,26 @@ public sealed class Iban : IEquatable<Iban>, IComparable<Iban>
         iban.Validate(specification);
         return iban;
     }
+
+    /// <summary>
+    /// Constructs an IBAN from positioned BBAN components and calculates its ISO 7064 check digits.
+    /// National checksums are neither calculated nor validated.
+    /// </summary>
+    /// <param name="specification">The country specification defining component positions and format.</param>
+    /// <param name="components">Component values to normalize and left-pad with zeros.</param>
+    public static Iban FromComponents(
+        IbanSpecification specification,
+        IReadOnlyDictionary<BbanComponent, string> components) =>
+        FromBban(Bban.FromComponents(specification, components), specification);
+
+    /// <summary>
+    /// Generates a structurally valid IBAN using a supplied random source and country specification.
+    /// This does not select a bank, calculate or validate national checksums, or establish that an account exists.
+    /// </summary>
+    /// <param name="specification">The country specification defining the BBAN format.</param>
+    /// <param name="random">The random source used to select lengths and characters.</param>
+    public static Iban GenerateRandom(IbanSpecification specification, Random random) =>
+        FromBban(Bban.GenerateRandom(specification, random), specification);
 
     /// <summary>Validates the IBAN's country and BBAN structure against the supplied specification.</summary>
     /// <param name="specification">The country specification to validate against.</param>

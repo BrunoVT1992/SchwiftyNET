@@ -58,6 +58,54 @@ public sealed class RegistryLookupTests
         Assert.Equal("countryCode", exception.ParamName);
     }
 
+    [Theory]
+    [InlineData("ZZ", "15!n", "000000000000001", false)]
+    [InlineData("YY", "15!c", "ABC000000000001", true)]
+    public void SpecificationRegistryParsesUsingEachSuppliedCountry(
+        string country, string format, string value, bool aspirational)
+    {
+        var specification = new IbanSpecification(country, format, 15, country + "2!n" + format, 19, false,
+            aspirational: aspirational);
+        var registry = new IbanSpecificationRegistry([specification]);
+        var expected = Iban.FromBban(new Bban(country, value), specification);
+
+        Assert.Equal(expected, registry.ParseIban(expected.Formatted.ToLowerInvariant()));
+        Assert.True(registry.TryParseIban(expected.Value, out var parsedIban));
+        Assert.Equal(expected, parsedIban);
+        Assert.Equal(expected.Bban, registry.ParseBban(country.ToLowerInvariant(), value));
+        Assert.True(registry.TryParseBban(country, value, out var parsedBban));
+        Assert.Equal(expected.Bban, parsedBban);
+    }
+
+    [Fact]
+    public void SpecificationRegistryParsingRejectsUnknownCountriesAndInvalidValues()
+    {
+        var specification = new IbanSpecification("ZZ", "15!n", 15, "ZZ2!n15!n", 19, false);
+        var registry = new IbanSpecificationRegistry([specification]);
+        var unknown = Iban.FromBban("YY", new Bban("YY", "000000000000001"));
+        var wrongFormat = Iban.FromBban("ZZ", new Bban("ZZ", "A00000000000001"));
+
+        Assert.Throws<IbanFormatException>(() => registry.ParseIban(unknown.Value));
+        Assert.Throws<IbanFormatException>(() => registry.ParseIban(wrongFormat.Value));
+        Assert.Throws<IbanFormatException>(() => registry.ParseIban("bad"));
+        Assert.Throws<ArgumentNullException>(() => registry.ParseIban(null!));
+        Assert.False(registry.TryParseIban(unknown.Value, out var unknownIban));
+        Assert.Null(unknownIban);
+        Assert.False(registry.TryParseIban(wrongFormat.Value, out _));
+        Assert.False(registry.TryParseIban("bad", out _));
+        Assert.False(registry.TryParseIban(null, out _));
+
+        Assert.Throws<BbanFormatException>(() => registry.ParseBban("YY", "000000000000001"));
+        Assert.Throws<BbanFormatException>(() => registry.ParseBban("ZZ", "A00000000000001"));
+        Assert.Throws<BbanFormatException>(() => registry.ParseBban("ZZ", "123!"));
+        Assert.Throws<ArgumentNullException>(() => registry.ParseBban(null!, "1"));
+        Assert.False(registry.TryParseBban("YY", "000000000000001", out var unknownBban));
+        Assert.Null(unknownBban);
+        Assert.False(registry.TryParseBban("ZZ", "A00000000000001", out _));
+        Assert.False(registry.TryParseBban("ZZ", "123!", out _));
+        Assert.False(registry.TryParseBban(null, null, out _));
+    }
+
     [Fact]
     public void BankLookupsPreserveDuplicatesAndScopeReverseBicLookupToBicCountry()
     {
