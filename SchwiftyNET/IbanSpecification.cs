@@ -5,10 +5,22 @@ using SchwiftyNET.Tools;
 
 namespace SchwiftyNET;
 
+/// <summary>Describes a country's IBAN and BBAN formats and component metadata.</summary>
 public sealed class IbanSpecification
 {
     private readonly Regex _bbanPattern;
 
+    /// <summary>Creates a specification and copies its component, lookup, and default metadata.</summary>
+    /// <param name="countryCode">The two-letter country code.</param>
+    /// <param name="bbanFormat">The BBAN format expression used for validation.</param>
+    /// <param name="bbanLength">The required number of BBAN characters.</param>
+    /// <param name="ibanFormat">The IBAN format expression supplied for the country.</param>
+    /// <param name="ibanLength">The required number of IBAN characters.</param>
+    /// <param name="inSepaZone">Whether the specification marks the country as being in the SEPA zone.</param>
+    /// <param name="positions">BBAN-relative ranges for known components, if supplied.</param>
+    /// <param name="bicLookupComponents">Components used in order to form a bank lookup key, if supplied.</param>
+    /// <param name="defaults">Country-specific default metadata, if supplied.</param>
+    /// <param name="aspirational">Whether the country layout is marked aspirational.</param>
     public IbanSpecification(
         string countryCode,
         string bbanFormat,
@@ -69,26 +81,37 @@ public sealed class IbanSpecification
         Aspirational = aspirational;
     }
 
+    /// <summary>Gets the normalized two-letter country code.</summary>
     public string CountryCode { get; }
 
+    /// <summary>Gets the BBAN format expression used for structural validation.</summary>
     public string BbanFormat { get; }
 
+    /// <summary>Gets the required BBAN length in characters.</summary>
     public int BbanLength { get; }
 
+    /// <summary>Gets the IBAN format expression supplied for the country.</summary>
     public string IbanFormat { get; }
 
+    /// <summary>Gets the required IBAN length in characters.</summary>
     public int IbanLength { get; }
 
+    /// <summary>Gets whether the specification marks the country as being in the SEPA zone.</summary>
     public bool InSepaZone { get; }
 
+    /// <summary>Gets the BBAN-relative ranges for known components.</summary>
     public IReadOnlyDictionary<BbanComponent, ComponentRange> Positions { get; }
 
+    /// <summary>Gets the ordered BBAN components used to form a bank lookup key.</summary>
     public IReadOnlyList<BbanComponent> BicLookupComponents { get; }
 
+    /// <summary>Gets the default values supplied for country-specific metadata or construction.</summary>
     public IReadOnlyDictionary<string, string> Defaults { get; }
 
+    /// <summary>Gets whether the country layout is marked aspirational.</summary>
     public bool Aspirational { get; }
 
+    /// <summary>Gets whether at least one component has a non-sentinel position.</summary>
     public bool HasPositions => Positions.Values.Any(position => !position.IsEmpty);
 
     internal bool MatchesBban(string value) =>

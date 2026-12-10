@@ -9,6 +9,8 @@ namespace SchwiftyNET;
 /// </summary>
 public sealed class Iban : IEquatable<Iban>, IComparable<Iban>
 {
+    /// <summary>Creates an IBAN after normalizing and validating its generic structure and check digits.</summary>
+    /// <param name="value">The IBAN to normalize and validate.</param>
     public Iban(string value)
     {
         ArgumentNullException.ThrowIfNull(value);
@@ -20,20 +22,31 @@ public sealed class Iban : IEquatable<Iban>, IComparable<Iban>
         Bban = new Bban(CountryCode, Value[4..]);
     }
 
+    /// <summary>Gets the normalized IBAN without formatting spaces.</summary>
     public string Value { get; }
 
+    /// <summary>Gets the normalized two-letter country code.</summary>
     public string CountryCode { get; }
 
+    /// <summary>Gets the two ISO 7064 check digits.</summary>
     public string ChecksumDigits { get; }
 
+    /// <summary>Gets the BBAN portion associated with the IBAN's country.</summary>
     public Bban Bban { get; }
 
+    /// <summary>Gets the number of characters in the normalized IBAN.</summary>
     public int Length => Value.Length;
 
+    /// <summary>Gets the IBAN grouped into blocks of four characters.</summary>
     public string Formatted => CodeFormatting.Group(Value);
 
+    /// <summary>Parses an IBAN using generic structural and check-digit validation.</summary>
+    /// <param name="value">The IBAN to parse.</param>
     public static Iban Parse(string value) => new(value);
 
+    /// <summary>Parses an IBAN and validates its country and BBAN structure against the supplied specification.</summary>
+    /// <param name="value">The IBAN to parse.</param>
+    /// <param name="specification">The country specification to validate against.</param>
     public static Iban Parse(string value, IbanSpecification specification)
     {
         ArgumentNullException.ThrowIfNull(specification);
@@ -42,6 +55,9 @@ public sealed class Iban : IEquatable<Iban>, IComparable<Iban>
         return iban;
     }
 
+    /// <summary>Attempts to parse an IBAN using generic structural and check-digit validation.</summary>
+    /// <param name="value">The IBAN to parse, or null.</param>
+    /// <param name="iban">Receives the parsed IBAN, or null if parsing fails.</param>
     public static bool TryParse(string? value, out Iban? iban)
     {
         iban = null;
@@ -61,6 +77,10 @@ public sealed class Iban : IEquatable<Iban>, IComparable<Iban>
         }
     }
 
+    /// <summary>Attempts to parse an IBAN and validate it against the supplied specification.</summary>
+    /// <param name="value">The IBAN to parse, or null.</param>
+    /// <param name="specification">The country specification to validate against.</param>
+    /// <param name="iban">Receives the parsed IBAN, or null if parsing fails.</param>
     public static bool TryParse(string? value, IbanSpecification specification, out Iban? iban)
     {
         ArgumentNullException.ThrowIfNull(specification);
@@ -81,6 +101,9 @@ public sealed class Iban : IEquatable<Iban>, IComparable<Iban>
         }
     }
 
+    /// <summary>Creates an IBAN from a matching country and BBAN, calculating its check digits.</summary>
+    /// <param name="countryCode">The two-letter country code, which must match the BBAN.</param>
+    /// <param name="bban">The BBAN from which to construct the IBAN.</param>
     public static Iban FromBban(string countryCode, Bban bban)
     {
         ArgumentNullException.ThrowIfNull(countryCode);
@@ -100,6 +123,9 @@ public sealed class Iban : IEquatable<Iban>, IComparable<Iban>
         return new Iban(string.Concat(country, IbanCheckDigits.Calculate(country, bban.Value), bban.Value));
     }
 
+    /// <summary>Creates an IBAN from a BBAN and validates it against the supplied specification.</summary>
+    /// <param name="bban">The BBAN from which to construct the IBAN.</param>
+    /// <param name="specification">The country specification to validate against.</param>
     public static Iban FromBban(Bban bban, IbanSpecification specification)
     {
         ArgumentNullException.ThrowIfNull(bban);
@@ -110,6 +136,8 @@ public sealed class Iban : IEquatable<Iban>, IComparable<Iban>
         return iban;
     }
 
+    /// <summary>Validates the IBAN's country and BBAN structure against the supplied specification.</summary>
+    /// <param name="specification">The country specification to validate against.</param>
     public void Validate(IbanSpecification specification)
     {
         ArgumentNullException.ThrowIfNull(specification);
@@ -124,25 +152,37 @@ public sealed class Iban : IEquatable<Iban>, IComparable<Iban>
         }
     }
 
+    /// <summary>Returns a specified BBAN component, or an empty string if its position is absent.</summary>
+    /// <param name="specification">The country specification defining component positions.</param>
+    /// <param name="component">The component to extract.</param>
     public string GetComponent(IbanSpecification specification, BbanComponent component)
     {
         Validate(specification);
         return Bban.GetComponent(specification, component);
     }
 
+    /// <summary>Returns the highest-ranked matching bank from the supplied registry, or null if unknown.</summary>
+    /// <param name="specification">The specification defining the bank lookup components.</param>
+    /// <param name="registry">The bank registry to query.</param>
     public Bank? FindBank(IbanSpecification specification, BankRegistry registry)
     {
         Validate(specification);
         return Bban.FindBank(specification, registry);
     }
 
+    /// <summary>Returns the highest-ranked available BIC from the supplied registry, or null if unknown.</summary>
+    /// <param name="specification">The specification defining the bank lookup components.</param>
+    /// <param name="registry">The bank registry to query.</param>
     public string? FindBic(IbanSpecification specification, BankRegistry registry)
     {
         Validate(specification);
         return Bban.FindBic(specification, registry);
     }
 
-    /// <summary>Returns the listed schemes, or an empty set when the BIC or its participation is unknown.</summary>
+    /// <summary>Returns BIC or primary-office schemes, or an empty set when participation is unknown.</summary>
+    /// <param name="specification">The specification defining the bank lookup components.</param>
+    /// <param name="bankRegistry">The bank registry used to find the BIC.</param>
+    /// <param name="sepaRegistry">The SEPA registry used to look up schemes.</param>
     public IReadOnlySet<SepaScheme> GetSepaSchemes(
         IbanSpecification specification,
         BankRegistry bankRegistry,
@@ -152,20 +192,34 @@ public sealed class Iban : IEquatable<Iban>, IComparable<Iban>
         return Bban.GetSepaSchemes(specification, bankRegistry, sepaRegistry);
     }
 
+    /// <summary>Determines whether another IBAN has the same normalized value.</summary>
+    /// <param name="other">The IBAN to compare, or null.</param>
     public bool Equals(Iban? other) =>
         other is not null && string.Equals(Value, other.Value, StringComparison.Ordinal);
 
+    /// <summary>Determines whether an object is an IBAN with the same normalized value.</summary>
+    /// <param name="obj">The object to compare, or null.</param>
     public override bool Equals(object? obj) => obj is Iban other && Equals(other);
 
+    /// <summary>Returns a hash code based on the normalized value.</summary>
     public override int GetHashCode() => StringComparer.Ordinal.GetHashCode(Value);
 
+    /// <summary>Determines whether two IBANs have equal normalized values.</summary>
+    /// <param name="left">The first IBAN, or null.</param>
+    /// <param name="right">The second IBAN, or null.</param>
     public static bool operator ==(Iban? left, Iban? right) => object.Equals(left, right);
 
+    /// <summary>Determines whether two IBANs have different normalized values.</summary>
+    /// <param name="left">The first IBAN, or null.</param>
+    /// <param name="right">The second IBAN, or null.</param>
     public static bool operator !=(Iban? left, Iban? right) => !object.Equals(left, right);
 
+    /// <summary>Compares normalized IBAN values ordinally; an IBAN sorts after null.</summary>
+    /// <param name="other">The IBAN to compare, or null.</param>
     public int CompareTo(Iban? other) =>
         other is null ? 1 : string.Compare(Value, other.Value, StringComparison.Ordinal);
 
+    /// <summary>Returns the normalized IBAN without formatting spaces.</summary>
     public override string ToString() => Value;
 
     private static void Validate(string value)
@@ -187,8 +241,11 @@ public sealed class Iban : IEquatable<Iban>, IComparable<Iban>
     }
 }
 
+/// <summary>Indicates that an IBAN is invalid or does not match its specification.</summary>
 public sealed class IbanFormatException : FormatException
 {
+    /// <summary>Creates an exception with the specified error message.</summary>
+    /// <param name="message">The error message describing the invalid IBAN.</param>
     public IbanFormatException(string message) : base(message)
     {
     }

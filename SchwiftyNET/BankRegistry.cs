@@ -13,6 +13,8 @@ public sealed class BankRegistry
     private readonly FrozenDictionary<(string Country, string BankCode), IReadOnlyList<Bank>> _byCode;
     private readonly FrozenDictionary<(string Country, string Bic), IReadOnlyList<Bank>> _byBic;
 
+    /// <summary>Creates an index over the supplied bank records.</summary>
+    /// <param name="banks">Bank records to index; duplicates are preserved.</param>
     public BankRegistry(IEnumerable<Bank> banks)
     {
         ArgumentNullException.ThrowIfNull(banks);
@@ -52,16 +54,23 @@ public sealed class BankRegistry
         _byBic = Freeze(byBic);
     }
 
+    /// <summary>Gets all supplied bank records, including duplicates, in their original order.</summary>
     public IReadOnlyList<Bank> Banks { get; }
 
+    /// <summary>Gets the countries represented by the supplied records, in first-seen order.</summary>
     public IReadOnlyList<string> Countries { get; }
 
+    /// <summary>Returns all records for a country, or an empty list when none are found.</summary>
+    /// <param name="countryCode">The country whose records are requested.</param>
     public IReadOnlyList<Bank> GetBanksByCountry(string countryCode)
     {
         var country = CodeNormalization.NormalizeCountryCode(countryCode);
         return _byCountry.TryGetValue(country, out var banks) ? banks : NoBanks;
     }
 
+    /// <summary>Returns records for a country and domestic bank code, or an empty list when none are found.</summary>
+    /// <param name="countryCode">The country containing the domestic bank code.</param>
+    /// <param name="bankCode">The domestic bank code to look up.</param>
     public IReadOnlyList<Bank> GetBanksByCode(string countryCode, string bankCode)
     {
         var country = CodeNormalization.NormalizeCountryCode(countryCode);
@@ -70,6 +79,8 @@ public sealed class BankRegistry
         return _byCode.TryGetValue((country, code), out var banks) ? banks : NoBanks;
     }
 
+    /// <summary>Returns records matching a current or legacy BIC within the BIC's country.</summary>
+    /// <param name="bic">The current or legacy BIC to look up.</param>
     public IReadOnlyList<Bank> GetBanksByBic(string bic)
     {
         var canonical = BicCode.Canonicalize(bic);
@@ -77,6 +88,12 @@ public sealed class BankRegistry
         return _byBic.TryGetValue((country, canonical), out var banks) ? banks : NoBanks;
     }
 
+    /// <summary>
+    /// Returns ranked, canonical, distinct BICs for a known bank code; throws when the code is unknown.
+    /// A known bank code without BICs returns an empty list.
+    /// </summary>
+    /// <param name="countryCode">The country containing the domestic bank code.</param>
+    /// <param name="bankCode">The domestic bank code to look up.</param>
     public IReadOnlyList<string> GetBicCandidates(string countryCode, string bankCode)
     {
         var banks = GetBanksByCode(countryCode, bankCode);
@@ -94,9 +111,15 @@ public sealed class BankRegistry
         return Array.AsReadOnly(candidates);
     }
 
+    /// <summary>Returns the highest-ranked matching bank record, or null when none is found.</summary>
+    /// <param name="countryCode">The country containing the domestic bank code.</param>
+    /// <param name="bankCode">The domestic bank code to look up.</param>
     public Bank? FindBank(string countryCode, string bankCode) =>
         RankBanks(GetBanksByCode(countryCode, bankCode)).FirstOrDefault();
 
+    /// <summary>Returns the highest-ranked available canonical BIC, or null when none is found.</summary>
+    /// <param name="countryCode">The country containing the domestic bank code.</param>
+    /// <param name="bankCode">The domestic bank code to look up.</param>
     public string? FindBic(string countryCode, string bankCode) =>
         RankBanks(GetBanksByCode(countryCode, bankCode))
             .Where(bank => !string.IsNullOrEmpty(bank.Bic))

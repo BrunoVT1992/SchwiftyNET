@@ -9,6 +9,7 @@
     <RepositoryUrl>https://github.com/BrunoVT1992/SchwiftyNET</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <IsPackable>true</IsPackable>
   </PropertyGroup>
 </Project>

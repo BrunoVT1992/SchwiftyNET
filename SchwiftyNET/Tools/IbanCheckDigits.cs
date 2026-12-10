@@ -2,8 +2,12 @@ using SchwiftyNET.Tools;
 
 namespace SchwiftyNET;
 
+/// <summary>Calculates and checks ISO 7064 IBAN check digits independently of country specifications.</summary>
 public static class IbanCheckDigits
 {
+    /// <summary>Calculates the two IBAN check digits for a country code and BBAN.</summary>
+    /// <param name="countryCode">The two-letter country code.</param>
+    /// <param name="bban">The BBAN used to calculate the digits.</param>
     public static string Calculate(string countryCode, string bban)
     {
         ArgumentNullException.ThrowIfNull(countryCode);
@@ -26,6 +30,8 @@ public static class IbanCheckDigits
         return (98 - remainder).ToString("D2", System.Globalization.CultureInfo.InvariantCulture);
     }
 
+    /// <summary>Checks an IBAN's basic structure and canonical ISO 7064 check digits, not its country layout.</summary>
+    /// <param name="iban">The IBAN whose check digits are to be checked.</param>
     public static bool IsValid(string iban)
     {
         ArgumentNullException.ThrowIfNull(iban);

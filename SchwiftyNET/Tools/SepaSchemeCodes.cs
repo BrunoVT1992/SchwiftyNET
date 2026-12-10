@@ -2,8 +2,11 @@ using SchwiftyNET.Tools;
 
 namespace SchwiftyNET;
 
+/// <summary>Converts SEPA schemes to and from their registry codes.</summary>
 public static class SepaSchemeCodes
 {
+    /// <summary>Returns the registry code for a known SEPA scheme.</summary>
+    /// <param name="scheme">The scheme to convert.</param>
     public static string ToCode(SepaScheme scheme) => scheme switch
     {
         SepaScheme.CreditTransfer => "SCT",
@@ -13,6 +16,9 @@ public static class SepaSchemeCodes
         _ => throw new ArgumentOutOfRangeException(nameof(scheme))
     };
 
+    /// <summary>Attempts to parse a normalized scheme code and returns whether it is recognized.</summary>
+    /// <param name="code">The scheme code to normalize and parse.</param>
+    /// <param name="scheme">Receives the parsed scheme, or its default value if parsing fails.</param>
     public static bool TryParse(string? code, out SepaScheme scheme)
     {
         if (code is null)
