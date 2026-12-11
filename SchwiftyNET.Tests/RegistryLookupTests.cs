@@ -5,6 +5,56 @@ namespace SchwiftyNET.Tests;
 
 public sealed class RegistryLookupTests
 {
+    /// <summary>Checks all country lookup layouts against independent source positions, including absent components.</summary>
+    [Fact]
+    public void EveryCountryLayoutResolvesAllAccountAccessPathsUsingSourceComponents()
+    {
+        foreach (var fixture in IbanSpecificationFixtures.All)
+        {
+            var specification = IbanSpecificationRegistry.Default.GetSpecification(fixture.CountryCode)!;
+            var positions = BuiltInIbanSpecificationRegistryTests.ParsePositions(fixture.Positions);
+            var components = fixture.LookupComponents.Length == 0
+                ? new[] { BbanComponent.BankCode }
+                : BuiltInIbanSpecificationRegistryTests.ParseComponents(fixture.LookupComponents);
+            var body = new string(fixture.ValidBban.Select((character, index) =>
+                char.IsAsciiDigit(character) ? (char)('0' + index % 10) :
+                char.IsAsciiLetter(character) ? (char)('A' + index % 26) : character).ToArray());
+            var key = string.Concat(components.Select(component =>
+                positions.TryGetValue(component, out var range)
+                    ? body.Substring(range.Start, range.Length) : string.Empty));
+            var active = new Bank(fixture.CountryCode, key, "TESTDEFFABC", "Active branch");
+            var banks = new BankRegistry(
+            [
+                new Bank(fixture.CountryCode, key, "TESTDEFFXXX", "Merged primary", status: BankStatus.Merged),
+                active
+            ]);
+            var sepa = new SepaRegistry([new SepaRegistryEntry("TESTDEFF", [SepaScheme.CoreDirectDebit])]);
+            var bban = new Bban(fixture.CountryCode, body);
+            var iban = Iban.FromBban(bban, specification);
+            foreach (var account in new AccountNumber[] { bban, iban })
+            {
+                foreach (var component in Enum.GetValues<BbanComponent>())
+                {
+                    var expected = positions.TryGetValue(component, out var range)
+                        ? body.Substring(range.Start, range.Length) : string.Empty;
+                    Assert.Equal(expected, account.GetComponent(specification, component));
+                }
+
+                Assert.Same(key.Length == 0 ? null : active, account.FindBank(specification, banks));
+                Assert.Equal(key.Length == 0 ? null : "TESTDEFFABC", account.FindBic(specification, banks));
+                Assert.Equal(key.Length == 0 ? [] : new[] { "TESTDEFFABC", "TESTDEFF" },
+                    account.GetBicCandidates(specification, banks));
+                Assert.True(account.GetSepaSchemes(specification, banks, sepa).SetEquals(
+                    key.Length == 0 ? [] : new[] { SepaScheme.CoreDirectDebit }), fixture.CountryCode);
+                Assert.Null(account.FindBank(specification, new BankRegistry([])));
+                Assert.Null(account.FindBic(specification, new BankRegistry([])));
+                Assert.Empty(account.GetBicCandidates(specification, new BankRegistry([])));
+                Assert.Empty(account.GetSepaSchemes(specification, banks, new SepaRegistry([])));
+                Assert.Equal(fixture.InSepaZone, account.IsInSepaZone(specification));
+            }
+        }
+    }
+
     [Fact]
     public async Task SharedRegistriesAndCountryLookupsRemainConsistentDuringConcurrentReads()
     {

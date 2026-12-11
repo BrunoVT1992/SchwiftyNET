@@ -99,8 +99,14 @@ inconsistent descriptive `IbanFormat` is preserved, while structural validation
 uses `BbanFormat` and declared lengths. Aspirational formats are included as
 specifications, not evidence of banking adoption. Defaults are exposed as
 metadata and applied only by the checksum-aware component-construction overloads.
-Unknown or unmapped banks return no BIC; a match is not proof of an existing,
-owned or reachable account. See the
+IBAN and BBAN lookups concatenate the specification's ordered lookup components,
+defaulting to the bank code; Slovenia uses bank and branch together. They expose
+the highest-ranked bank, the highest-ranked available BIC and ranked, distinct
+BIC candidates. Missing mappings or absent lookup positions return no bank/BIC
+and an empty candidate list. A known bank can have no BIC.
+Tests cover all 127 layouts, every nonempty built-in bank key across 47 countries,
+and all 45 enabled upstream IBAN-to-BIC vectors, including foreign BICs.
+A match is not proof of an existing, owned or reachable account. See the
 [registry-update skill](.github/skills/schwiftynet-registry-update/SKILL.md)
 for snapshot interpretation and maintenance details.
 

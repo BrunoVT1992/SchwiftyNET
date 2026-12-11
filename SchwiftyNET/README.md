@@ -71,6 +71,14 @@ var schemes = iban.GetSepaSchemes(specification, BankRegistry.Default, SepaRegis
 The registry rejects unknown countries, incorrect country-specific lengths
 and BBAN formats. `TryParseIban`, `ParseBban` and `TryParseBban` are also
 available. Generic `Iban.Parse` and `Bban.Parse` retain their existing behavior.
+IBAN and BBAN lookups use ordered country-specific components, defaulting to the
+bank code; Slovenia combines bank and branch. `FindBank`, `FindBic` and
+`GetBicCandidates` preserve ranked selection and distinct canonical BICs.
+Missing mappings or absent lookup positions return no bank/BIC and no candidates;
+a known bank can have no BIC. Tests cover all 127 layouts, every nonempty built-in
+bank key across 47 countries and all 45 enabled upstream IBAN-to-BIC vectors,
+including foreign BICs.
+
 `SepaRegistry.Default` contains 4,724 SCL BICs across 49 countries with
 13,166 memberships in SCT, COR, B2B and SCC. Its `Entries` list and scheme
 sets are immutable. `GetSchemes` distinguishes an unlisted BIC (null) from a

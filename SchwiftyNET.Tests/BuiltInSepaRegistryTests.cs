@@ -4,6 +4,76 @@ namespace SchwiftyNET.Tests;
 
 public sealed class BuiltInSepaRegistryTests
 {
+    /// <summary>Checks every representable domestic key through IBAN, BBAN and the independent SCL snapshot.</summary>
+    [Fact]
+    public void EveryBuiltInBankLookupKeyResolvesThroughAllThreeRegistries()
+    {
+        var schemes = ReadFixtures();
+        var banks = BankRegistry.Default;
+        var specifications = IbanSpecificationRegistry.Default;
+        var unsupported = new List<string>();
+        var countries = banks.Banks.GroupBy(bank => bank.CountryCode.Value).ToArray();
+        Assert.Equal(47, countries.Length);
+        foreach (var country in countries)
+        {
+            var fixture = Assert.Single(IbanSpecificationFixtures.All, item => item.CountryCode == country.Key);
+            var specification = specifications.GetSpecification(country.Key)!;
+            var positions = BuiltInIbanSpecificationRegistryTests.ParsePositions(fixture.Positions);
+            var components = fixture.LookupComponents.Length == 0
+                ? new[] { BbanComponent.BankCode }
+                : BuiltInIbanSpecificationRegistryTests.ParseComponents(fixture.LookupComponents);
+            var ranges = components.Where(positions.ContainsKey).Select(component => positions[component]).ToArray();
+            foreach (var group in country.Where(bank => bank.BankCode.Length > 0).GroupBy(bank => bank.BankCode))
+            {
+                var key = group.Key;
+                var label = country.Key + ":" + key;
+                if (key.Length != ranges.Sum(range => range.Length))
+                {
+                    unsupported.Add(label);
+                    continue;
+                }
+
+                var body = fixture.ValidBban.ToCharArray();
+                var offset = 0;
+                foreach (var range in ranges)
+                {
+                    key.CopyTo(offset, body, range.Start, range.Length);
+                    offset += range.Length;
+                }
+
+                if (!specifications.TryParseBban(country.Key, new string(body), out var bban))
+                {
+                    unsupported.Add(label);
+                    continue;
+                }
+
+                var iban = Iban.FromBban(bban!, specification);
+                var expectedBank = banks.FindBank(country.Key, key);
+                var expectedBic = banks.FindBic(country.Key, key);
+                var expectedCandidates = banks.GetBicCandidates(country.Key, key);
+                var expectedSchemes = new HashSet<SepaScheme>();
+                if (expectedBic is not null &&
+                    (schemes.TryGetValue(expectedBic, out var participation) ||
+                     schemes.TryGetValue(expectedBic[..8], out participation)))
+                {
+                    expectedSchemes = participation;
+                }
+
+                foreach (var account in new AccountNumber[] { bban!, iban })
+                {
+                    Assert.Same(expectedBank, account.FindBank(specification, banks));
+                    Assert.Equal(expectedBic, account.FindBic(specification, banks));
+                    Assert.Equal(expectedCandidates, account.GetBicCandidates(specification, banks));
+                    Assert.True(account.GetSepaSchemes(specification, banks, SepaRegistry.Default)
+                        .SetEquals(expectedSchemes), label);
+                    Assert.Equal(fixture.InSepaZone, account.IsInSepaZone(specification));
+                }
+            }
+        }
+
+        Assert.True(unsupported.Count == 0, string.Join(", ", unsupported));
+    }
+
     /// <summary>Checks every compiled BIC and scheme against independently decoded source fixtures.</summary>
     [Fact]
     public void BuiltInSnapshotPreservesEveryBicCountryAndMembership()

@@ -7,6 +7,67 @@ namespace SchwiftyNET.Tests;
 
 public sealed class BuiltInBankRegistryTests
 {
+    /// <summary>Checks every enabled IBAN-to-BIC vector from the pinned upstream test_iban.py, including foreign BICs.</summary>
+    /// <param name="value">The reference IBAN.</param>
+    /// <param name="expectedBic">The reference's canonical BIC.</param>
+    [Theory]
+    [InlineData("AD1200012030200359100100", "BACAADAD")]
+    [InlineData("AE070331234567890123456", "BOMLAEAD")]
+    [InlineData("AT483200000012345864", "RLNWATWW")]
+    [InlineData("AT930100000000123145", "BUNDATWW")]
+    [InlineData("BA393385804800211234", "UNCRBA22")]
+    [InlineData("BE71096123456769", "GKCCBEBB")]
+    [InlineData("BG18RZBB91550123456789", "RZBBBGSF")]
+    [InlineData("CH5604835012345678009", "UBSWCHZH80A")]
+    [InlineData("CH5489202000081021990", "SKHRDE6W")]
+    [InlineData("CH3889214000012345678", "SKLODE66")]
+    [InlineData("CH5989095000014438787", "CITIGB2L")]
+    [InlineData("CH6330520000012345678", "CITIGB2L")]
+    [InlineData("CH5489022000012345678", "DEUTDEFF")]
+    [InlineData("CR23015108410026012345", "BNCRCRSJ")]
+    [InlineData("CY21002001950000357001234567", "BCYPCY2N")]
+    [InlineData("CZ5508000000001234567899", "GIBACZPX")]
+    [InlineData("DE37206905000009027378", "GENODEF1S11")]
+    [InlineData("EE471000001020145685", "EEUHEE2X")]
+    [InlineData("ES7921000813610123456789", "CAIXESBB")]
+    [InlineData("FI1410093000123458", "NDEAFIHH")]
+    [InlineData("FR7630006000011234567890189", "AGRIFRPP")]
+    [InlineData("GB33BUKB20201555555555", "BUKBGB22")]
+    [InlineData("GR9608100010000001234567890", "BOFAGR2X")]
+    [InlineData("HR1723600001101234565", "ZABAHR2X")]
+    [InlineData("HU42117730161111101800000000", "OTPVHUHB")]
+    [InlineData("IE64IRCE92050112345678", "IRCEIE2D")]
+    [InlineData("IT60X0542811101000000123456", "BCITITMM")]
+    [InlineData("IS480114007083000000000000", "NBIIISRE")]
+    [InlineData("KZ244350000012344567", "SHBKKZKA")]
+    [InlineData("LT601010012345678901", "LIABLT2X")]
+    [InlineData("LU120010001234567891", "BCEELULL")]
+    [InlineData("LV97HABA0012345678910", "HABALV22")]
+    [InlineData("MD21EX000000000001234567", "EXMMMD22")]
+    [InlineData("MD24AG000225100013104168", "AGRNMD2X")]
+    [InlineData("NL02ABNA0123456789", "ABNANL2A")]
+    [InlineData("NO8330001234567", "SPAVNOBB")]
+    [InlineData("PL50860000020000000000093122", "POLUPLPR")]
+    [InlineData("PL66114010100000123400005678", "BREXPLPWWA1")]
+    [InlineData("PT50002700000001234567833", "BPIPPTPL")]
+    [InlineData("RO66BACX0000001234567890", "BACXROBU")]
+    [InlineData("RS35105008123123123173", "AIKBRS22")]
+    [InlineData("SE7280000810340009783242", "SWEDSESS")]
+    [InlineData("SI56192001234567892", "SZKBSI2X")]
+    [InlineData("SK8975000000000012345671", "CEKOSKBX")]
+    [InlineData("LI21088100002324013AA", "BLFLLI2X")]
+    public void ReferenceAccountsResolveExpectedBankAndBic(string value, string expectedBic)
+    {
+        var iban = IbanSpecificationRegistry.Default.ParseIban(value);
+        var specification = IbanSpecificationRegistry.Default.GetSpecification(iban.CountryCode.Value)!;
+        foreach (var account in new AccountNumber[] { iban, iban.Bban })
+        {
+            Assert.Equal(expectedBic, account.FindBic(specification, BankRegistry.Default));
+            Assert.Equal(expectedBic, account.GetBicCandidates(specification, BankRegistry.Default)[0]);
+            Assert.Equal(expectedBic, account.FindBank(specification, BankRegistry.Default)!.Bic);
+        }
+    }
+
     /// <summary>Checks every compiled record and field against the independently captured imported snapshot hash.</summary>
     [Fact]
     public void BuiltInSnapshotPreservesEveryBankFieldAndDuplicate()

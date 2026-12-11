@@ -369,8 +369,28 @@ unavailable status and exhaustion on both frameworks. No package was published.
 #### 4.10. Bank, BIC and SEPA access from IBAN/BBAN
 - [x] Support bank and BIC lookup using caller-supplied specifications and bank records, including composite keys and missing-BIC/unknown cases.
 - [x] Support SEPA scheme lookup using caller-supplied specifications and registries, with tests for every scheme, composite keys, missing BICs, unknown and empty participation, null arguments and immutable results.
-- [ ] Resolve bank, BIC and SEPA information using country-specific lookup components, preserving unknown and unsupported states.
-- [ ] Add and run xUnit tests for each access path, composite keys, missing and ambiguous records, missing BICs and unknown SEPA information.
+- [x] Resolve bank, BIC and SEPA information using country-specific lookup components, preserving unknown and unsupported states.
+- [x] Add and run xUnit tests for each access path, composite keys, missing and ambiguous records, missing BICs and unknown SEPA information.
+
+Verification covers IBAN and BBAN component, bank, BIC-candidate and SEPA access
+for all 127 layouts using independent source-position fixtures, including
+Slovenia's composite key and absent lookup positions. Every nonempty domestic
+key in the 47-country built-in bank snapshot is structurally representable and
+tested through both account types; SEPA expectations come from independent SCL
+fixtures, with direct entries preferred over primary-office fallback.
+Existing caller-supplied tests cover missing/ambiguous/retired records, missing
+BICs, known-empty branch overrides and unknown participation.
+
+All 45 enabled IBAN-to-BIC vectors in the pinned upstream `tests/test_iban.py`
+pass, including foreign-based Swiss participants. The upstream commented-out
+DK, IL and UA examples remain excluded as reference vectors; their available
+built-in bank keys are exercised in the exhaustive corpus. Copied `bban.py`,
+`bic.py`, `domain.py` and `test_iban.py` were verified read-only against Git blobs
+at `20ea643e4c1c9f0adec4d5529977a47df13f3af1`. No runtime API or data changes were
+needed. Full `dotnet test SchwiftyNET.slnx` passed 667 tests on each target
+framework. These structural lookup tests do not establish national checksum
+validity, account ownership or reachability; broader differential parity and
+data-rights gates remain open.
 
 #### 4.11. .NET integration equivalents
 - [x] Add discoverable .NET string type converters for IBAN and BIC values, with round-trip, invalid and unsupported-input tests; document their generic validation limits.

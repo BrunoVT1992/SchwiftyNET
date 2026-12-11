@@ -270,7 +270,7 @@ public sealed class BuiltInIbanSpecificationRegistryTests
             aspirationalCountries);
     }
 
-    private static Dictionary<BbanComponent, ComponentRange> ParsePositions(string positions)
+    internal static Dictionary<BbanComponent, ComponentRange> ParsePositions(string positions)
     {
         var result = new Dictionary<BbanComponent, ComponentRange>();
         if (positions.Length == 0)
@@ -309,7 +309,7 @@ public sealed class BuiltInIbanSpecificationRegistryTests
         return result;
     }
 
-    private static BbanComponent[] ParseComponents(string components) =>
+    internal static BbanComponent[] ParseComponents(string components) =>
         components.Split(',').Select(ParseComponent).ToArray();
 
     private static BbanComponent ParseComponent(string component) =>
