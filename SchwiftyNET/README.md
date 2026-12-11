@@ -83,15 +83,40 @@ establishes current payment reachability.
 Territory aliases and aspirational layouts are preserved from the pinned
 reference. Descriptive IBAN formats can use another territory's prefix or
 contain upstream inconsistencies; validation uses BBAN format and declared
-lengths. Defaults are metadata only and national checksums are not verified.
+lengths. Defaults are metadata only; ordinary parsing does not verify national checksums.
 Candidate lists can be empty or ambiguous, and supplied mappings may be stale.
-National checksums and broader serialization integration are not implemented.
+Broader serialization integration is not implemented.
 The library does contain 249 independently sourced country records. Normal
 runtime use does not require Python or a network service.
 Bank, IBAN-specification and SCL C# sources are compiled into the library. The development
 CLI has been removed. See the
 [maintenance guidance](https://github.com/BrunoVT1992/SchwiftyNET#registry-snapshot-maintenance)
 for future registry updates.
+
+## National checksums
+
+```csharp
+var checksumStatus = iban.ValidateNationalChecksum(specification, BankRegistry.Default);
+// NationalChecksumStatus.Valid for the German reference account.
+```
+
+Use the same method on a BBAN, or use `SchwiftyNET.Tools.NationalChecksum`
+to calculate/check a named method from components. Defaults are implemented
+for BA, BE, CZ, EE, ES, FI, FR, IS, IT, MC, ME, MK, MR, NO, PL, PT, RS,
+SI, SK, SM, TL, TN and XK, plus Germany's registered bank-specific methods.
+The highest-ranked bank supplies its method identifier; a common country
+default is used when no bank is found. Germany has no default method.
+`GetAlgorithms` lists registered methods. The upstream Dutch eleven-test
+is intentionally unregistered.
+
+Validation reports `Valid`, `Invalid`, `UnknownBank`, `UnsupportedAlgorithm`
+or `NotApplicable`. Unavailable/not-applicable results are not successful
+checksum verification; inspect them explicitly. This replaces Python's
+unverified-checksum warning with a typed result, without accepting missing
+algorithms as verified. Direct calculation/checking rejects unknown methods;
+calculation may throw when no valid digit exists.
+Parsing, construction and random generation are unchanged and do not
+automatically apply these algorithms or repair embedded digits.
 
 ## Sources and license
 

@@ -14,7 +14,8 @@ includes 34,142 built-in bank records across 47 countries through
 `BankRegistry.Default`, and 127 country/territory layouts through
 `IbanSpecificationRegistry.Default`, including 22 aspirational specifications.
 `SepaRegistry.Default` includes 4,724 SCL BICs across 49 countries and
-13,166 scheme memberships. National checksum algorithms are not implemented.
+13,166 scheme memberships. National checksums can be calculated and explicitly
+validated for 23 countries and Germany's registered bank-specific methods.
 Generic IBAN validation does not
 check a country's layout. BIC validation does not prove assignment or
 reachability. Mappings may be missing, ambiguous or stale; none proves account
@@ -85,7 +86,7 @@ format and canonical ISO 7064 checksum, and rejects unlisted countries rather
 than falling back to generic validation. `ParseBban` and `TryParseBban`
 provide country-specific BBAN validation. Existing `Iban.Parse(value)` and
 `Bban.Parse(country, value)` remain generic; callers opt in through the registry.
-National checksum verification is not included.
+National checksum verification is a separate opt-in operation.
 
 The [specification data](SchwiftyNET/Data/IbanSpecifications) includes recursive
 manual overrides, territory aliases, component ranges, lookup components and
@@ -98,6 +99,37 @@ Unknown or unmapped banks return no BIC; a match is not proof of an existing,
 owned or reachable account. See the
 [registry-update skill](.github/skills/schwiftynet-registry-update/SKILL.md)
 for snapshot interpretation and maintenance details.
+
+### National checksums
+
+```csharp
+using SchwiftyNET.Tools;
+
+var status = iban.ValidateNationalChecksum(specification, BankRegistry.Default);
+// Valid for the German reference account.
+var digits = NationalChecksum.Calculate("BE", new Dictionary<BbanComponent, string>
+{
+    [BbanComponent.BankCode] = "539",
+    [BbanComponent.BranchCode] = "",
+    [BbanComponent.AccountCode] = "0075470"
+}); // "34"
+```
+
+`Bban.ValidateNationalChecksum` provides the same explicit validation.
+The highest-ranked bank record selects its checksum method; countries with
+a common method use `default` when no bank is found. `NationalChecksumStatus`
+distinguishes `Valid`, `Invalid`, `UnknownBank`, `UnsupportedAlgorithm` and
+`NotApplicable`. The last three do **not** mean that a checksum was verified.
+`Calculate` and `IsValid` reject unsupported methods; calculation can fail
+when an account has no possible check digit. Czech/Slovak and Icelandic checks
+validate embedded digits rather than a separate checksum field.
+
+The default countries are BA, BE, CZ, EE, ES, FI, FR, IS, IT, MC, ME, MK, MR,
+NO, PL, PT, RS, SI, SK, SM, TL, TN and XK. Germany uses its named methods,
+not `DE:default`; the upstream Dutch eleven-test is intentionally unregistered.
+Ordinary parsing, component construction and random generation remain unchanged:
+they do not automatically validate, calculate or repair national checksums.
+Shared numerical primitives are in `NationalChecksumPrimitives`.
 
 ### Built-in SEPA participation
 

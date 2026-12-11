@@ -7,7 +7,7 @@ namespace SchwiftyNET;
 /// <summary>
 /// An IBAN validated for generic structure and check digits. Supply an
 /// <see cref="IbanSpecification"/> to additionally validate its country-specific format.
-/// National BBAN checksums are not yet verified.
+/// Parsing does not automatically verify national BBAN checksums.
 /// </summary>
 [TypeConverter(typeof(IbanTypeConverter))]
 public sealed class Iban : AccountNumber, IEquatable<Iban>, IComparable<Iban>
@@ -167,6 +167,15 @@ public sealed class Iban : AccountNumber, IEquatable<Iban>, IComparable<Iban>
         {
             throw new IbanFormatException("IBAN does not match the country specification.");
         }
+    }
+
+    /// <summary>Explicitly validates the BBAN's national checksum, reporting unavailable methods without accepting them as verified.</summary>
+    /// <param name="specification">The matching country specification and component positions.</param>
+    /// <param name="bankRegistry">The registry used to select bank-specific checksum methods.</param>
+    public NationalChecksumStatus ValidateNationalChecksum(IbanSpecification specification, BankRegistry bankRegistry)
+    {
+        Validate(specification);
+        return NationalChecksum.Validate(Bban, specification, bankRegistry);
     }
 
     /// <summary>Returns a specified BBAN component, or an empty string if its position is absent.</summary>

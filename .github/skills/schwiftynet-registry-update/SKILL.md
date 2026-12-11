@@ -63,8 +63,11 @@ Follow `docs\iban-to-bic-proposal.md` and the repository instructions.
   `iban_spec` (`NE2!n22!n`) disagrees with its 24-character BBAN; preserve it
   verbatim and surface the importer diagnostic. Structural validation uses
   BBAN format and declared lengths. Aspirational layouts do not imply adoption.
-  National checksum algorithms and automatic application of construction
-  defaults remain unimplemented.
+  National checksums are explicitly available through
+  `Iban.ValidateNationalChecksum`, `Bban.ValidateNationalChecksum` and
+  `SchwiftyNET.Tools.NationalChecksum`; ordinary parsing does not apply them.
+  Automatic application of construction defaults and checksum repair remain
+  unimplemented.
 - Normal builds and runtime use must not read manifests, JSON inputs, the
   reference checkout or network services. The importer and its development-only
   tests have been removed; built-in snapshot and runtime lookup tests remain.

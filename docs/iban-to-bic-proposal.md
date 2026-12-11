@@ -292,20 +292,204 @@ registry data and its built-in snapshot/runtime tests are unchanged.
 ### 5. Port national checksum algorithms
 
 #### 5.1. Checksum primitives
-- [ ] Port each shared checksum primitive and its calculation and validation behavior from the pinned reference.
-- [ ] Add and run xUnit tests for each primitive's valid, invalid and boundary vectors, including exceptional inputs.
+- [x] Port each shared checksum primitive and its calculation and validation behavior from the pinned reference.
+- [x] Add and run xUnit tests for each primitive's valid, invalid and boundary vectors, including exceptional inputs.
 
 #### 5.2. Country-specific algorithms
-- [ ] Create a separately tracked substep in the parity matrix for each implemented country algorithm and variant; port its calculation and validation paths and any shared aliases.
+- [x] Create a separately tracked substep in the parity matrix for each implemented country algorithm and variant; port its calculation and validation paths and any shared aliases.
 - [ ] For each country algorithm and variant, add and run xUnit tests for every upstream valid, invalid, edge and generation vector and reference-specific error behavior.
 
+Country calculation/validation inventory (each country has independent
+reference-vector and actual-layout valid/invalid tests):
+
+- [x] BA: ISO 7064 MOD 97-10.
+- [x] BE: remainder modulo 97, with zero represented by 97.
+- [x] CZ: separate branch/account weighted checks modulo 11; no separate digit.
+- [x] EE: repeating 7/3/1 weights from the right.
+- [x] ES: two weighted digits with 10/11 reconciliation.
+- [x] FI: Luhn after numerical expansion.
+- [x] FR: French alphanumeric mapping and weighted MOD 97.
+- [x] IS: embedded account-holder digit with an unsolvable value of 10.
+- [x] IT: odd/even character transformation modulo 26.
+- [x] MC: French algorithm alias.
+- [x] ME: ISO 7064 MOD 97-10 alias.
+- [x] MK: ISO 7064 MOD 97-10 alias.
+- [x] MR: MOD 97 variant using 97 minus the remainder.
+- [x] NO: weighted MOD 11, explicitly rejecting an impossible digit of 10.
+- [x] PL: bank/branch weighted check, including an overlapping checksum position.
+- [x] PT: ISO 7064 MOD 97-10 alias.
+- [x] RS: ISO 7064 MOD 97-10 alias.
+- [x] SI: ISO 7064 MOD 97-10 alias.
+- [x] SK: Czech algorithm alias.
+- [x] SM: Italian algorithm alias.
+- [x] TL: ISO 7064 MOD 97-10 alias.
+- [x] TN: MOD 97 variant alias.
+- [x] XK: ISO 7064 MOD 97-10 alias.
+
+The Dutch eleven-test is deliberately not registered by the pinned reference;
+there is no `NL:default`. Embedded-digit repair (`solve`) and national-checksum
+random generation are not implemented in this increment, so the generation
+acceptance criterion above remains open.
+
 #### 5.3. German bank-specific methods
-- [ ] Create a separately tracked substep in the parity matrix for each implemented German method and variant; port its calculation, validation, selection and fallback behavior where provided.
-- [ ] For each German method and variant, add and run xUnit tests for its upstream vectors, selection branches, fallback paths, boundaries and calculation/validation failures.
+- [x] Create a separately tracked substep in the parity matrix for each implemented German method and variant; port its calculation, validation, selection and fallback behavior where provided.
+- [x] For each German method and variant, add and run xUnit tests for its upstream vectors, selection branches, fallback paths, boundaries and calculation/validation failures.
+
+Registered German method inventory. Each checked item has its calculation,
+validation and upstream selected/fallback variants implemented, with direct
+validation fixtures. Shared helpers remain private and do not expose Python's
+subclassing mechanics as a .NET public API.
+
+- [x] DE:00
+- [x] DE:01
+- [x] DE:02
+- [x] DE:03
+- [x] DE:04
+- [x] DE:05
+- [x] DE:06
+- [x] DE:07
+- [x] DE:08
+- [x] DE:09
+- [x] DE:10
+- [x] DE:11
+- [x] DE:13
+- [x] DE:14
+- [x] DE:15
+- [x] DE:16
+- [x] DE:17
+- [x] DE:18
+- [x] DE:19
+- [x] DE:20
+- [x] DE:21
+- [x] DE:22
+- [x] DE:23
+- [x] DE:24
+- [x] DE:25
+- [x] DE:26
+- [x] DE:27
+- [x] DE:28
+- [x] DE:29
+- [x] DE:30
+- [x] DE:31
+- [x] DE:32
+- [x] DE:33
+- [x] DE:34
+- [x] DE:38
+- [x] DE:40
+- [x] DE:41
+- [x] DE:42
+- [x] DE:43
+- [x] DE:44
+- [x] DE:46
+- [x] DE:47
+- [x] DE:48
+- [x] DE:49
+- [x] DE:50
+- [x] DE:51
+- [x] DE:53
+- [x] DE:56
+- [x] DE:57
+- [x] DE:58
+- [x] DE:59
+- [x] DE:60
+- [x] DE:61
+- [x] DE:63
+- [x] DE:64
+- [x] DE:65
+- [x] DE:66
+- [x] DE:67
+- [x] DE:68
+- [x] DE:71
+- [x] DE:74
+- [x] DE:75
+- [x] DE:76
+- [x] DE:78
+- [x] DE:81
+- [x] DE:88
+- [x] DE:91
+- [x] DE:92
+- [x] DE:93
+- [x] DE:94
+- [x] DE:95
+- [x] DE:96
+- [x] DE:98
+- [x] DE:99
+- [x] DE:A2
+- [x] DE:A3
+- [x] DE:A4
+- [x] DE:A5
+- [x] DE:A6
+- [x] DE:A7
+- [x] DE:A8
+- [x] DE:B1
+- [x] DE:B2
+- [x] DE:B3
+- [x] DE:B5
+- [x] DE:B6
+- [x] DE:B7
+- [x] DE:B8
+- [x] DE:C0
+- [x] DE:C1
+- [x] DE:C2
+- [x] DE:C3
+- [x] DE:C5
+- [x] DE:C7
+- [x] DE:C8
+- [x] DE:C9
+- [x] DE:D0
+- [x] DE:D2
+- [x] DE:D6
+- [x] DE:D7
+- [x] DE:D8
+- [x] DE:E0
+- [x] DE:E3
+- [x] DE:E4
 
 #### 5.4. Algorithm selection and unavailable checksums
-- [ ] Select methods by country, bank code and checksum metadata; preserve the behavior for missing or unimplemented methods and provide an explicit .NET equivalent of national-checksum-not-verified warnings.
-- [ ] Add and run xUnit tests for every selection rule, default and missing bank, unavailable method, optional validation setting and warning-equivalent outcome.
+- [x] Select methods by country, bank code and checksum metadata; preserve the behavior for missing or unimplemented methods and provide an explicit .NET equivalent of national-checksum-not-verified warnings.
+- [x] Add and run xUnit tests for every selection rule, default and missing bank, unavailable method, optional validation setting and warning-equivalent outcome.
+
+#### Explicit national-checksum integration, 2026-12-11
+
+- `SchwiftyNET.Tools.NationalChecksum` exposes registered methods, component
+  calculation and validation. The four shared primitives are exposed through
+  `NationalChecksumPrimitives`. Runtime implementations are pure C# and do not
+  use JSON, Python, network services or external files.
+- `Iban.ValidateNationalChecksum` and `Bban.ValidateNationalChecksum` are
+  explicit opt-in operations. Ordinary parsing, component construction and
+  random generation retain their existing behavior. The highest-ranked bank
+  record supplies its method; countries with a common method use `default`
+  if no bank is found. Composite lookup keys use the existing bank lookup path.
+- `NationalChecksumStatus` distinguishes valid, invalid, unknown bank,
+  unsupported algorithm and not-applicable outcomes. No unavailable outcome
+  is represented as verified. This is the .NET adaptation of Python's
+  national-checksum-not-verified warning. Direct calculation/checking throws
+  for unsupported methods; impossible calculated digits remain explicit
+  errors or invalid validation results.
+- Fourteen non-German/shared source files and the non-German upstream test
+  module match the pinned Git blobs after CRLF-to-LF normalization. German
+  source and its upstream test module were separately verified in the same way.
+  Independent tests cover every registered country, both valid and invalid
+  actual built-in layouts, French and Italian character transformations,
+  embedded checksums, zero-remainder boundaries, impossible digits and
+  bank-method selection. German fixtures retain all 466 upstream success and
+  236 failure vectors, with direct cases for methods absent from those sets.
+- All 103 built-in country/territory layouts without a registered algorithm
+  are tested for explicit unsupported/not-applicable outcomes. Territory
+  aliases do not silently inherit another country's checksum algorithm from
+  their descriptive IBAN format prefix.
+- **584 tests per target** pass with `dotnet test SchwiftyNET.slnx`, including
+  reachable German selector and calculation goldens and method 98's second
+  fallback variant. Local Release packing succeeds; both assemblies and current
+  README/notices were inspected. A separate sample restored solely from the
+  local package verifies the 104-method inventory, calculation, invalid and
+  unavailable outcomes, shared primitives and the real German account offline
+  on both target frameworks. No public package was published.
+- Embedded-digit repair, checksum-aware construction/random generation and
+  Python-specific composite subclass mechanics are outside this increment.
+  The standalone private `digit_sum(199)` assertion is also excluded; no public
+  wrapper or reflection-only test was added for it. Full upstream generation
+  and internal-helper parity criteria remain open.
 
 **Done when:** the algorithm-by-algorithm matrix is complete and all implemented reference algorithms and their selection rules have passing parity tests; unsupported reference cases remain visible rather than silently accepted as verified.
 

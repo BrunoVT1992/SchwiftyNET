@@ -4,7 +4,7 @@ namespace SchwiftyNET;
 
 /// <summary>
 /// A normalized BBAN. Supply an <see cref="IbanSpecification"/> to validate
-/// the country-specific structure; national checksums are not yet verified.
+/// the country-specific structure; parsing does not automatically verify national checksums.
 /// </summary>
 public sealed class Bban : AccountNumber, IEquatable<Bban>, IComparable<Bban>
 {
@@ -223,6 +223,12 @@ public sealed class Bban : AccountNumber, IEquatable<Bban>, IComparable<Bban>
             throw new BbanFormatException("BBAN does not match the country specification.");
         }
     }
+
+    /// <summary>Explicitly validates the national checksum, reporting unavailable methods without accepting them as verified.</summary>
+    /// <param name="specification">The matching country specification and component positions.</param>
+    /// <param name="bankRegistry">The registry used to select bank-specific checksum methods.</param>
+    public NationalChecksumStatus ValidateNationalChecksum(IbanSpecification specification, BankRegistry bankRegistry) =>
+        Tools.NationalChecksum.Validate(this, specification, bankRegistry);
 
     /// <summary>Returns a specified BBAN component, or an empty string if its position is absent.</summary>
     /// <param name="specification">The country specification defining component positions.</param>

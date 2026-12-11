@@ -54,6 +54,17 @@ current payment reachability. Provider-specific redistribution evidence
 remains unresolved; upstream's MIT software license alone does not establish
 data redistribution rights. No public package was published.
 
+## National checksum algorithms
+
+The national algorithms and shared primitives are C# adaptations of
+`schwifty/checksum` at the same pinned upstream revision. Source and upstream
+test vectors were compared with their Git blob hashes, permitting only
+CRLF-to-LF normalization. The upstream software MIT notice below applies to
+these adaptations. German bank-specific methods reference the Bundesbank's
+checksum-method documentation through the upstream implementation.
+This software attribution does not resolve the separate registry-data rights
+questions above.
+
 ## Upstream software license
 
 The MIT License (MIT)
