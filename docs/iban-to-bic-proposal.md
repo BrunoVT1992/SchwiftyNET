@@ -157,12 +157,12 @@ Work proceeds iteratively, not strictly in numbered order: establish the referen
 #### Implementation evidence, 2026-12-10
 
 - The owner explicitly waived performance/budget testing for this implementation ("dont test budgets, performance is inrerleveant"). No performance thresholds were measured or asserted. The budget prerequisite below is waived, not satisfied by measurement.
-- The initial development CLI supported reproducible generation, fresh SWIFT comparison and review/approval. It was removed at the owner's request on 2026-12-11; the import helper remains only in `SchwiftyNET.Tests\RegistryImport.cs`. No generator project, runtime JSON dependency or reference dependency was added to the library.
+- The initial development CLI supported reproducible generation, fresh SWIFT comparison and review/approval. It was removed at the owner's request on 2026-12-11; the importer, its tests and opt-in source-comparison tests were subsequently removed on the same date. Built-in snapshot and runtime lookup tests remain. No executable import/update procedure currently exists. No generator project, runtime JSON dependency or reference dependency was added to the library.
 - The initial input manifest recorded all **58 JSON input files**, their exact SHA-256 hashes, revision `20ea643e4c1c9f0adec4d5529977a47df13f3af1` and capture date 2026-12-10. That file was removed with the development CLI; the snapshot manifests retain its hash and revision. Before capture, all **60 registry files** (including the two upstream READMEs) were independently compared with that upstream commit's Git blob hashes, permitting CRLF-to-LF normalization. The local folder is not a standalone Git checkout and was not modified; the owner explicitly authorized verification of that existing folder. A future update must re-establish verified inputs and a reproducible offline procedure.
 - The decoded snapshot contains **34,142 bank records across 47 countries**, **127 merged IBAN specifications**, and **4,724 SCL BICs with 13,166 scheme memberships**. The report lists each country's bank count and every duplicate group. Generated and manual bank lists are concatenated in ordinal filename order with duplicates retained; v2 expands each bank-code list in order with the reference's `primary=false` default. IBAN objects are recursively merged, with later files winning and arrays replaced. Unknown fields, invalid types, duplicate JSON properties, missing/hash-mismatched inputs, invalid BICs, malformed BBAN layouts and canonical SCL collisions fail explicitly.
 - The supplied `docs\iban-registry_2.txt` has SHA-256 `ad13d9595a991790ad1a5a1363d574a43357c710e3bce2170f95c9bef8932df0`. Its **89 primary countries plus 16 territory aliases** match the pinned **generated** IBAN fields with **zero differences**. The 127 merged entries additionally include overrides/aspirational layouts. This comparison does not establish SWIFT redistribution permission or alter the pinned inputs.
 - One preserved upstream metadata inconsistency is surfaced in console warnings and the report: Niger's descriptive `iban_spec` is `NE2!n22!n`, while its BBAN format and declared length require 24 characters. `IbanFormat` remains descriptive metadata, as in the existing model contract; structural validation uses `BbanFormat`, `BbanLength` and `IbanLength`. No metadata is silently corrected. Territory aliases retain source IBAN prefixes/country metadata in the source snapshot.
-- Two complete runs emitted **309 C# files** plus manifest, snapshot and report (**312 byte-identical files**). Initializers contain at most 128 records per helper and preserve all model fields, defaults, component positions, ordered lookup components, statuses, legacy/successor fields and all four schemes. The opt-in `RegistryGeneratedDataTests` compiles this output into the test assembly and compares every imported record and field on both target frameworks, including every bank country/code lookup and SCL BIC.
+- Two complete runs emitted **309 C# files** plus manifest, snapshot and report (**312 byte-identical files**). Initializers contain at most 128 records per helper and preserve all model fields, defaults, component positions, ordered lookup components, statuses, legacy/successor fields and all four schemes. The then-existing opt-in compiled-review test compared every imported record and field on both target frameworks, including every bank country/code lookup and SCL BIC.
 - Validation passed: **495 regular tests per target** using `dotnet test SchwiftyNET.slnx`, plus the all-record compiled-review test on both targets (**496 tests per target** when enabled for the full suite). `dotnet pack SchwiftyNET\SchwiftyNET.csproj --configuration Release` succeeded locally; inspection confirmed both assemblies, the updated consumer README and third-party notices, with no development tools, review data or JSON inputs in the package. CLI checks also rejected output to the library directory and accepted an unchanged baseline with no false changes/removals. No package was published.
 - Updates report complete before/after fields. Removal protection uses multisets, retaining duplicate occurrence IDs; even replacement of a record's fields requires a reason. Approval is bound to the exact baseline and target snapshot hashes and copied to the review output. Schema/manifest failures cannot be approved away. Only first imports omit the baseline. Approved data is not automatically copied into the library.
 - **Still blocked:** redistribution rights and required provider notices for shipping bank, IBAN and SCL data, independent Python differential fixtures, final public built-in registry integration, and public release. The compiled-review test verifies import/emission fidelity, not full Python behavioral parity. The runtime package still has no built-in bank, IBAN-format or SCL dataset.
@@ -197,17 +197,21 @@ All 47 files were checked for exactly one unsuffixed `BanksXX` method;
 544 tests per target and local Release packing pass with this final layout.
 
 
-- [x] Read bank, IBAN and SCL inputs offline, including v2 expansion and generated/manual/override semantics; preserve fields, leading zeros and duplicates.
-- [x] Add and run tests for each input format, merge precedence, v2 expansion, duplicate and leading-zero preservation, malformed data and missing inputs.
+- [ ] Read bank, IBAN and SCL inputs offline, including v2 expansion and generated/manual/override semantics; preserve fields, leading zeros and duplicates.
+- [ ] Add and run tests for each input format, merge precedence, v2 expansion, duplicate and leading-zero preservation, malformed data and missing inputs.
 
 #### 3.2. Compiled C# data generation
 - [ ] Before selecting the data layout, agree measurable budgets for clean/incremental build time, package and assembly size, cold initialization, memory and lookup latency, including test hardware, configuration and measurement commands. Benchmark representative data and revisit budgets explicitly if needed.
-- [ ] Emit complete, split C# classes or collections for every registry and snapshot metadata, preserving all required data; normal builds must not require the Python checkout, and runtime must not require JSON, Python or network access.
-- [x] Add and run xUnit tests for every emitted data type and field, valid escaping, representative large inputs, deterministic output and rejection of invalid input.
+- [x] Emit complete, split C# classes or collections for every registry and snapshot metadata, preserving all required data; normal builds must not require the Python checkout, and runtime must not require JSON, Python or network access.
+- [ ] Add and run xUnit tests for every emitted data type and field, valid escaping, representative large inputs, deterministic output and rejection of invalid input.
 
 #### 3.3. Data validation and update reports
-- [x] Validate schemas and generated values, compare counts and content per registry and country, reject unexplained omissions and block every removal pending explicit recorded human approval, and produce a human-reviewable report of added, removed and changed records and fields. Approval cannot override malformed or incomplete input failures.
-- [x] Add and run xUnit tests for valid, missing, changed, malformed and reduced inputs, including unapproved and explicitly approved removals; assert counts, report contents and failure behavior.
+- [ ] Validate schemas and generated values, compare counts and content per registry and country, reject unexplained omissions and block every removal pending explicit recorded human approval, and produce a human-reviewable report of added, removed and changed records and fields. Approval cannot override malformed or incomplete input failures.
+- [ ] Add and run xUnit tests for valid, missing, changed, malformed and reduced inputs, including unapproved and explicitly approved removals; assert counts, report contents and failure behavior.
+
+These importer-specific criteria were previously satisfied, but are reopened
+after the owner's requested removal of the importer and its tests. Compiled
+registry data and its built-in snapshot/runtime tests are unchanged.
 
 #### 3.4. Reproducible updates and rights
 - [ ] Regenerate twice and verify byte-identical output; document commands, source revision and inputs. Include the upstream MIT notice.
@@ -354,8 +358,42 @@ All 47 files were checked for exactly one unsuffixed `BanksXX` method;
 - [x] Index caller-supplied SEPA entries, preserving unknown-versus-empty scheme results, canonical BIC lookup and immutable sets.
 - [x] Resolve caller-supplied SEPA entries from BIC, IBAN and BBAN objects, falling back to the primary office only for unlisted branches; test each scheme, direct and fallback results, known empty and unknown cases.
 - [x] Expose country-level SEPA-zone status on IBANs using a validated caller-supplied specification, separately from bank scheme participation, testing both values and invalid specifications.
-- [ ] Implement SCL scheme queries and country/SEPA information, preserving unknown-versus-empty scheme semantics.
-- [ ] Add and run xUnit tests for every scheme, known and unknown BICs, empty participation, canonical forms and immutable results.
+- [x] Implement SCL scheme queries and country/SEPA information, preserving unknown-versus-empty scheme semantics.
+- [x] Add and run xUnit tests for every scheme, known and unknown BICs, empty participation, canonical forms and immutable results.
+
+#### Built-in SCL integration, 2026-12-11
+
+- `SepaRegistry.Default` lazily exposes 4,724 BICs across 49 countries and
+  13,166 memberships, compiled under `SchwiftyNET\Data\Sepa`. There is one
+  country-named C# file and method per BIC country plus the shared factory.
+  `Entries` exposes an immutable snapshot; caller-supplied constructors retain
+  their existing behavior.
+- The reconstructed complete input inventory matches the previously verified
+  manifest SHA-256 `0787e3472e6263afb3c71b587be921d0a0fe605e065edefa51c5d4387a946c21`.
+  The SCL input SHA-256 is
+  `850bec8f68c450a1ce15a1840037563b06f1214f84ec3f5113cdf8459b5e2a44`.
+  Two generations produced 50 byte-identical C# files. Independent JSON
+  decoding produced readable C# test fixtures for every BIC and membership;
+  normal tests require neither JSON nor the reference folder.
+- Tests cover every direct BIC and country, canonical primary offices, all
+  primary-office fallback paths and directly listed branch overrides.
+  Scheme totals are SCT 4,704, COR 3,616, B2B 2,988 and SCC 1,858.
+  The pinned source has no known-empty entries; synthetic tests preserve
+  known-empty versus unknown behavior. Country-level SEPA-zone status remains
+  separate from participation. The German reference IBAN and BBAN resolve all
+  four schemes through the three actual default registries.
+- **555 tests per target** pass with `dotnet test SchwiftyNET.slnx`.
+  Local Release packing succeeds; both package assemblies and current notices
+  were inspected. A separate sample restored only from the local package and
+  verified the complete SCL counts, German IBAN/BBAN schemes and BIC fallback
+  offline on both target frameworks.
+  Snapshot metadata and the original source link are in
+  `SchwiftyNET\Data\Sepa\manifest.md`; interpretation and future-update
+  prerequisites are in the registry-update skill. The verified temporary
+  generation procedure depended on the subsequently removed importer.
+  No root tools directory, generator project or review directory was added.
+  Full Python differential parity and provider redistribution evidence remain
+  open; no public package was published.
 
 #### 6.7. End-to-end IBAN-to-BIC lookup
 - [x] Expose ranked BIC candidates from IBAN and BBAN objects using caller-supplied specifications and bank records, testing missing mappings, ambiguous banks and composite lookup keys.

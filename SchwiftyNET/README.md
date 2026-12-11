@@ -64,12 +64,22 @@ var iban = specifications.ParseIban("DE89 3704 0044 0532 0130 00");
 var specification = specifications.GetSpecification(iban.CountryCode.Value)
     ?? throw new InvalidOperationException("No specification is available.");
 var bic = iban.FindBic(specification, BankRegistry.Default); // COBADEFF
+var schemes = iban.GetSepaSchemes(specification, BankRegistry.Default, SepaRegistry.Default);
+// COBADEFF participates in SCT, COR, B2B and SCC at this snapshot.
 ```
 
 The registry rejects unknown countries, incorrect country-specific lengths
 and BBAN formats. `TryParseIban`, `ParseBban` and `TryParseBban` are also
 available. Generic `Iban.Parse` and `Bban.Parse` retain their existing behavior.
-No SEPA participation registry is built in; callers must supply that data.
+`SepaRegistry.Default` contains 4,724 SCL BICs across 49 countries with
+13,166 memberships in SCT, COR, B2B and SCC. Its `Entries` list and scheme
+sets are immutable. `GetSchemes` distinguishes an unlisted BIC (null) from a
+listed BIC with no schemes (empty); this snapshot has no known-empty entries,
+but caller-supplied registries support them. Object-level SEPA queries return
+empty for unknown participation and use primary-office fallback only for
+unlisted branches. A listed branch overrides its primary office.
+Country-level SEPA-zone status is independent of participation; neither
+establishes current payment reachability.
 Territory aliases and aspirational layouts are preserved from the pinned
 reference. Descriptive IBAN formats can use another territory's prefix or
 contain upstream inconsistencies; validation uses BBAN format and declared
@@ -78,8 +88,7 @@ Candidate lists can be empty or ambiguous, and supplied mappings may be stale.
 National checksums and broader serialization integration are not implemented.
 The library does contain 249 independently sourced country records. Normal
 runtime use does not require Python or a network service.
-Bank and IBAN-specification C# sources are compiled into the library; other
-generated review registries are not included in this package. The development
+Bank, IBAN-specification and SCL C# sources are compiled into the library. The development
 CLI has been removed. See the
 [maintenance guidance](https://github.com/BrunoVT1992/SchwiftyNET#registry-snapshot-maintenance)
 for future registry updates.

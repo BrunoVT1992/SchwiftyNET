@@ -1,4 +1,6 @@
-using SchwiftyNET.Development;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 using Xunit;
 
 namespace SchwiftyNET.Tests;
@@ -9,8 +11,10 @@ public sealed class BuiltInBankRegistryTests
     [Fact]
     public void BuiltInSnapshotPreservesEveryBankFieldAndDuplicate()
     {
+        var snapshot = JsonSerializer.Serialize(BankRegistry.Default.Banks.ToArray(),
+            new JsonSerializerOptions { WriteIndented = true }) + "\n";
         Assert.Equal("26d226b234641066b402f72d7bf76dcb366829573566fd54ecb6968eb3bfd66e",
-            RegistryImport.Hash(RegistryImport.Serialize(BankRegistry.Default.Banks.ToArray())));
+            Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(snapshot))));
         Assert.Same(BankRegistry.Default, BankRegistry.Default);
         var copy = new BankRegistry([]);
         Assert.Empty(copy.Banks);

@@ -13,8 +13,9 @@ by the caller for format validation and lookups. The library currently
 includes 34,142 built-in bank records across 47 countries through
 `BankRegistry.Default`, and 127 country/territory layouts through
 `IbanSpecificationRegistry.Default`, including 22 aspirational specifications.
-It includes no built-in SEPA participation registry, and does not
-implement national checksum algorithms. Generic IBAN validation does not
+`SepaRegistry.Default` includes 4,724 SCL BICs across 49 countries and
+13,166 scheme memberships. National checksum algorithms are not implemented.
+Generic IBAN validation does not
 check a country's layout. BIC validation does not prove assignment or
 reachability. Mappings may be missing, ambiguous or stale; none proves account
 ownership.
@@ -41,7 +42,7 @@ but redistribution rights for the underlying bank, IBAN and SEPA datasets
 remain under review. A user-supplied [registry TXT](docs/iban-registry_2.txt)
 is present in the workspace; its provenance and redistribution terms have not
 been verified. Bank and IBAN specification snapshots are compiled into the
-library at the owner's request; the SCL participation dataset is not included.
+library at the owner's request, together with the SCL participation snapshot.
 
 ### Built-in bank lookup
 
@@ -98,6 +99,24 @@ owned or reachable account. See the
 [registry-update skill](.github/skills/schwiftynet-registry-update/SKILL.md)
 for snapshot interpretation and maintenance details.
 
+### Built-in SEPA participation
+
+```csharp
+var registry = SepaRegistry.Default;
+var listed = registry.GetSchemes("COBADEFF"); // SCT, COR, B2B and SCC
+var schemes = iban.GetSepaSchemes(specification, BankRegistry.Default, registry);
+```
+
+The immutable [SCL data](SchwiftyNET/Data/Sepa) is compiled as one file and
+method per BIC country. `Entries` exposes the read-only snapshot.
+`GetSchemes` returns null for an unlisted BIC and an empty set for a listed
+BIC with no schemes. The pinned snapshot has no known-empty entries;
+caller-supplied registries still support them. BIC, IBAN and BBAN object
+queries return empty for unknown participation and fall back to the primary
+office only when the branch is unlisted; a listed branch takes precedence.
+Country-level SEPA-zone status is separate from scheme participation.
+Listing does not prove current payment reachability.
+
 ## Development
 
 Run `dotnet test SchwiftyNET.slnx` from the repository root to test both target
@@ -116,18 +135,21 @@ by the user and a separate rights review for each input.
 
 ### Registry snapshot maintenance
 
-The development CLI and input-manifest file have been removed. Compiled bank
-and IBAN data remain in the library, with snapshot metadata in their data
+The development CLI and input-manifest file have been removed. Compiled bank,
+IBAN and SCL data remain in the library, with snapshot metadata in their data
 manifests: [banks](SchwiftyNET/Data/Banks/manifest.md) and
-[IBAN specifications](SchwiftyNET/Data/IbanSpecifications/manifest.md).
+[IBAN specifications](SchwiftyNET/Data/IbanSpecifications/manifest.md) and
+[SCL participation](SchwiftyNET/Data/Sepa/manifest.md).
 Normal builds, tests and packages do not require source inputs,
 Python, network access or runtime JSON.
 
-The [import helper](SchwiftyNET.Tests/RegistryImport.cs) is retained only in
-the test project for existing synthetic and opt-in source-comparison tests.
-There is currently no command-line registry update tool. Future data updates
-require a reviewed, reproducible offline procedure under the registry-update
-workplan, including verified inputs, deterministic output and reviewed diffs.
+The importer and its development-only tests have also been removed.
+Built-in snapshot and runtime lookup tests remain. The
+[registry-update skill](.github/skills/schwiftynet-registry-update/SKILL.md)
+documents the data layout and verification requirements. There is currently
+no executable registry import/update procedure; a future data update must
+re-establish one using verified inputs, deterministic output, reviewed diffs
+and the workplan's removal-approval procedure.
 
 ## Publishing
 

@@ -40,6 +40,20 @@ overrides augment and correct generated fields. Territory prefixes, component
 positions, lookup overrides and defaults are preserved, including the
 documented descriptive Niger format inconsistency.
 
+## Compiled SCL participation
+
+The library contains 4,724 BICs across 49 countries and 13,166 scheme
+memberships from the pinned revision's `schwifty/scl_registry/generated.json`.
+The upstream updater identifies the Bundesbank SCL directory as its provider.
+The snapshot is directly readable compiled C# under `SchwiftyNET\Data\Sepa`;
+`manifest.md` records the revision, date and exact input hashes.
+`SepaRegistry.Default` exposes the immutable participation registry.
+SCT, COR, B2B and SCC are preserved; the snapshot has no known-empty entries.
+These listings are historical participation metadata, not a guarantee of
+current payment reachability. Provider-specific redistribution evidence
+remains unresolved; upstream's MIT software license alone does not establish
+data redistribution rights. No public package was published.
+
 ## Upstream software license
 
 The MIT License (MIT)

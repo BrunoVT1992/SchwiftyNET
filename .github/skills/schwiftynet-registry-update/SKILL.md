@@ -36,7 +36,8 @@ Follow `docs\iban-to-bic-proposal.md` and the repository instructions.
 ## Snapshot manifests and implementation details
 
 - Keep `SchwiftyNET\Data\Banks\manifest.md` and
-  `SchwiftyNET\Data\IbanSpecifications\manifest.md` limited to snapshot metadata
+  `SchwiftyNET\Data\IbanSpecifications\manifest.md`, plus
+  `SchwiftyNET\Data\Sepa\manifest.md`, limited to snapshot metadata
   and a link to the original registry directory at the pinned upstream revision.
   Keep layout, maintenance and interpretation details in this skill, not in
   those manifests.
@@ -65,9 +66,53 @@ Follow `docs\iban-to-bic-proposal.md` and the repository instructions.
   National checksum algorithms and automatic application of construction
   defaults remain unimplemented.
 - Normal builds and runtime use must not read manifests, JSON inputs, the
-  reference checkout or network services. The import helper is retained only
-  in `SchwiftyNET.Tests\RegistryImport.cs`.
+  reference checkout or network services. The importer and its development-only
+  tests have been removed; built-in snapshot and runtime lookup tests remain.
 - For maintenance context, consult `README.md` and
   `docs\iban-to-bic-proposal.md`. Keep provider attribution and rights review in
   `THIRD-PARTY-NOTICES.md`; snapshot metadata does not establish redistribution
   rights or public release readiness.
+
+## SCL participation snapshot
+
+- The pinned input is `schwifty\scl_registry\generated.json`. The upstream
+  `scripts\get_scl_directory.py` identifies the Bundesbank SCL directory as its
+  provider. For a new revision, verify that revision's inputs and provider terms;
+  do not silently substitute a newer live directory into a pinned snapshot.
+- Compile readable C# under `SchwiftyNET\Data\Sepa`, with one country-named
+  file and `EntriesXX` method per BIC country plus `CreateEntries`. Countries
+  and BICs within each country are emitted in ordinal order.
+  `SepaRegistry.Default` is lazy and immutable; its `Entries` list preserves
+  the supplied initializer order. Caller-supplied registries remain supported.
+- Map SCT to `CreditTransfer`, COR to `CoreDirectDebit`, B2B to
+  `BusinessToBusinessDirectDebit`, and SCC to `CardClearing`. Reject unknown
+  or duplicate schemes and canonical BIC collisions rather than dropping them.
+- Direct `GetSchemes` distinguishes unknown BICs (null) from known-empty
+  entries (empty). Object-level BIC/IBAN/BBAN queries return empty for unknown
+  participation, falling back to the primary office only for unlisted branches.
+  Directly listed branches, even known-empty ones, override primary offices.
+  Country-level SEPA-zone status is independent of participation.
+- The current snapshot has 4,724 BICs in 49 countries and 13,166 memberships:
+  SCT 4,704, COR 3,616, B2B 2,988, SCC 1,858. It contains no known-empty
+  entries; synthetic tests cover that contract. Listing is historical metadata,
+  not proof of current payment reachability.
+- Independently decode the verified input into readable C# fixtures in
+  `SchwiftyNET.Tests\SclFixtures.cs`, without calling the C# source generator
+  to derive expected memberships. The fixture uses `BIC|scheme,scheme` lines
+  with ordinal BIC and scheme ordering. Compare every BIC, membership and
+  country, plus all canonical primary offices, fallback paths and branch
+  overrides. Normal tests must not read the source JSON.
+
+### Offline update prerequisite
+
+The importer, its tests and the dependent temporary-generation example were
+removed at the owner's request. No executable import/update procedure currently
+exists. Report this prerequisite before attempting a future registry update;
+do not hand-edit generated records or silently recreate the removed tools.
+
+A future approved procedure must independently verify the pinned source
+inventory and byte hashes, reject malformed inputs and unexplained removals,
+emit two byte-identical outputs, and compare all fields against independently
+derived expectations. Retain the metadata-only manifests and current snapshot
+tests. Do not add a generator project, overwrite existing output directories,
+restore the removed review directory or publish automatically.

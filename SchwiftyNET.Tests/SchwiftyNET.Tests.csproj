@@ -3,14 +3,6 @@
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
   </PropertyGroup>
-  <PropertyGroup Condition="'$(RegistryReviewDirectory)' != ''">
-    <DefineConstants>$(DefineConstants);REGISTRY_REVIEW</DefineConstants>
-  </PropertyGroup>
-  <ItemGroup Condition="'$(RegistryReviewDirectory)' != ''">
-    <Compile Include="$(RegistryReviewDirectory)\*.cs" Link="RegistryReview\%(Filename)%(Extension)" />
-    <AssemblyMetadata Include="RegistryReviewDirectory" Value="$(RegistryReviewDirectory)" />
-    <AssemblyMetadata Include="RegistryReferenceDirectory" Value="$(RegistryReferenceDirectory)" />
-  </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit" />
