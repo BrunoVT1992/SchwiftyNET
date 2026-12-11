@@ -88,7 +88,7 @@ The generator project and its tests were removed at the owner's request. Runtime
 
 The removed validator previously reported 34,142 bank records after v2 expansion, 127 merged IBAN specification entries, and 4,724 SCL BIC entries from the local `schwifty-python\schwifty` directory. These historical counts are not independently verified against the proposal's pinned reference revision.
 
-Normalization currently follows Unicode whitespace removal and invariant .NET uppercasing, then enforces ASCII structure. This intentionally does not promise Python's full Unicode uppercase equivalence (for example, multi-character uppercase expansions); such input is rejected rather than expanded. This is a documented compatibility deviation pending the pinned-reference differential inventory.
+Normalization follows removal of the 25 Unicode `White_Space` characters and invariant .NET uppercasing, then enforces ASCII structure for the domain code types. Python-only whitespace U+001C-U+001F is retained and rejected; multi-character uppercase expansions and Turkish dotless/dotted I are also rejected. Long s U+017F uppercases to ASCII `S` and is accepted when the resulting code is valid. Section 4.1 records and tests these compatibility decisions; the broader independent Python differential-fixture inventory in section 1 remains open.
 
 ### Hardcoded data and updates
 
@@ -234,8 +234,38 @@ registry data and its built-in snapshot/runtime tests are unchanged.
 
 #### 4.1. Normalization and common value semantics
 - [x] Implement and test immutable value semantics, normalization, equality, hashing and common formatting for the currently supported paths.
-- [ ] Complete the parity inventory and verify normalization and equality against it, including Python/.NET Unicode differences.
-- [ ] Add and run tests for every supported normalization, formatting and equality case against the completed inventory.
+- [x] Complete the parity inventory and verify normalization and equality against it, including Python/.NET Unicode differences.
+- [x] Add and run tests for every supported normalization, formatting and equality case against the completed inventory.
+
+Common-value parity inventory (the existing idiomatic .NET contract is retained):
+
+| Reference surface | .NET equivalent or explicit adaptation | Verification |
+| --- | --- | --- |
+| `common.clean` / `Base.__new__` | Shared normalization used by IBAN, BBAN, BIC, country codes and ISO check-digit helpers. Invariant uppercase, followed by each domain type's validation. | All 25 Unicode `White_Space` characters at leading, internal and trailing positions, supported upstream clean vectors, and empty normalized values. |
+| Python Unicode whitespace | Python also removes U+001C-U+001F; .NET retains and rejects these controls in domain codes. | Each of the four controls, other retained controls, zero-width characters and BOM. |
+| Python full uppercase | No multi-character expansion or Turkish-specific I folding. Long s U+017F maps to ASCII `S`; no compatibility or accent folding is applied. | Sharp s, all seven Latin presentation ligatures, dotless/dotted I, long s, fullwidth letters/digits, non-ASCII digits, combining marks, supplementary letters and isolated surrogate boundaries. |
+| `Base.__eq__` | Typed equality, not Python's equality with stringified arbitrary objects. IBAN/BIC use normalized values; BBAN includes its normalized country; country codes are immutable value records. | Typed and boxed equal values, strings, other domain types, leading zeros, different BBAN countries and null operators. |
+| `Base.__hash__` | IBAN/BIC use ordinal normalized-string hashes; BBAN also includes its country. Numeric hashes are not compared with Python or persisted across processes. | Equal hashes and hash-set/dictionary behavior, including country distinctions and explicit `XXX` values. |
+| `Base.__lt__` / `total_ordering` | Typed `CompareTo`, ordinal order, BBAN country before body, values after null. No dynamic string comparisons or new relational operators. | Source BIC/IBAN ordering vectors, numeric/letter and leading-zero BBAN ordering, equal values and null, under en-US and tr-TR cultures. |
+| `compact`, `str`, `length` | `Value`, `ToString()` and `Length`. | Existing representation tests and normalized parsing/formatting round trips. |
+| `IBAN.formatted` / `BIC.formatted` | Four-character IBAN groups and separate BIC components. Four-character BBAN grouping is a .NET extension. | Both BIC lengths and explicit `XXX`, all final-group lengths, German and Italian accounts, and whitespace round trips. |
+| `repr`, inherited string slicing, private `_get_slice` | No new string-subclass or repr API. `ToString()` returns the compact value; existing typed component properties/accessors remain. | Existing representation/component tests; no public counterpart to the private slicing helper is introduced. |
+| Deep-copy / pickle, including invalid values | No new copy or serialization APIs for immutable .NET values. Consumer-owned serialization remains excluded by section 4.11; invalid-value parsing options remain tracked in section 4.2. | No claim of Python invalid-value/deep-copy parity. |
+
+Copied `schwifty/common.py` and `tests/test_common.py` were verified read-only
+against pinned revision `20ea643e4c1c9f0adec4d5529977a47df13f3af1`, with blob
+hashes `4974f0279b70f5726c941b33fcf3573f53b361dd` and
+`4f4aef9312de57291057d42892921eb3c9990584`. Whitespace and casing decisions
+were cross-checked with the supplemental
+[CPython 3.13.0 whitespace table](https://github.com/python/cpython/blob/v3.13.0/Objects/unicodetype_db.h)
+and ICU 74.2
+[UnicodeData](https://github.com/unicode-org/icu/blob/release-74-2/icu4c/source/data/unidata/UnicodeData.txt)
+and [SpecialCasing](https://github.com/unicode-org/icu/blob/release-74-2/icu4c/source/data/unidata/SpecialCasing.txt).
+These supplemental versions do not establish the reference's Python environment.
+No usable Python interpreter was available, so reference tests were reviewed,
+not executed; the broader executable differential-fixture requirement remains
+open. No runtime behavior was changed. Full `dotnet test SchwiftyNET.slnx`
+passed **738 tests on each target framework**.
 
 #### 4.2. IBAN parsing and errors
 - [x] Parse IBANs through a caller-supplied specification registry, with throwing and non-throwing paths for valid, invalid and unknown-country inputs.

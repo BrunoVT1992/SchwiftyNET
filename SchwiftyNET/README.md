@@ -31,6 +31,18 @@ prefix validation is separately available. `Parse` throws on malformed input;
 `TryParse` returns `false`. Neither proves account ownership or payment
 reachability. Avoid logging full account numbers.
 
+Inputs remove the 25 Unicode `White_Space` characters and use invariant .NET
+uppercasing before ASCII validation. Python-only whitespace U+001C-U+001F,
+sharp-s/ligature uppercase expansions, Turkish dotless/dotted I and compatibility
+forms are rejected. Long s (U+017F) is accepted when uppercasing to ASCII `S`
+produces a valid code. Normalization and ordering do not depend on current culture.
+
+Value equality is typed, not equality with strings. BBAN equality and ordering
+include its country; IBAN and BIC use normalized values. Leading zeros and explicit
+BIC `XXX` suffixes remain significant, even when canonical BICs match.
+Ordering is ordinal; values sort after null. Do not persist hash codes or compare
+them with Python or another process.
+
 ## Caller-supplied lookup data
 
 ```csharp

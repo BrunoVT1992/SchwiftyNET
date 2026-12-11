@@ -5,6 +5,20 @@ namespace SchwiftyNET.Tests;
 
 public sealed class CountryCodeTests
 {
+    /// <summary>Checks that invariant normalization does not apply Turkish dotless or dotted-I folding.</summary>
+    /// <param name="value">The country input that remains non-ASCII after invariant casing.</param>
+    [Theory]
+    [InlineData("\u0131t")]
+    [InlineData("\u0130t")]
+    [InlineData("\u0131 t")]
+    public void CountryCodeRejectsTurkishSpecificCaseMappings(string value)
+    {
+        Assert.Throws<ArgumentException>(() => new CountryCode(value));
+        Assert.Throws<BbanFormatException>(() => Bban.Parse(value, "1234"));
+        Assert.False(Bban.TryParse(value, "1234", out var bban));
+        Assert.Null(bban);
+    }
+
     /// <summary>Checks normalization and value equality without requiring ISO assignment.</summary>
     [Fact]
     public void CountryCodeNormalizesAndUsesValueEquality()

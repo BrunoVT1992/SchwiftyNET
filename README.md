@@ -29,6 +29,22 @@ See the [consumer README](SchwiftyNET/README.md) for examples and the
 [third-party notices](THIRD-PARTY-NOTICES.md) for source and rights caveats.
 Do not log complete account numbers or other sensitive financial information.
 
+## Normalization and value semantics
+
+IBAN, BBAN, BIC and country-code inputs remove the 25 Unicode `White_Space`
+characters and use invariant .NET uppercasing before ASCII validation.
+Python additionally strips U+001C-U+001F; these controls are rejected here.
+No compatibility normalization or multi-character uppercase expansion is applied:
+sharp s, ligatures and Turkish dotless/dotted I are rejected. Long s (U+017F)
+is accepted where its invariant uppercase `S` produces a valid ASCII code.
+
+Equality is typed, not equality with plain strings. IBAN and BIC compare their
+normalized values; BBAN also includes its country. BIC values with and without
+`XXX` remain distinct despite identical canonical BICs. Ordering is ordinal,
+with BBAN country first and null sorting before a value. Leading zeros are
+preserved. Hashes support equal-value collections, not persistent identifiers
+or Python/cross-process hash compatibility.
+
 ## Registry sources
 
 The reference implementation is [schwifty](https://github.com/mdomke/schwifty),

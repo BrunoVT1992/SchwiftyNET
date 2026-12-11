@@ -5,6 +5,32 @@ namespace SchwiftyNET.Tests;
 
 public sealed class BicTests
 {
+    /// <summary>Checks typed value equality and hashing without conflating canonical primary offices.</summary>
+    [Fact]
+    public void ValueSemanticsPreserveTypedEqualityAndExplicitPrimarySuffix()
+    {
+        var bic = Bic.Parse("GENODEM1GLS");
+        var same = Bic.Parse("geno de m1 gls");
+        var primary = Bic.Parse("GENODEM1");
+        var explicitPrimary = Bic.Parse("GENODEM1XXX");
+        Assert.True(bic.Equals((object)same));
+        Assert.False(bic.Equals((object)bic.Value));
+        Assert.False(bic.Equals((object)new Bban("DE", bic.Value)));
+        Assert.False(bic.Equals((Bic?)null));
+        Assert.False(bic == null);
+        Assert.True(bic != null);
+        Assert.True((Bic?)null == null);
+        Assert.Equal(0, bic.CompareTo(same));
+        Assert.True(bic.CompareTo(null) > 0);
+        Assert.Equal(bic.GetHashCode(), StringComparer.Ordinal.GetHashCode(bic.Value));
+        Assert.Single(new HashSet<Bic> { bic, same });
+        Assert.NotEqual(primary, explicitPrimary);
+        Assert.Equal(primary.CanonicalValue, explicitPrimary.CanonicalValue);
+        Assert.Equal(2, new HashSet<Bic> { primary, explicitPrimary }.Count);
+        Assert.Equal(primary, Bic.Parse(primary.Formatted));
+        Assert.Equal(explicitPrimary, Bic.Parse(explicitPrimary.Formatted));
+    }
+
     [Theory]
     [InlineData("aaaa zz 01", "AAAAZZ01", "AAAAZZ01", "AAAA", "ZZ", "01", "", "AAAA ZZ 01")]
     [InlineData("aaaazz01xxx", "AAAAZZ01XXX", "AAAAZZ01", "AAAA", "ZZ", "01", "XXX", "AAAA ZZ 01 XXX")]
