@@ -47,12 +47,23 @@ var iban = Iban.FromBban(new Bban("ZZ", "010000000000000"), specification);
 var candidates = iban.GetBicCandidates(specification, banks);
 ```
 
-This example uses fictitious data. No bank, country-layout or SEPA
-participation registry is built in; callers must provide appropriate data.
+This example uses fictitious data. The immutable `BankRegistry.Default` provides
+34,142 bank records across 47 countries from the pinned reference snapshot:
+
+```csharp
+var candidates = BankRegistry.Default.GetBicCandidates("DE", "37040044");
+```
+
+No country-layout or SEPA participation registry is built in; callers must
+provide appropriate data for those registries.
 Candidate lists can be empty or ambiguous, and supplied mappings may be stale.
 National checksums and broader serialization integration are not implemented.
 The library does contain 249 independently sourced country records. Normal
 runtime use does not require Python or a network service.
+Development-only registry import and review tooling is available in the
+[source repository](https://github.com/BrunoVT1992/SchwiftyNET#offline-registry-import-and-review);
+its bank C# sources are compiled into the library; other generated review
+registries are not included in this package.
 
 ## Sources and license
 

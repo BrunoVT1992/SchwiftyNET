@@ -5,14 +5,18 @@ using SchwiftyNET.Tools;
 namespace SchwiftyNET;
 
 /// <summary>
-/// An immutable index over explicitly supplied bank records. No bank data is included by default.
+/// An immutable index over bank records, with an optional built-in reference snapshot.
 /// </summary>
 public sealed class BankRegistry
 {
+    private static readonly Lazy<BankRegistry> BuiltIn = new(() => new BankRegistry(Data.BankRegistryData.CreateBanks()));
     private static readonly IReadOnlyList<Bank> NoBanks = Array.AsReadOnly(Array.Empty<Bank>());
     private readonly FrozenDictionary<string, IReadOnlyList<Bank>> _byCountry;
     private readonly FrozenDictionary<(string Country, string BankCode), IReadOnlyList<Bank>> _byCode;
     private readonly FrozenDictionary<(string Country, string Bic), IReadOnlyList<Bank>> _byBic;
+
+    /// <summary>Gets the immutable built-in bank snapshot from schwifty revision 20ea643e4c1c9f0adec4d5529977a47df13f3af1.</summary>
+    public static BankRegistry Default => BuiltIn.Value;
 
     /// <summary>Creates an index over the supplied bank records.</summary>
     /// <param name="banks">Bank records to index; duplicates are preserved.</param>

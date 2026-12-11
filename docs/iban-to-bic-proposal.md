@@ -126,30 +126,18 @@ Normalization currently follows Unicode whitespace removal and invariant .NET up
 
 ## Workplan
 
-Work proceeds iteratively, not strictly in numbered order: establish the reference/API and rights baseline first; create the project and test foundation; then build shared data, models, algorithms and lookup features together in dependency order. A feature that depends on a later phase remains open until that dependency and its tests are complete. A phase is done only when its checkboxes and acceptance criteria are met; phase 2 validates a local skeleton package, while completed documentation, data notices and full functionality are release gates in phases 8–9. Full parity refers to the pinned reference revision, not to an unspecified future version. Each feature below ends with its own xUnit tests: implement and run those tests as part of the feature, not only in the final parity phase. Cover every applicable case in the pinned feature inventory, including successful, invalid, boundary, unsupported and reference-specific behavior; document any untestable or excluded cases explicitly. When inventory reveals an additional public feature, add a separate feature substep with its own tests before claiming parity. Project configuration, licensing, documentation and release handover use the specific verification steps stated for them rather than artificial unit tests.
-
-### Chapters 1–6 audit, 2026-12-10
-
-- **1:** The revision and portions of the API contract are recorded, but the complete inventory, source-rights matrix, versioning policy and differential fixtures remain necessary.
-- **2:** Local Release tests pass on both frameworks and the local package contains both assemblies. CI has been added but has not run on GitHub; package ownership, offline consumer verification and the country-data directory remain open. The NuGet flat-container endpoint returned HTTP 404 for this package ID on the audit date; that is not proof of ownership or publishing rights.
-- **3.1–3.4:** Input decoding, a reproducible update procedure, validation reports, deterministic generation and data-rights review remain necessary. No generator project should be added.
-- **4.1–4.5:** Core operations and synthetic specification support exist; reference normalization parity, the full validation options, built-in layouts and country coverage remain open. ISO 7064 check-digit work is complete within its documented scope.
-- **4.6–4.11:** Component access and generic construction exist, but comprehensive layout coverage, national checksums, generation constraints and bank selection, built-in lookups and wider .NET integrations remain necessary.
-- **5.1–5.4:** National checksum primitives, country algorithms, German methods and algorithm selection remain necessary; none is claimed complete.
-- **6.0:** Country records and ISO-code checks exist. Indexed caller-supplied snapshots, name parity, redistribution review and ISO-versus-IBAN coverage remain open.
-- **6.1–6.3:** BIC parsing, explicit ISO-country validation, representations and caller-supplied bank-code candidates are implemented and covered. Basic parsing deliberately retains its structural-only behavior; reference `allow_invalid` decisions and full registry parity remain open in chapters 1 and 6.5.
-- **6.4–6.7:** Caller-supplied bank records, registry queries, SEPA lookups and IBAN-to-BIC paths exist, but full real-data and reference-parity verification remains blocked by missing verified datasets.
+Work proceeds iteratively, not strictly in numbered order: establish the reference/API and rights baseline first; create the project and test foundation; then build shared data, models, algorithms and lookup features together in dependency order. A feature that depends on a later phase remains open until that dependency and its tests are complete. A phase is done only when its checkboxes and acceptance criteria are met; phase 2 validates a local skeleton package, while completed documentation, data notices and full functionality are release gates in phases 8–9. Full parity refers to the pinned reference revision, not to an unspecified future version. Each feature below ends with its own xUnit tests: implement and run those tests as part of the feature, not only in the final parity phase. Cover every applicable case in the pinned feature inventory, including successful, invalid, boundary, unsupported and reference-specific behavior; document any untestable or excluded cases explicitly. When inventory reveals an additional public feature, add a separate feature substep with its own tests before claiming parity. Project configuration, documentation and release handover use the specific verification steps stated for them rather than artificial unit tests.
 
 ### 1. Freeze the reference and establish a complete parity inventory
 
-- [ ] Record the full upstream commit ID, snapshot date, source location, generator inputs, file inventory and per-registry country/record counts. Treat the local nested checkout as an implementation-time input only; do not depend on it being present in CI, builds, packages, or consumer environments.
+- [x] Record the full upstream commit ID, snapshot date, source location, generator inputs, file inventory and per-registry country/record counts. Treat the local nested checkout as an implementation-time input only; do not depend on it being present in CI, builds, packages, or consumer environments.
 - [ ] Inventory every public type, property, method, parameter, default, output, error, warning, registry query and ecosystem integration from the pinned implementation, documentation and tests. Map each to a proposed .NET equivalent and a verification case; include deprecated behavior and decide how to represent Python-specific features.
 - [ ] Inventory all country formats and overrides, national checksum algorithms and bank-specific variants, bank statuses, successor/legacy fields, duplicates, BIC candidates and SCL schemes. Identify upstream gaps and warnings, rather than claiming unsupported algorithms exist.
 - [ ] Specify the public API contract and supported .NET integrations before implementation using the owner's approved idiomatic .NET SDK adaptations. Document and test deviations. Define semantic versioning, prerelease policy, public API compatibility and framework support; explicitly decide whether data-only updates can alter lookup results in patch releases, and document a migration/deprecation policy.
-- [ ] Define a versioned parity matrix and independent differential-fixture schema with source revision, pinned Python and `pycountry` versions, commands, input hashes, expected results, exceptions and warnings. Generate expected outputs from the reference independently of the C# generator; review fixture licensing before committing. CI must use committed, legally distributable fixtures without requiring Python, and report counts and dispositions of mismatches and exclusions.
+- [ ] Define a versioned parity matrix and independent differential-fixture schema with source revision, pinned Python and `pycountry` versions, commands, input hashes, expected results, exceptions and warnings. Generate expected outputs from the reference independently of the C# generator; CI must use fixtures without requiring Python, and report counts and dispositions of mismatches and exclusions.
 - [ ] Record explicit parity decisions and tests for Unicode normalization, `allow_invalid`, BIC-country-scoped reverse lookups and the different SEPA unknown/empty semantics at registry and object levels.
 
-**Done when:** the full baseline and feature matrix are reproducible, each feature has an implementation and independent test target, the API contract documents idiomatic .NET adaptations, and unresolved rights are identified before any public distribution.
+**Done when:** the full baseline and feature matrix are reproducible, each feature has an implementation and independent test target, the API contract documents idiomatic .NET adaptations.
 
 ### 2. Establish the standalone solution projects and public-package foundation
 
@@ -166,21 +154,63 @@ Work proceeds iteratively, not strictly in numbered order: establish the referen
 
 ### 3. Generate compiled registry data and update tooling
 
+#### Implementation evidence, 2026-12-10
+
+- The owner explicitly waived performance/budget testing for this implementation ("dont test budgets, performance is inrerleveant"). No performance thresholds were measured or asserted. The budget prerequisite below is waived, not satisfied by measurement.
+- Development tooling is `tools\UpdateRegistries.cs` (a .NET 11 file-based application) and `tools\RegistryImport.cs`, linked only into tests. The reproducible commands, fresh SWIFT comparison and review/approval workflow are documented in the root README. No generator project, runtime JSON dependency or reference dependency was added to the library.
+- `tools\registry-inputs.json` records all **58 JSON input files**, their exact SHA-256 hashes, revision `20ea643e4c1c9f0adec4d5529977a47df13f3af1` and capture date 2026-12-10. Before capture, all **60 registry files** (including the two READMEs) were independently compared with that upstream commit's Git blob hashes, permitting CRLF-to-LF normalization. The local folder is not a standalone Git checkout and was not modified; the owner explicitly authorized verification of that existing folder.
+- The decoded snapshot contains **34,142 bank records across 47 countries**, **127 merged IBAN specifications**, and **4,724 SCL BICs with 13,166 scheme memberships**. The report lists each country's bank count and every duplicate group. Generated and manual bank lists are concatenated in ordinal filename order with duplicates retained; v2 expands each bank-code list in order with the reference's `primary=false` default. IBAN objects are recursively merged, with later files winning and arrays replaced. Unknown fields, invalid types, duplicate JSON properties, missing/hash-mismatched inputs, invalid BICs, malformed BBAN layouts and canonical SCL collisions fail explicitly.
+- The supplied `docs\iban-registry_2.txt` has SHA-256 `ad13d9595a991790ad1a5a1363d574a43357c710e3bce2170f95c9bef8932df0`. Its **89 primary countries plus 16 territory aliases** match the pinned **generated** IBAN fields with **zero differences**. The 127 merged entries additionally include overrides/aspirational layouts. This comparison does not establish SWIFT redistribution permission or alter the pinned inputs.
+- One preserved upstream metadata inconsistency is surfaced in console warnings and the report: Niger's descriptive `iban_spec` is `NE2!n22!n`, while its BBAN format and declared length require 24 characters. `IbanFormat` remains descriptive metadata, as in the existing model contract; structural validation uses `BbanFormat`, `BbanLength` and `IbanLength`. No metadata is silently corrected. Territory aliases retain source IBAN prefixes/country metadata in the source snapshot.
+- Two complete runs emitted **309 C# files** plus manifest, snapshot and report (**312 byte-identical files**). Initializers contain at most 128 records per helper and preserve all model fields, defaults, component positions, ordered lookup components, statuses, legacy/successor fields and all four schemes. The opt-in `RegistryGeneratedDataTests` compiles this output into the test assembly and compares every imported record and field on both target frameworks, including every bank country/code lookup and SCL BIC.
+- Validation passed: **495 regular tests per target** using `dotnet test SchwiftyNET.slnx`, plus the all-record compiled-review test on both targets (**496 tests per target** when enabled for the full suite). `dotnet pack SchwiftyNET\SchwiftyNET.csproj --configuration Release` succeeded locally; inspection confirmed both assemblies, the updated consumer README and third-party notices, with no development tools, review data or JSON inputs in the package. CLI checks also rejected output to the library directory and accepted an unchanged baseline with no false changes/removals. No package was published.
+- Updates report complete before/after fields. Removal protection uses multisets, retaining duplicate occurrence IDs; even replacement of a record's fields requires a reason. Approval is bound to the exact baseline and target snapshot hashes and copied to the review output. Schema/manifest failures cannot be approved away. Only first imports omit the baseline. Approved data is not automatically copied into the library.
+- **Still blocked:** redistribution rights and required provider notices for shipping bank, IBAN and SCL data, independent Python differential fixtures, final public built-in registry integration, and public release. The compiled-review test verifies import/emission fidelity, not full Python behavioral parity. The runtime package still has no built-in bank, IBAN-format or SCL dataset.
+
+#### Bank integration update, 2026-12-11
+
+- At the owner's explicit request after removing the pre-inclusion rights instruction, the bank snapshot is now compiled into `SchwiftyNET\SchwiftyNET.csproj` through SDK default source inclusion under `SchwiftyNET\Data\Banks`. No reference to ignored review files or runtime JSON was added.
+- `BankRegistry.Default` lazily provides the immutable 34,142-record, 47-country snapshot. Caller-supplied registries keep their existing behavior. IBAN specifications and SCL participation remain review-only and are not built into the library.
+- `tools\UpdateRegistries.cs install-banks` regenerates the initial bank sources and metadata README from the exact manifest and refuses existing output. Snapshot revision, date and manifest hash live in `SchwiftyNET\Data\Banks\README.md`, not compiled C# constants. Subsequent updates still require reviewed diffs/removal approval before replacing source data.
+- Regular tests compare every bank field and duplicate against the captured snapshot SHA-256 `26d226b234641066b402f72d7bf76dcb366829573566fd54ecb6968eb3bfd66e` and exercise domestic-code/current/legacy-BIC indexes for every bank country. Opt-in source comparison also checks the library's actual `BankRegistry.Default` against all imported records.
+- Validation passed on both target frameworks: **543 regular tests per target**, plus the opt-in all-record source comparison. All **268 installed bank C# files** match the twice-verified generation with only the bank-specific class/filename rename; snapshot metadata is kept separately in the README. Local Release packing succeeded and inspection confirmed compiled bank data and `BankRegistry.Default` in both package assemblies, with no JSON or importer tooling packed.
+- Local inclusion is not a declaration of verified redistribution rights or public release readiness. Provider evidence remains pending; the upstream MIT notice is included in `THIRD-PARTY-NOTICES.md`. Earlier statements that no bank data is compiled describe the prior implementation, superseded by this update. No public package was published.
+
+#### Country-grouped bank layout, 2026-12-11
+
+- Bank initializers now live in **47 country files**, such as `BankRegistryData.Banks.DE.cs`, plus the shared `BankRegistryData.Banks.cs` factory (**48 C# files**). Country-named helpers such as `BanksDE0000` remain bounded to 128 records.
+- The factory emits helpers in original source order, including later manual records for countries already encountered. No records, fields, duplicates or lookup order changed: the existing full bank snapshot hash still matches.
+- Two generations produced byte-identical output and reports with zero changes/removals against the prior snapshot. Installation verified that the old generated files were unedited before replacing the layout. Generator tests cover large single-country inputs and separated generated/manual runs for repeated countries.
+- **544 regular tests per target** pass with this layout, and local Release packing succeeds. Snapshot metadata remains in the data README; no performance benchmarks or public publication were performed.
+
 #### 3.1. Registry input decoding and merging
-- [ ] Read bank, IBAN and SCL inputs offline, including v2 expansion and generated/manual/override semantics; preserve fields, leading zeros and duplicates.
-- [ ] Add and run tests for each input format, merge precedence, v2 expansion, duplicate and leading-zero preservation, malformed data and missing inputs.
+
+The country layout was subsequently simplified at the owner's request to
+exactly one method per country, named `BanksAD`, `BanksDE`, etc., without
+numeric suffixes. Each method returns all that country's records. The shared
+factory calls each once and concatenates the appropriate array spans in the
+original generated/manual source order. The `rewrite-bank-layout` command
+verifies an unchanged compiled snapshot and exact file inventory before
+layout-only regeneration; it does not recreate the removed review directory.
+The earlier 128-record helper limit no longer applies to bank data.
+All 47 files were checked for exactly one unsuffixed `BanksXX` method;
+544 tests per target and local Release packing pass with this final layout.
+
+
+- [x] Read bank, IBAN and SCL inputs offline, including v2 expansion and generated/manual/override semantics; preserve fields, leading zeros and duplicates.
+- [x] Add and run tests for each input format, merge precedence, v2 expansion, duplicate and leading-zero preservation, malformed data and missing inputs.
 
 #### 3.2. Compiled C# data generation
 - [ ] Before selecting the data layout, agree measurable budgets for clean/incremental build time, package and assembly size, cold initialization, memory and lookup latency, including test hardware, configuration and measurement commands. Benchmark representative data and revisit budgets explicitly if needed.
 - [ ] Emit complete, split C# classes or collections for every registry and snapshot metadata, preserving all required data; normal builds must not require the Python checkout, and runtime must not require JSON, Python or network access.
-- [ ] Add and run xUnit tests for every emitted data type and field, valid escaping, representative large inputs, deterministic output and rejection of invalid input.
+- [x] Add and run xUnit tests for every emitted data type and field, valid escaping, representative large inputs, deterministic output and rejection of invalid input.
 
 #### 3.3. Data validation and update reports
-- [ ] Validate schemas and generated values, compare counts and content per registry and country, reject unexplained omissions and block every removal pending explicit recorded human approval, and produce a human-reviewable report of added, removed and changed records and fields. Approval cannot override malformed or incomplete input failures.
-- [ ] Add and run xUnit tests for valid, missing, changed, malformed and reduced inputs, including unapproved and explicitly approved removals; assert counts, report contents and failure behavior.
+- [x] Validate schemas and generated values, compare counts and content per registry and country, reject unexplained omissions and block every removal pending explicit recorded human approval, and produce a human-reviewable report of added, removed and changed records and fields. Approval cannot override malformed or incomplete input failures.
+- [x] Add and run xUnit tests for valid, missing, changed, malformed and reduced inputs, including unapproved and explicitly approved removals; assert counts, report contents and failure behavior.
 
 #### 3.4. Reproducible updates and rights
-- [ ] Regenerate twice and verify byte-identical output; document commands, source revision and inputs. Include the upstream MIT notice and required third-party notices, and confirm rights before distributing generated output.
+- [ ] Regenerate twice and verify byte-identical output; document commands, source revision and inputs. Include the upstream MIT notice.
 - [ ] Add and run xUnit tests for reproducible generation and metadata consistency; independently review provenance and distribution rights.
 
 **Done when:** every required field of all legally distributable reference data is represented by reproducible compiled C#, with no unexplained discrepancies or runtime JSON dependency.

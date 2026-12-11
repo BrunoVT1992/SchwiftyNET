@@ -15,3 +15,40 @@
   [SWIFT's IBAN specification](https://www.swift.com/standards/data-standards/iban-international-bank-account-number)
   as its source; bank registries have multiple sources and its SEPA updater
   identifies the [Bundesbank SCL directory](https://www.bundesbank.de/en/tasks/payment-systems/rps/sepa-clearer/scl-directory/scl-directory-626672).
+
+## Compiled bank snapshot
+
+The library contains 34,142 bank records for 47 countries, imported from the
+above pinned schwifty revision. The input manifest and update procedure are
+documented in the repository. Records are compiled C# under
+`SchwiftyNET\Data\Banks`; neither JSON nor the reference checkout is needed
+by consumers. Generated/manual records, duplicates and historical metadata
+are preserved; primary-office BICs are canonicalized as in the reference.
+The owner requested inclusion in the library. Provider-specific
+redistribution evidence is still pending; this notice does not assert that
+the upstream software license grants rights to all underlying datasets.
+No package has been published as part of this work.
+
+## Upstream software license
+
+The MIT License (MIT)
+
+Copyright (c) 2021 Martin Domke
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

@@ -10,9 +10,9 @@ Follow `docs\iban-to-bic-proposal.md` and the repository instructions.
 ## Sources and prerequisites
 
 - The pinned upstream `scripts\get_iban_registry.py` obtains the **IBAN Registry
-  (TXT)** from [SWIFT's IBAN page](https://www.swift.com/standards/data-standards/iban-international-bank-account-number).
+  (TXT)** from [SWIFT's IBAN page](https://www.swift.com/standards/data-standards/iban-international-bank-account-number). It is stored in the /docs directory.
   Its `schwifty\iban_registry\README.md` also identifies the SWIFT
-  specification as the source. For each update, ask the user to download the
+  specification as the source. For each update you can try to download or ask the user to download the
   newest TXT from that page and provide the file; do not assume an existing
   copy is current.
 
