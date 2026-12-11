@@ -116,7 +116,7 @@ checksum verification; inspect them explicitly. This replaces Python's
 unverified-checksum warning with a typed result, without accepting missing
 algorithms as verified. Direct calculation/checking rejects unknown methods;
 calculation may throw when no valid digit exists.
-Parsing, two-argument construction and random generation are unchanged and do not
+Parsing and two-argument construction/generation overloads are unchanged and do not
 automatically apply these algorithms or repair embedded digits.
 
 ## Checksum-aware construction
@@ -148,8 +148,34 @@ padded component bodies into an immutable copy; `false` and a null solution
 explicitly mean no embedded solution. Separate checksum fields require
 `Calculate`; malformed inputs and unsupported methods throw.
 Bank-specific selection and embedded repair are an opt-in .NET extension of
-upstream ordinary construction. Checksum-aware constrained random generation
-is still pending.
+upstream ordinary construction.
+
+## Constrained random generation
+
+```csharp
+var generated = Iban.GenerateRandom(
+    IbanSpecificationRegistry.Default.GetSpecification("DE")!,
+    new Random(42), BankRegistry.Default, out var checksumStatus);
+```
+
+Use the explicit-registry `Bban.GenerateRandom` and `Iban.GenerateRandom`
+overloads for optional component constraints, active-bank selection, defaults
+and national checksums. Always inspect the mandatory `checksumStatus`:
+unavailable/unknown/not-applicable outcomes do not mean verification.
+`useRegistry` defaults to true; explicit lookup keys are resolved even when false.
+`maxAttempts` defaults to 200; rejected candidates eventually throw
+`BbanGenerationException` with the attempt count and last rejection.
+Overloads starting with `Random` choose a country from a supplied bank registry.
+
+Constraints are copied, normalized and padded; empty constraints are omitted.
+Combined bank/branch input is split and an explicit branch wins. Other oversized
+inputs are rejected rather than silently truncated. If any algorithm-consumed
+component is pinned, embedded repair is skipped and invalid bodies are retried
+without changing those constraints. Separate national digits are recalculated
+where supported, including Poland's overlapping bank digit. Layouts without
+positions support unconstrained structural generation only when no national method is registered.
+Reproducibility requires the same runtime and registry; Python random sequences
+are not reproduced. Generated examples do not establish account existence.
 
 ## Sources and license
 

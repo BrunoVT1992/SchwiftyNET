@@ -58,8 +58,9 @@ data redistribution rights. No public package was published.
 
 The national algorithms, embedded-digit repair and shared primitives are C#
 adaptations of `schwifty/checksum` at the same pinned upstream revision.
-Checksum-aware construction also follows `schwifty/bban.py`, with explicit
-opt-in .NET bank-method selection and repair. Source and upstream
+Checksum-aware construction and constrained random generation also follow
+`schwifty/bban.py`, with explicit opt-in .NET bank-method selection, repair and
+unavailable-verification outcomes. Source and upstream
 test vectors were compared with their Git blob hashes, permitting only
 CRLF-to-LF normalization. The upstream software MIT notice below applies to
 these adaptations. German bank-specific methods reference the Bundesbank's

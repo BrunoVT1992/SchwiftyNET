@@ -15,22 +15,50 @@ internal static class BbanConstruction
     {
         ArgumentNullException.ThrowIfNull(bankRegistry);
         var body = Build(specification, components, true);
+        var bban = Complete(specification, body, bankRegistry, true, false, out var status);
+        return status switch
+        {
+            NationalChecksumStatus.Valid or NationalChecksumStatus.NotApplicable => bban,
+            NationalChecksumStatus.UnknownBank => throw new KeyNotFoundException("No German bank was found to select a national checksum method."),
+            _ => throw new NotSupportedException("The constructed BBAN's national checksum method is not registered.")
+        };
+    }
+
+    internal static Bban CreateForGeneration(IbanSpecification specification,
+        IReadOnlyDictionary<BbanComponent, string> components, BankRegistry bankRegistry,
+        bool repairEmbedded, out NationalChecksumStatus status) =>
+        Complete(specification, Build(specification, components, true, true), bankRegistry, repairEmbedded, true, out status);
+
+    private static Bban Complete(IbanSpecification specification, char[] body, BankRegistry bankRegistry,
+        bool repairEmbedded, bool allowUnavailable, out NationalChecksumStatus status)
+    {
         var country = specification.CountryCode.Value;
         var bank = bankRegistry.FindBank(country, GetBankLookupKey(specification, new string(body)));
         var method = NationalChecksum.NormalizeMethod(bank?.ChecksumAlgorithm ?? "default");
         var algorithms = NationalChecksum.GetAlgorithms(country);
-        if (country == "DE" && bank is null)
+        if (!allowUnavailable && country == "DE" && bank is null)
         {
             throw new KeyNotFoundException("No German bank was found to select a national checksum method.");
         }
+        if (!allowUnavailable && !algorithms.Contains(method, StringComparer.Ordinal) &&
+            (method != "default" || algorithms.Count != 0 ||
+             (specification.Positions.TryGetValue(BbanComponent.NationalChecksumDigits, out var field) && field.Length > 0)))
+        {
+            throw new NotSupportedException($"National checksum method {country}:{method} is not registered.");
+        }
+        var values = Enum.GetValues<BbanComponent>().ToDictionary(component => component,
+            component => specification.Positions.TryGetValue(component, out var range)
+                ? new string(body, range.Start, range.Length) : "");
         if (algorithms.Contains(method, StringComparer.Ordinal))
         {
-            var values = Enum.GetValues<BbanComponent>().ToDictionary(component => component,
-                component => specification.Positions.TryGetValue(component, out var range)
-                    ? new string(body, range.Start, range.Length) : "");
-            if (!NationalChecksum.TrySolve(country, values, out var solution, method))
+            IReadOnlyDictionary<BbanComponent, string> solution = values;
+            if (repairEmbedded)
             {
-                throw new BbanFormatException($"The component body has no solution for national checksum method {country}:{method}.");
+                if (!NationalChecksum.TrySolve(country, values, out var repaired, method))
+                {
+                    throw new BbanFormatException($"The component body has no solution for national checksum method {country}:{method}.");
+                }
+                solution = repaired;
             }
             foreach (var (component, value) in solution)
             {
@@ -45,25 +73,18 @@ internal static class BbanConstruction
                 Write(body, checksum, NationalChecksum.Calculate(country, solution, method));
             }
         }
-        else if (method != "default" || algorithms.Count != 0 ||
-            (specification.Positions.TryGetValue(BbanComponent.NationalChecksumDigits, out var checksum) && checksum.Length > 0))
+        else if (allowUnavailable && algorithms.Contains("default", StringComparer.Ordinal) &&
+            specification.Positions.TryGetValue(BbanComponent.NationalChecksumDigits, out var defaultChecksum) && defaultChecksum.Length > 0)
         {
-            throw new NotSupportedException($"National checksum method {country}:{method} is not registered.");
+            Write(body, defaultChecksum, NationalChecksum.Calculate(country, values));
         }
-
         var bban = Bban.Parse(country, new string(body), specification);
-        switch (NationalChecksum.Validate(bban, specification, bankRegistry))
+        status = NationalChecksum.Validate(bban, specification, bankRegistry);
+        if (status == NationalChecksumStatus.Invalid)
         {
-            case NationalChecksumStatus.Valid:
-            case NationalChecksumStatus.NotApplicable:
-                return bban;
-            case NationalChecksumStatus.UnsupportedAlgorithm:
-                throw new NotSupportedException("The constructed BBAN's national checksum method is not registered.");
-            case NationalChecksumStatus.UnknownBank:
-                throw new KeyNotFoundException("The constructed BBAN has no bank to select a national checksum method.");
-            default:
-                throw new BbanFormatException("The constructed BBAN's national checksum is invalid.");
+            throw new BbanFormatException("The constructed BBAN's national checksum is invalid.");
         }
+        return bban;
     }
 
     internal static string GetBankLookupKey(IbanSpecification specification, string body)
@@ -75,7 +96,7 @@ internal static class BbanConstruction
     }
 
     private static char[] Build(IbanSpecification specification, IReadOnlyDictionary<BbanComponent, string> components,
-        bool checksumAware)
+        bool checksumAware, bool preserveChecksum = false)
     {
         ArgumentNullException.ThrowIfNull(specification);
         ArgumentNullException.ThrowIfNull(components);
@@ -161,6 +182,11 @@ internal static class BbanConstruction
                 value.AsSpan().CopyTo(body.AsSpan(range.End - value.Length));
             }
         }
+        if (preserveChecksum && values.TryGetValue(BbanComponent.NationalChecksumDigits, out var digits))
+        {
+            var range = specification.Positions[BbanComponent.NationalChecksumDigits];
+            digits.AsSpan().CopyTo(body.AsSpan(range.End - digits.Length));
+        }
         return body;
     }
 
@@ -173,7 +199,7 @@ internal static class BbanConstruction
         value.AsSpan().CopyTo(body.AsSpan(range.Start, range.Length));
     }
 
-    private static string DefaultKey(BbanComponent component) => component switch
+    internal static string DefaultKey(BbanComponent component) => component switch
     {
         BbanComponent.AccountId => "default_account_id",
         BbanComponent.AccountType => "default_account_type",

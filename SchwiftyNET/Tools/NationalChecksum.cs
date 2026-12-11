@@ -272,8 +272,10 @@ public static class NationalChecksum
         return null;
     }
 
-    private static BbanComponent[] AcceptedComponents(string country) => country switch
+    internal static BbanComponent[] AcceptedComponents(string country, string method = "default") => country switch
     {
+        "DE" => GermanNationalChecksum.NeedsBankCode(method)
+            ? [BbanComponent.BankCode, BbanComponent.AccountCode] : [BbanComponent.AccountCode],
         "CZ" or "SK" or "EE" => [BbanComponent.BranchCode, BbanComponent.AccountCode],
         "FI" or "NO" => [BbanComponent.BankCode, BbanComponent.AccountCode],
         "IS" => [BbanComponent.AccountHolderId],

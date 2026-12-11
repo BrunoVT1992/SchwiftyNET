@@ -127,7 +127,7 @@ validate embedded digits rather than a separate checksum field.
 The default countries are BA, BE, CZ, EE, ES, FI, FR, IS, IT, MC, ME, MK, MR,
 NO, PL, PT, RS, SI, SK, SM, TL, TN and XK. Germany uses its named methods,
 not `DE:default`; the upstream Dutch eleven-test is intentionally unregistered.
-Ordinary parsing, two-argument component construction and random generation remain unchanged:
+Ordinary parsing and the two-argument construction/generation overloads remain unchanged:
 they do not automatically validate, calculate or repair national checksums.
 Shared numerical primitives are in `NationalChecksumPrimitives`.
 
@@ -161,8 +161,36 @@ unsupported methods and unknown German banks; it never retries or picks a bank.
 Countries with no registered method and no national checksum field remain
 `NotApplicable`, not verified. This is an opt-in .NET extension: upstream ordinary
 construction uses country defaults for checksum algorithms, not German bank
-selection or embedded repair. Checksum-aware constrained random generation is
-still pending.
+selection or embedded repair.
+
+### Constrained random generation
+
+```csharp
+var generated = Iban.GenerateRandom(
+    IbanSpecificationRegistry.Default.GetSpecification("DE")!,
+    new Random(42), BankRegistry.Default, out var checksumStatus);
+// Inspect checksumStatus: unavailable outcomes are not verified.
+```
+
+The explicit-registry generation overloads support optional component
+constraints, `useRegistry` (default true) and `maxAttempts` (default 200).
+They select only active bank records, resolve explicit lookup keys even with
+registry selection disabled, and use ranked bank-specific checksum methods.
+Additional overloads choose a country from a supplied bank registry.
+Country defaults apply before explicit constraints; empty constraints are omitted.
+Combined bank/branch codes are split, with an explicit branch taking precedence.
+Other oversized or malformed constraints are rejected rather than truncated.
+
+Embedded repair is skipped if **any** component consumed by that algorithm is
+pinned, matching upstream; such digits are never silently changed. Separate
+national digits are recalculated where a country default exists, including
+Poland's overlapping bank digit. Rejected structural/checksum candidates are
+retried, then `BbanGenerationException` reports exhaustion and the last rejection.
+Missing methods/unknown banks return an explicit `checksumStatus`, not false
+verification. No-position layouts support unconstrained structural generation
+only when no national method is registered. Random generation is for synthetic examples, not real account creation;
+equal seeds require the same runtime and registry to reproduce results, and
+Python's random sequences are not reproduced.
 
 ### Built-in SEPA participation
 

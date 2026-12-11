@@ -68,7 +68,7 @@ Follow `docs\iban-to-bic-proposal.md` and the repository instructions.
   `SchwiftyNET.Tools.NationalChecksum`; ordinary parsing does not apply them.
   The component-construction overloads with an explicit bank registry apply
   defaults and national checksum calculation/repair; the existing two-argument
-  overloads and random generation do not.
+  overloads and two-argument random generation do not.
 - Normal builds and runtime use must not read manifests, JSON inputs, the
   reference checkout or network services. The importer and its development-only
   tests have been removed; built-in snapshot and runtime lookup tests remain.
@@ -103,8 +103,33 @@ Follow `docs\iban-to-bic-proposal.md` and the repository instructions.
   Cover every applicable country, method and variant, actual position layouts,
   defaults/overrides, overlap, invalid input and unsolvable bodies. The .NET
   opt-in bank selection/repair and strict complete-body checks are intentional
-  adaptations of ordinary upstream construction. Constrained random generation
-  and Python-only monkeypatch/subclass mechanics remain separately tracked.
+  adaptations of ordinary upstream construction. Python-only monkeypatch/subclass
+  mechanics remain separately tracked.
+
+## Constrained generation
+
+- Explicit-registry generation overloads require an output national checksum
+  status, preserving unavailable/unknown/not-applicable outcomes without
+  presenting them as verified. Preserve the two-argument structural generators.
+- Use caller randomness and a positive attempt bound (default 200). Select
+  only active records when lookup components are not all constrained; always
+  resolve fully constrained keys, even with random registry selection disabled.
+  Choose countries from the bank-registry inventory, as upstream does.
+- Bank lookup-component values take precedence over country defaults; explicit
+  constraints take precedence over both. Empty constraints are omitted; normalize and pad values,
+  split combined bank/branch input and preserve explicit branches. Reject other
+  oversized/malformed inputs instead of upstream's silent truncation.
+- Skip embedded repair when any algorithm-consumed component is constrained.
+  Recompute separate digits using available country defaults; unsupported bank
+  methods remain explicitly unverified. Retry only structural/checksum rejections
+  and throw `BbanGenerationException` on exhaustion with the last failure.
+- Test every actual layout, active bank record, registered German method and
+  variant, country selection, explicit and disabled-registry lookup, defaults,
+  constraints, unknown methods/banks and exact retry/exhaustion counts.
+  No-position layouts reject nonempty constraints and countries with known
+  national algorithms. Variable formats retain the
+  existing generator's supported behavior; literal-space formats are unsupported.
+  Seeds reproduce results only with the same .NET runtime and registry, not Python.
 
 ## SCL participation snapshot
 

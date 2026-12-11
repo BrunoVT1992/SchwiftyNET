@@ -73,7 +73,7 @@ internal static partial class GermanNationalChecksum
         }
     }
 
-    private static bool NeedsBankCode(string method) => method is "53" or "B6" or "C0";
+    internal static bool NeedsBankCode(string method) => method is "53" or "B6" or "C0";
 
     private static bool TryCalculate(string method, string account, string bank, out string digit)
     {

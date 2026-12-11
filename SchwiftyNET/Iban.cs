@@ -166,6 +166,33 @@ public sealed class Iban : AccountNumber, IEquatable<Iban>, IComparable<Iban>
     public static Iban GenerateRandom(IbanSpecification specification, Random random) =>
         FromBban(Bban.GenerateRandom(specification, random), specification);
 
+    /// <summary>Generates an IBAN from constrained random BBAN components and explicitly reports national verification availability.</summary>
+    /// <param name="specification">The country specification defining the format, positions and defaults.</param>
+    /// <param name="random">The caller-supplied random source; reproducibility requires the same registry and runtime.</param>
+    /// <param name="bankRegistry">The registry used for active-bank selection and ranked checksum-method lookup.</param>
+    /// <param name="checksumStatus">Receives the national verification outcome; unavailable outcomes are not verified.</param>
+    /// <param name="components">Optional component constraints; empty values are omitted and separate checksum digits are recalculated when supported.</param>
+    /// <param name="useRegistry">Whether to select an active bank when the lookup components are not all constrained.</param>
+    /// <param name="maxAttempts">The positive maximum number of candidate bodies before generation throws.</param>
+    public static Iban GenerateRandom(IbanSpecification specification, Random random, BankRegistry bankRegistry,
+        out NationalChecksumStatus checksumStatus, IReadOnlyDictionary<BbanComponent, string>? components = null,
+        bool useRegistry = true, int maxAttempts = 200) =>
+        FromBban(Bban.GenerateRandom(specification, random, bankRegistry, out checksumStatus, components, useRegistry, maxAttempts), specification);
+
+    /// <summary>Chooses a country from the bank registry and generates a constrained IBAN with an explicit national verification outcome.</summary>
+    /// <param name="random">The caller-supplied source for country, bank and body selection.</param>
+    /// <param name="specifications">The registry supplying the selected country's format.</param>
+    /// <param name="bankRegistry">The registry defining eligible countries and bank records.</param>
+    /// <param name="checksumStatus">Receives the national verification outcome; unavailable outcomes are not verified.</param>
+    /// <param name="components">Optional component constraints applied to the selected country.</param>
+    /// <param name="useRegistry">Whether to select an active bank after choosing the country.</param>
+    /// <param name="maxAttempts">The positive maximum number of candidate bodies before generation throws.</param>
+    public static Iban GenerateRandom(Random random, IbanSpecificationRegistry specifications, BankRegistry bankRegistry,
+        out NationalChecksumStatus checksumStatus, IReadOnlyDictionary<BbanComponent, string>? components = null,
+        bool useRegistry = true, int maxAttempts = 200) =>
+        GenerateRandom(Tools.BbanGeneration.ChooseSpecification(random, specifications, bankRegistry, maxAttempts),
+            random, bankRegistry, out checksumStatus, components, useRegistry, maxAttempts);
+
     /// <summary>Validates the IBAN's country and BBAN structure against the supplied specification.</summary>
     /// <param name="specification">The country specification to validate against.</param>
     public override void Validate(IbanSpecification specification)

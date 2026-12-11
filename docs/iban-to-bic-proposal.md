@@ -319,8 +319,52 @@ increment; no claim of full generation parity is made.
 
 #### 4.9. Random generation
 - [x] Generate structurally valid BBANs and IBANs using an injected random source and caller-supplied fixed or variable numeric, alphabetic and alphanumeric formats; test reproducibility, format variants, invalid lengths and unsupported spaces.
-- [ ] Implement random BBAN and IBAN generation with injectable randomness, caller constraints, reference-compatible bank selection and explicit failure behavior.
-- [ ] Add and run deterministic xUnit tests for every generation option, constraints, no-bank and unsupported cases, invalid inputs and exhaustion behavior.
+- [x] Implement random BBAN and IBAN generation with injectable randomness, caller constraints, reference-compatible bank selection and explicit failure behavior.
+- [x] Add and run deterministic xUnit tests for every generation option, constraints, no-bank and unsupported cases, invalid inputs and exhaustion behavior.
+
+Explicit-registry overloads require an output `NationalChecksumStatus`, avoiding
+unchecked success when a bank or method is unavailable. Existing two-argument
+structural generators remain unchanged. Optional component constraints,
+`useRegistry` (true by default) and a positive `maxAttempts` (200 by default)
+are supported. Additional overloads choose a country from the bank-registry
+inventory and fail explicitly on empty inventories or missing specifications.
+
+Active bank records are sampled in source order, without retired records.
+Fully constrained lookup components are resolved even when random bank
+selection is disabled. Ordered composite keys and bank-method ranking are
+shared with validation. Bank metadata takes precedence over country defaults;
+explicit constraints take precedence over both. Empty constraints are omitted.
+Combined bank/branch codes are split and explicit branches win. Oversized or
+malformed constraints are rejected instead of upstream's general truncation.
+
+If any algorithm-consumed component is pinned, embedded repair is skipped:
+invalid pinned bodies exhaust rather than silently changing caller values.
+Otherwise existing country/German repair is used. Separate digits are calculated
+where a country default exists, even if the bank's own method is unavailable;
+that result remains explicitly unverified. Only structural/checksum rejections
+are retried; exhaustion throws `BbanGenerationException` with the attempt count
+and last rejection. No-position layouts allow unconstrained structural generation
+when no national method is registered; known algorithms without positions and
+nonempty positionless constraints are unsupported. Literal spaces remain
+unsupported; existing variable-format generation is reused.
+
+Deterministic tests exercise all 127 layouts, every active record in the built-in
+47-country bank inventory, every country-selection path, all 104 German methods
+with pinned and unpinned source vectors, ranked/composite/retired/no-bank cases,
+defaults, constraint preservation, invalid inputs and unsupported layouts.
+Scripted randomness verifies exact candidate counts for retry and exhaustion,
+Norway's impossible separate digit and German multi-position repair.
+The random source is idiomatic .NET: equal seeds reproduce results with the same
+runtime/registry, not Python's RNG streams. Generated examples do not establish
+account existence. Broader exhaustive upstream/internal-helper parity criteria
+remain separately tracked.
+
+Verification: **620 tests per target framework** pass with
+`dotnet test SchwiftyNET.slnx`. Local Release packing succeeds; both assemblies,
+exact generation-overload XML signatures, the exhaustion property and current
+README/notices were inspected. Separate isolated samples restored only from
+the local package validate generation, country selection, constraint preservation,
+unavailable status and exhaustion on both frameworks. No package was published.
 
 #### 4.10. Bank, BIC and SEPA access from IBAN/BBAN
 - [x] Support bank and BIC lookup using caller-supplied specifications and bank records, including composite keys and missing-BIC/unknown cases.
@@ -374,8 +418,10 @@ reference-vector and actual-layout valid/invalid tests):
 
 The Dutch eleven-test is deliberately not registered by the pinned reference;
 there is no `NL:default`. Embedded-digit repair (`TrySolve`) is implemented
-and tested under section 4.8. National-checksum constrained random generation
-is still pending, so the generation acceptance criterion above remains open.
+and tested under section 4.8; constrained national-checksum generation is
+implemented under section 4.9. The broader exhaustive upstream/internal-helper
+parity criterion above remains open; generation's .NET adaptations and
+Python-specific exclusions are documented separately.
 
 #### 5.3. German bank-specific methods
 - [x] Create a separately tracked substep in the parity matrix for each implemented German method and variant; port its calculation, validation, selection and fallback behavior where provided.
