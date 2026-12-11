@@ -8,9 +8,7 @@
   establish redistribution rights for third-party data.
 - The built-in country records were independently selected from
   [Wikidata structured data](https://www.wikidata.org/wiki/Wikidata:Licensing),
-  which Wikidata dedicates under CC0. The snapshot and exceptions are
-  documented in the [workplan](https://github.com/BrunoVT1992/SchwiftyNET/blob/main/docs/iban-to-bic-proposal.md).
-  Names and source rights are not yet fully reviewed for public release.
+  which Wikidata dedicates under CC0.
 - The upstream IBAN registry identifies
   [SWIFT's IBAN specification](https://www.swift.com/standards/data-standards/iban-international-bank-account-number)
   as its source; bank registries have multiple sources and its SEPA updater
@@ -19,8 +17,9 @@
 ## Compiled bank snapshot
 
 The library contains 34,142 bank records for 47 countries, imported from the
-above pinned schwifty revision. The input manifest and update procedure are
-documented in the repository. Records are compiled C# under
+above pinned schwifty revision. Snapshot metadata is recorded in
+`SchwiftyNET\Data\Banks\manifest.md`; maintenance details are in the
+registry-update skill. Records are compiled C# under
 `SchwiftyNET\Data\Banks`; neither JSON nor the reference checkout is needed
 by consumers. Generated/manual records, duplicates and historical metadata
 are preserved; primary-office BICs are canonicalized as in the reference.
@@ -28,6 +27,18 @@ The owner requested inclusion in the library. Provider-specific
 redistribution evidence is still pending; this notice does not assert that
 the upstream software license grants rights to all underlying datasets.
 No package has been published as part of this work.
+
+## Compiled IBAN specifications
+
+The library also contains 127 country/territory specifications, including 22
+aspirational layouts, from the same pinned revision's `generated.json` and
+`overwrite.json`. They are directly readable compiled C# under
+`SchwiftyNET\Data\IbanSpecifications`, with snapshot metadata in that directory's
+`manifest.md`. `IbanSpecificationRegistry.Default` exposes the immutable snapshot.
+The generated source identifies SWIFT's IBAN registry as its provider; manual
+overrides augment and correct generated fields. Territory prefixes, component
+positions, lookup overrides and defaults are preserved, including the
+documented descriptive Niger format inconsistency.
 
 ## Upstream software license
 

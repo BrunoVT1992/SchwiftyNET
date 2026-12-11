@@ -3,11 +3,16 @@ using System.Collections.Frozen;
 namespace SchwiftyNET;
 
 /// <summary>
-/// An immutable index over explicitly supplied IBAN specifications. No country data is included by default.
+/// An immutable index over IBAN specifications, with an optional built-in reference snapshot.
 /// </summary>
 public sealed class IbanSpecificationRegistry
 {
+    private static readonly Lazy<IbanSpecificationRegistry> BuiltIn =
+        new(() => new IbanSpecificationRegistry(Data.IbanSpecificationData.CreateSpecifications()));
     private readonly FrozenDictionary<string, IbanSpecification> _byCountry;
+
+    /// <summary>Gets the immutable built-in specifications from schwifty revision 20ea643e4c1c9f0adec4d5529977a47df13f3af1, including aspirational formats.</summary>
+    public static IbanSpecificationRegistry Default => BuiltIn.Value;
 
     /// <summary>Creates an index over the supplied specifications, requiring unique country codes.</summary>
     /// <param name="specifications">The country specifications to index.</param>

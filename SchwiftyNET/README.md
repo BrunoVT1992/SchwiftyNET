@@ -54,16 +54,35 @@ This example uses fictitious data. The immutable `BankRegistry.Default` provides
 var candidates = BankRegistry.Default.GetBicCandidates("DE", "37040044");
 ```
 
-No country-layout or SEPA participation registry is built in; callers must
-provide appropriate data for those registries.
+`IbanSpecificationRegistry.Default` contains 127 country/territory layouts,
+including 22 aspirational specifications. Use it for country-specific validation
+and combine it with the bank snapshot for IBAN-to-BIC lookup:
+
+```csharp
+var specifications = IbanSpecificationRegistry.Default;
+var iban = specifications.ParseIban("DE89 3704 0044 0532 0130 00");
+var specification = specifications.GetSpecification(iban.CountryCode.Value)
+    ?? throw new InvalidOperationException("No specification is available.");
+var bic = iban.FindBic(specification, BankRegistry.Default); // COBADEFF
+```
+
+The registry rejects unknown countries, incorrect country-specific lengths
+and BBAN formats. `TryParseIban`, `ParseBban` and `TryParseBban` are also
+available. Generic `Iban.Parse` and `Bban.Parse` retain their existing behavior.
+No SEPA participation registry is built in; callers must supply that data.
+Territory aliases and aspirational layouts are preserved from the pinned
+reference. Descriptive IBAN formats can use another territory's prefix or
+contain upstream inconsistencies; validation uses BBAN format and declared
+lengths. Defaults are metadata only and national checksums are not verified.
 Candidate lists can be empty or ambiguous, and supplied mappings may be stale.
 National checksums and broader serialization integration are not implemented.
 The library does contain 249 independently sourced country records. Normal
 runtime use does not require Python or a network service.
-Development-only registry import and review tooling is available in the
-[source repository](https://github.com/BrunoVT1992/SchwiftyNET#offline-registry-import-and-review);
-its bank C# sources are compiled into the library; other generated review
-registries are not included in this package.
+Bank and IBAN-specification C# sources are compiled into the library; other
+generated review registries are not included in this package. The development
+CLI has been removed. See the
+[maintenance guidance](https://github.com/BrunoVT1992/SchwiftyNET#registry-snapshot-maintenance)
+for future registry updates.
 
 ## Sources and license
 

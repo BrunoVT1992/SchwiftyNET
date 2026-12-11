@@ -176,7 +176,7 @@ public sealed class RegistryImportTests
         var diagnostic = Assert.Single(RegistryImport.Compare(null, data).Diagnostics);
         Assert.Equal("iban/DE", diagnostic.Key);
         Assert.Contains("preserved verbatim", diagnostic.Message);
-        Assert.Contains("DE2!n17!n", RegistryImport.Generate(data, fixture.Manifest())["ReferenceRegistryData.Specifications.0000.cs"]);
+        Assert.Contains("DE2!n17!n", RegistryImport.Generate(data, fixture.Manifest())["ReferenceRegistryData.Specifications.DE.cs"]);
     }
 
     /// <summary>Checks complete inventories and exact byte hashes before decoding.</summary>
@@ -279,7 +279,7 @@ public sealed class RegistryImportTests
         Assert.Contains("\"EXAMDEFF\"", bankChunk);
         Assert.Contains("\\u0022Bank\\u0022\\n\\\\\\t\\u00E9", bankChunk);
         Assert.Contains("BankStatus.Merged, \"00456\", \"Former\", \"OLDXDEFF\"", bankChunk);
-        var specChunk = first["ReferenceRegistryData.Specifications.0000.cs"];
+        var specChunk = first["ReferenceRegistryData.Specifications.DE.cs"];
         Assert.Contains("[BbanComponent.AccountCode] = new(8, 18)", specChunk);
         Assert.Contains("[BbanComponent.BankCode, BbanComponent.BranchCode]", specChunk);
         Assert.Contains("[\"default_currency_code\"] = \"EUR\"", specChunk);

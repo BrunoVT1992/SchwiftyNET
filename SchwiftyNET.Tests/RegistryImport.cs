@@ -446,7 +446,7 @@ internal static class RegistryImport
             "Each removed or replaced record occurrence requires its exact ID and a non-empty approval reason.");
     }
 
-    internal static string GenerateBankReadme(ImportedRegistries data, InputManifest manifest) =>
+    internal static string GenerateBankManifest(ImportedRegistries data, InputManifest manifest) =>
         "# Bank registry snapshot\n\n" +
         $"| Metadata | Value |\n| --- | --- |\n" +
         $"| Upstream revision | `{manifest.Revision}` |\n" +
@@ -454,22 +454,19 @@ internal static class RegistryImport
         $"| Input manifest SHA-256 | `{Hash(Serialize(manifest))}` |\n" +
         $"| Bank records | {data.Banks.Length} |\n" +
         $"| Countries | {data.Banks.Select(bank => bank.CountryCode.Value).Distinct().Count()} |\n\n" +
-        "Source: [schwifty](https://github.com/mdomke/schwifty/tree/" + manifest.Revision + ").\n" +
-        "The hash identifies the complete input manifest, including bank, IBAN and SCL inputs;\n" +
-        "only bank records are compiled in this directory.\n\n" +
-        "Bank initializers are grouped in country-named files such as\n" +
-        "`BankRegistryData.Banks.DE.cs`, with exactly one method per country, such as `BanksDE`.\n" +
-        "The shared factory preserves the\n" +
-        "original source order, including generated/manual records and duplicates.\n\n" +
-        "These generated C# files belong to the library project and are exposed through\n" +
-        "`BankRegistry.Default`. Normal builds and runtime use do not read this README,\n" +
-        "JSON inputs, the reference checkout or network services.\n\n" +
-        "See the [input manifest](../../../tools/registry-inputs.json),\n" +
-        "[update procedure](../../../README.md#offline-registry-import-and-review) and\n" +
-        "[third-party notices](../../../THIRD-PARTY-NOTICES.md).\n" +
-        "Update generated sources through the importer and reviewed source inputs,\n" +
-        "not by editing records manually. Redistribution evidence remains pending;\n" +
-        "this metadata does not assert cleared rights or public release readiness.\n";
+        "Source: [schwifty bank registry](https://github.com/mdomke/schwifty/tree/" +
+        manifest.Revision + "/schwifty/bank_registry).\n";
+
+    internal static string GenerateIbanSpecificationManifest(ImportedRegistries data, InputManifest manifest) =>
+        "# IBAN specification snapshot\n\n" +
+        "| Metadata | Value |\n| --- | --- |\n" +
+        $"| Upstream revision | `{manifest.Revision}` |\n" +
+        $"| Snapshot date | {manifest.SnapshotDate} |\n" +
+        $"| Input manifest SHA-256 | `{Hash(Serialize(manifest))}` |\n" +
+        $"| Countries and territories | {data.Specifications.Length} |\n" +
+        $"| Aspirational specifications | {data.Specifications.Count(specification => specification.Aspirational)} |\n\n" +
+        "Source: [schwifty IBAN registry](https://github.com/mdomke/schwifty/tree/" +
+        manifest.Revision + "/schwifty/iban_registry).\n";
 
     internal static SortedDictionary<string, string> Generate(ImportedRegistries data, InputManifest manifest)
     {
@@ -492,17 +489,32 @@ internal static class RegistryImport
                     $"[{Literal(pair.Key)}] = {Literal(pair.Value)}")) + " }";
             return $"new IbanSpecification({Literal(spec.CountryCode.Value)}, {Literal(spec.BbanFormat)}, {spec.BbanLength}, " +
                 $"{Literal(spec.IbanFormat)}, {spec.IbanLength}, {Flag(spec.InSepaZone)}, {positions}, {lookup}, {defaults}, {Flag(spec.Aspirational)})";
-        });
+        }).ToArray();
         var sepaExpressions = data.SepaEntries.Select(entry =>
             $"new SepaRegistryEntry({Literal(entry.Bic)}, [{string.Join(", ", entry.Schemes.Order().Select(scheme => $"SepaScheme.{scheme}"))}])");
         EmitBanks();
-        Emit("IbanSpecification", "Specifications", specExpressions);
+        EmitSpecifications();
         Emit("SepaRegistryEntry", "SepaEntries", sepaExpressions);
         files.Add("ReferenceRegistryData.Metadata.cs", header +
             $"    internal const string Revision = {Literal(manifest.Revision)};\n" +
             $"    internal const string SnapshotDate = {Literal(manifest.SnapshotDate)};\n" +
             $"    internal const string ManifestSha256 = {Literal(Hash(Serialize(manifest)))};\n}}\n");
         return files;
+
+        void EmitSpecifications()
+        {
+            Require(data.Specifications.Length > 0, "Cannot generate an empty Specifications registry.");
+            var factory = new StringBuilder(header).Append("    internal static IbanSpecification[] CreateSpecifications() =>\n    [\n");
+            for (var index = 0; index < data.Specifications.Length; index++)
+            {
+                var country = data.Specifications[index].CountryCode.Value;
+                factory.Append($"        Specification{country}(),\n");
+                files.Add($"ReferenceRegistryData.Specifications.{country}.cs", header +
+                    $"    private static IbanSpecification Specification{country}() =>\n        {specExpressions[index]};\n}}\n");
+            }
+
+            files.Add("ReferenceRegistryData.Specifications.cs", factory.Append("    ];\n}\n").ToString());
+        }
 
         void EmitBanks()
         {

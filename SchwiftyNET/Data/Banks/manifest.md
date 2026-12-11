@@ -1,0 +1,11 @@
+# Bank registry snapshot
+
+| Metadata | Value |
+| --- | --- |
+| Upstream revision | `20ea643e4c1c9f0adec4d5529977a47df13f3af1` |
+| Snapshot date | 2026-12-10 |
+| Input manifest SHA-256 | `0787e3472e6263afb3c71b587be921d0a0fe605e065edefa51c5d4387a946c21` |
+| Bank records | 34142 |
+| Countries | 47 |
+
+Source: [schwifty bank registry](https://github.com/mdomke/schwifty/tree/20ea643e4c1c9f0adec4d5529977a47df13f3af1/schwifty/bank_registry).

@@ -157,8 +157,8 @@ Work proceeds iteratively, not strictly in numbered order: establish the referen
 #### Implementation evidence, 2026-12-10
 
 - The owner explicitly waived performance/budget testing for this implementation ("dont test budgets, performance is inrerleveant"). No performance thresholds were measured or asserted. The budget prerequisite below is waived, not satisfied by measurement.
-- Development tooling is `tools\UpdateRegistries.cs` (a .NET 11 file-based application) and `tools\RegistryImport.cs`, linked only into tests. The reproducible commands, fresh SWIFT comparison and review/approval workflow are documented in the root README. No generator project, runtime JSON dependency or reference dependency was added to the library.
-- `tools\registry-inputs.json` records all **58 JSON input files**, their exact SHA-256 hashes, revision `20ea643e4c1c9f0adec4d5529977a47df13f3af1` and capture date 2026-12-10. Before capture, all **60 registry files** (including the two READMEs) were independently compared with that upstream commit's Git blob hashes, permitting CRLF-to-LF normalization. The local folder is not a standalone Git checkout and was not modified; the owner explicitly authorized verification of that existing folder.
+- The initial development CLI supported reproducible generation, fresh SWIFT comparison and review/approval. It was removed at the owner's request on 2026-12-11; the import helper remains only in `SchwiftyNET.Tests\RegistryImport.cs`. No generator project, runtime JSON dependency or reference dependency was added to the library.
+- The initial input manifest recorded all **58 JSON input files**, their exact SHA-256 hashes, revision `20ea643e4c1c9f0adec4d5529977a47df13f3af1` and capture date 2026-12-10. That file was removed with the development CLI; the snapshot manifests retain its hash and revision. Before capture, all **60 registry files** (including the two upstream READMEs) were independently compared with that upstream commit's Git blob hashes, permitting CRLF-to-LF normalization. The local folder is not a standalone Git checkout and was not modified; the owner explicitly authorized verification of that existing folder. A future update must re-establish verified inputs and a reproducible offline procedure.
 - The decoded snapshot contains **34,142 bank records across 47 countries**, **127 merged IBAN specifications**, and **4,724 SCL BICs with 13,166 scheme memberships**. The report lists each country's bank count and every duplicate group. Generated and manual bank lists are concatenated in ordinal filename order with duplicates retained; v2 expands each bank-code list in order with the reference's `primary=false` default. IBAN objects are recursively merged, with later files winning and arrays replaced. Unknown fields, invalid types, duplicate JSON properties, missing/hash-mismatched inputs, invalid BICs, malformed BBAN layouts and canonical SCL collisions fail explicitly.
 - The supplied `docs\iban-registry_2.txt` has SHA-256 `ad13d9595a991790ad1a5a1363d574a43357c710e3bce2170f95c9bef8932df0`. Its **89 primary countries plus 16 territory aliases** match the pinned **generated** IBAN fields with **zero differences**. The 127 merged entries additionally include overrides/aspirational layouts. This comparison does not establish SWIFT redistribution permission or alter the pinned inputs.
 - One preserved upstream metadata inconsistency is surfaced in console warnings and the report: Niger's descriptive `iban_spec` is `NE2!n22!n`, while its BBAN format and declared length require 24 characters. `IbanFormat` remains descriptive metadata, as in the existing model contract; structural validation uses `BbanFormat`, `BbanLength` and `IbanLength`. No metadata is silently corrected. Territory aliases retain source IBAN prefixes/country metadata in the source snapshot.
@@ -171,7 +171,7 @@ Work proceeds iteratively, not strictly in numbered order: establish the referen
 
 - At the owner's explicit request after removing the pre-inclusion rights instruction, the bank snapshot is now compiled into `SchwiftyNET\SchwiftyNET.csproj` through SDK default source inclusion under `SchwiftyNET\Data\Banks`. No reference to ignored review files or runtime JSON was added.
 - `BankRegistry.Default` lazily provides the immutable 34,142-record, 47-country snapshot. Caller-supplied registries keep their existing behavior. IBAN specifications and SCL participation remain review-only and are not built into the library.
-- `tools\UpdateRegistries.cs install-banks` regenerates the initial bank sources and metadata README from the exact manifest and refuses existing output. Snapshot revision, date and manifest hash live in `SchwiftyNET\Data\Banks\README.md`, not compiled C# constants. Subsequent updates still require reviewed diffs/removal approval before replacing source data.
+- The initial bank-install command generated bank sources and metadata from the exact manifest and refused existing output. The command was subsequently removed with the development CLI. Snapshot revision, date and manifest hash live in `SchwiftyNET\Data\Banks\manifest.md`, not compiled C# constants. Subsequent updates still require reviewed diffs/removal approval before replacing source data.
 - Regular tests compare every bank field and duplicate against the captured snapshot SHA-256 `26d226b234641066b402f72d7bf76dcb366829573566fd54ecb6968eb3bfd66e` and exercise domestic-code/current/legacy-BIC indexes for every bank country. Opt-in source comparison also checks the library's actual `BankRegistry.Default` against all imported records.
 - Validation passed on both target frameworks: **543 regular tests per target**, plus the opt-in all-record source comparison. All **268 installed bank C# files** match the twice-verified generation with only the bank-specific class/filename rename; snapshot metadata is kept separately in the README. Local Release packing succeeded and inspection confirmed compiled bank data and `BankRegistry.Default` in both package assemblies, with no JSON or importer tooling packed.
 - Local inclusion is not a declaration of verified redistribution rights or public release readiness. Provider evidence remains pending; the upstream MIT notice is included in `THIRD-PARTY-NOTICES.md`. Earlier statements that no bank data is compiled describe the prior implementation, superseded by this update. No public package was published.
@@ -181,7 +181,7 @@ Work proceeds iteratively, not strictly in numbered order: establish the referen
 - Bank initializers now live in **47 country files**, such as `BankRegistryData.Banks.DE.cs`, plus the shared `BankRegistryData.Banks.cs` factory (**48 C# files**). Country-named helpers such as `BanksDE0000` remain bounded to 128 records.
 - The factory emits helpers in original source order, including later manual records for countries already encountered. No records, fields, duplicates or lookup order changed: the existing full bank snapshot hash still matches.
 - Two generations produced byte-identical output and reports with zero changes/removals against the prior snapshot. Installation verified that the old generated files were unedited before replacing the layout. Generator tests cover large single-country inputs and separated generated/manual runs for repeated countries.
-- **544 regular tests per target** pass with this layout, and local Release packing succeeds. Snapshot metadata remains in the data README; no performance benchmarks or public publication were performed.
+- **544 regular tests per target** pass with this layout, and local Release packing succeeds. Snapshot metadata remains in the data manifest; no performance benchmarks or public publication were performed.
 
 #### 3.1. Registry input decoding and merging
 
@@ -217,6 +217,17 @@ All 47 files were checked for exactly one unsuffixed `BanksXX` method;
 
 ### 4. Port core models and IBAN/BBAN operations
 
+#### Built-in IBAN specification integration, 2026-12-11
+
+- The pinned **127 country/territory specifications**, including **22 aspirational layouts**, are compiled under `SchwiftyNET\Data\IbanSpecifications`. The library project's default C# inclusion owns these files; normal builds and runtime use do not read JSON, the reference folder or a network service.
+- `IbanSpecificationRegistry.Default` lazily provides the immutable snapshot. Existing registry parse/try-parse methods now accept the built-in dataset through this opt-in default instance. Generic `Iban.Parse` and `Bban.Parse` behavior remains unchanged; there is no silent global switch to stricter validation.
+- Each country has one country-named C# file and one factory method. Metadata stays in `SchwiftyNET\Data\IbanSpecifications\manifest.md`. The initial IBAN-install command validated the pinned manifest, checked two byte-identical generations and refused an existing output directory. It did not recreate `artifacts\registry-review`; the command was subsequently removed with the development CLI.
+- Recursive override precedence, lengths, SEPA/aspirational flags, component ranges, lookup component order and default metadata are preserved. Territory aliases retain source format prefixes; Niger's inconsistent descriptive `iban_spec` is preserved and explicitly warned about. Structural validation uses BBAN format and declared lengths, not descriptive IBAN prefixes.
+- Consumers can parse `DE89 3704 0044 0532 0130 00` with the built-in specifications and resolve its bank through `BankRegistry.Default`. Missing/ambiguous mappings remain explicit. National checksum verification and automatic application of construction defaults remain unimplemented; SCL participation is not yet built in.
+- This extends the runtime bank integration without claiming full Python parity, cleared redistribution rights or public release readiness.
+- Independent C# fixtures cover all **127** source specifications, every metadata field, valid BBAN/IBAN vectors and invalid length, character and checksum cases. They include all **22 aspirational entries**, **16 differing territory prefixes** and Niger's preserved descriptive inconsistency. Source IBAN lengths are 15–33, so no country falls outside the existing generic 15–34 envelope. These tests verify structural validation, not national checksums or Python differential parity.
+- The German reference IBAN resolves to **COBADEFF** through the actual built-in specification and bank registries. Immutability, unknown-country and null contracts are covered. **550 tests per target** pass using `dotnet test SchwiftyNET.slnx`; local Release packing succeeds, and both package assemblies contain compiled bank/IBAN snapshots and public default-registry APIs with no runtime JSON or importer tooling. No public package was published.
+
 #### 4.1. Normalization and common value semantics
 - [x] Implement and test immutable value semantics, normalization, equality, hashing and common formatting for the currently supported paths.
 - [ ] Complete the parity inventory and verify normalization and equality against it, including Python/.NET Unicode differences.
@@ -230,8 +241,8 @@ All 47 files were checked for exactly one unsuffixed `BanksXX` method;
 #### 4.3. Country specifications and IBAN/BBAN structure
 - [x] Support explicit, caller-supplied country specifications for exact length and BBAN format validation, with focused fixed/variable format and malformed-input tests.
 - [x] Select caller-supplied specifications by country when parsing IBANs and BBANs, testing each synthetic layout, aspirational entries and unknown countries.
-- [ ] Implement country specification access and complete country-specific IBAN and BBAN length and format validation, including aspirational formats.
-- [ ] Add and run xUnit tests for every country specification and supported format, invalid lengths and characters, unknown countries and aspirational behavior.
+- [x] Implement country specification access and complete country-specific IBAN and BBAN length and format validation, including aspirational formats.
+- [x] Add and run xUnit tests for every country specification and supported format, invalid lengths and characters, unknown countries and aspirational behavior.
 
 #### 4.4. ISO 7064 IBAN check digits
 - [x] Implement streaming mod-97-10 validation and calculation, rejecting noncanonical `00`, `01` and `99` aliases.
@@ -349,8 +360,8 @@ All 47 files were checked for exactly one unsuffixed `BanksXX` method;
 #### 6.7. End-to-end IBAN-to-BIC lookup
 - [x] Expose ranked BIC candidates from IBAN and BBAN objects using caller-supplied specifications and bank records, testing missing mappings, ambiguous banks and composite lookup keys.
 - [x] Exercise the documented German IBAN with an explicitly supplied example mapping, including missing and retired records; this is not verification against the pinned registry snapshot.
-- [ ] Integrate the lookup paths without implying account ownership or payment reachability.
-- [ ] Add and run xUnit tests for `DE89 3704 0044 0532 0130 00` resolving to `COBADEFF` at the pinned snapshot, plus missing, ambiguous, retired and composite-key cases.
+- [x] Integrate the lookup paths without implying account ownership or payment reachability.
+- [x] Add and run xUnit tests for `DE89 3704 0044 0532 0130 00` resolving to `COBADEFF` at the pinned snapshot, plus missing, ambiguous, retired and composite-key cases.
 
 **Done when:** every BIC, bank, registry and SEPA feature in the matrix passes reference parity tests and preserves explicit unknown states.
 
