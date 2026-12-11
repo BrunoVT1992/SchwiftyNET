@@ -1,4 +1,6 @@
 using System.Collections.Frozen;
+using System.Collections.ObjectModel;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Numerics;
 using System.Text;
@@ -6,7 +8,7 @@ using SchwiftyNET.Extensions;
 
 namespace SchwiftyNET.Tools;
 
-/// <summary>Calculates and explicitly validates national checksums without changing ordinary IBAN or BBAN parsing.</summary>
+/// <summary>Calculates, validates and repairs national checksums without changing ordinary IBAN or BBAN parsing.</summary>
 public static class NationalChecksum
 {
     private static readonly FrozenSet<string> DefaultCountries =
@@ -177,6 +179,99 @@ public static class NationalChecksum
         }
     }
 
+    /// <summary>
+    /// Repairs embedded national check digits in a copy of the components. Separate checksum fields
+    /// are left unchanged; use <see cref="Calculate"/> to calculate them. Unsupported methods and
+    /// malformed inputs throw rather than being reported as an unsolvable checksum.
+    /// </summary>
+    /// <param name="countryCode">The two-letter country code.</param>
+    /// <param name="components">The complete, padded component bodies consumed by the selected method.</param>
+    /// <param name="solution">Receives an immutable component copy, or null when embedded digits cannot be solved.</param>
+    /// <param name="algorithm">The registered method identifier.</param>
+    /// <returns>True when embedded digits are solved or no embedded repair is required; false when no solution exists.</returns>
+    public static bool TrySolve(string countryCode, IReadOnlyDictionary<BbanComponent, string> components,
+        [NotNullWhen(true)] out IReadOnlyDictionary<BbanComponent, string>? solution, string algorithm = "default")
+    {
+        var country = CountryCode.Normalize(countryCode, nameof(countryCode));
+        var method = NormalizeMethod(algorithm);
+        ArgumentNullException.ThrowIfNull(components);
+        if (!GetAlgorithms(country).Contains(method, StringComparer.Ordinal))
+        {
+            throw new NotSupportedException($"National checksum method {country}:{method} is not registered.");
+        }
+        var values = new Dictionary<BbanComponent, string>();
+        foreach (var component in components.Keys)
+        {
+            if (!Enum.IsDefined(component))
+            {
+                throw new ArgumentOutOfRangeException(nameof(components), "An unknown component was supplied.");
+            }
+            values.Add(component, Component(components, component));
+        }
+        solution = null;
+        if (country == "DE")
+        {
+            var account = GermanNationalChecksum.Solve(method, Component(values, BbanComponent.AccountCode),
+                values.ContainsKey(BbanComponent.BankCode) ? Component(values, BbanComponent.BankCode) : "");
+            if (account is null)
+            {
+                return false;
+            }
+            values[BbanComponent.AccountCode] = account;
+        }
+        else
+        {
+            foreach (var component in AcceptedComponents(country))
+            {
+                _ = Component(values, component);
+            }
+            if (country is "CZ" or "SK")
+            {
+                var branch = SolveTrailingDigit(values[BbanComponent.BranchCode], [10, 5, 8, 4, 2, 1]);
+                var account = SolveTrailingDigit(values[BbanComponent.AccountCode], [6, 3, 7, 9, 10, 5, 8, 4, 2, 1]);
+                if (branch is null || account is null)
+                {
+                    return false;
+                }
+                values[BbanComponent.BranchCode] = branch;
+                values[BbanComponent.AccountCode] = account;
+            }
+            else if (country == "IS")
+            {
+                var holder = values[BbanComponent.AccountHolderId];
+                if (holder.Length != 10 || holder.Any(character => !char.IsAsciiDigit(character)))
+                {
+                    throw new ArgumentException("The Icelandic account holder identifier must contain ten digits.", nameof(components));
+                }
+                var digit = Calculate(country, values, method);
+                if (digit.Length != 1)
+                {
+                    return false;
+                }
+                values[BbanComponent.AccountHolderId] = holder[..8] + digit + holder[9..];
+            }
+        }
+        solution = new ReadOnlyDictionary<BbanComponent, string>(values);
+        return true;
+    }
+
+    private static string? SolveTrailingDigit(string code, int[] weights)
+    {
+        if (code.Length != weights.Length || code.Any(character => !char.IsAsciiDigit(character)))
+        {
+            throw new ArgumentException($"The component must contain {weights.Length} digits.", nameof(code));
+        }
+        for (var digit = '0'; digit <= '9'; digit++)
+        {
+            var candidate = code[..^1] + digit;
+            if (NationalChecksumPrimitives.Weighted(candidate, 11, weights) == 0)
+            {
+                return candidate;
+            }
+        }
+        return null;
+    }
+
     private static BbanComponent[] AcceptedComponents(string country) => country switch
     {
         "CZ" or "SK" or "EE" => [BbanComponent.BranchCode, BbanComponent.AccountCode],
@@ -204,7 +299,7 @@ public static class NationalChecksum
         return normalized;
     }
 
-    private static string NormalizeMethod(string algorithm)
+    internal static string NormalizeMethod(string algorithm)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(algorithm);
         var method = algorithm.NormalizeCode();

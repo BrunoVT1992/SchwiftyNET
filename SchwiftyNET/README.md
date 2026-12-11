@@ -83,7 +83,8 @@ establishes current payment reachability.
 Territory aliases and aspirational layouts are preserved from the pinned
 reference. Descriptive IBAN formats can use another territory's prefix or
 contain upstream inconsistencies; validation uses BBAN format and declared
-lengths. Defaults are metadata only; ordinary parsing does not verify national checksums.
+lengths. Defaults are applied only by checksum-aware construction; ordinary parsing
+does not verify national checksums.
 Candidate lists can be empty or ambiguous, and supplied mappings may be stale.
 Broader serialization integration is not implemented.
 The library does contain 249 independently sourced country records. Normal
@@ -115,8 +116,40 @@ checksum verification; inspect them explicitly. This replaces Python's
 unverified-checksum warning with a typed result, without accepting missing
 algorithms as verified. Direct calculation/checking rejects unknown methods;
 calculation may throw when no valid digit exists.
-Parsing, construction and random generation are unchanged and do not
+Parsing, two-argument construction and random generation are unchanged and do not
 automatically apply these algorithms or repair embedded digits.
+
+## Checksum-aware construction
+
+```csharp
+var created = Iban.FromComponents(
+    IbanSpecificationRegistry.Default.GetSpecification("BE")!,
+    new Dictionary<BbanComponent, string>
+    {
+        [BbanComponent.BankCode] = "539",
+        [BbanComponent.AccountCode] = "75470"
+    },
+    BankRegistry.Default); // BE68539007547034
+```
+
+Supply the explicit bank registry to opt in on `Iban.FromComponents` or
+`Bban.FromComponents`. These overloads copy, normalize and pad components,
+split combined bank/branch codes, apply omitted/empty country defaults and
+calculate national digits, replacing caller-supplied checksum digits. They also
+repair Czech/Slovak branch/account digits, Iceland's holder digit and the
+selected German method's embedded digits. Poland's overlapping checksum
+overwrites its bank-code check digit. Explicit component values override defaults.
+
+Unsupported methods, unknown German banks and unsolvable bodies throw;
+construction does not retry or select a different bank. Countries with no
+registered method and no national checksum field remain `NotApplicable`, not
+verified. `SchwiftyNET.Tools.NationalChecksum.TrySolve` separately repairs complete
+padded component bodies into an immutable copy; `false` and a null solution
+explicitly mean no embedded solution. Separate checksum fields require
+`Calculate`; malformed inputs and unsupported methods throw.
+Bank-specific selection and embedded repair are an opt-in .NET extension of
+upstream ordinary construction. Checksum-aware constrained random generation
+is still pending.
 
 ## Sources and license
 

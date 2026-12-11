@@ -64,84 +64,23 @@ public sealed class Bban : AccountNumber, IEquatable<Bban>, IComparable<Bban>
     /// <param name="components">Component values to normalize and left-pad with zeros.</param>
     public static Bban FromComponents(
         IbanSpecification specification,
-        IReadOnlyDictionary<BbanComponent, string> components)
-    {
-        ArgumentNullException.ThrowIfNull(specification);
-        ArgumentNullException.ThrowIfNull(components);
+        IReadOnlyDictionary<BbanComponent, string> components) =>
+        Tools.BbanConstruction.Create(specification, components);
 
-        var occupied = new bool[specification.BbanLength];
-        var hasPosition = false;
-        foreach (var range in specification.Positions.Values)
-        {
-            for (var index = range.Start; index < range.End; index++)
-            {
-                if (occupied[index])
-                {
-                    throw new NotSupportedException("BBAN construction does not support overlapping component positions.");
-                }
-
-                occupied[index] = true;
-                hasPosition = true;
-            }
-        }
-
-        if (!hasPosition)
-        {
-            throw new NotSupportedException("BBAN construction requires component positions.");
-        }
-
-        var values = new Dictionary<BbanComponent, string>();
-        foreach (var (component, value) in components)
-        {
-            if (!Enum.IsDefined(component))
-            {
-                throw new ArgumentOutOfRangeException(nameof(components), "An unknown component was supplied.");
-            }
-
-            if (value is null)
-            {
-                throw new ArgumentException("Component values cannot be null.", nameof(components));
-            }
-
-            var normalized = value.NormalizeCode();
-            if (!specification.Positions.TryGetValue(component, out var range) || range.Length == 0)
-            {
-                if (normalized.Length != 0)
-                {
-                    throw new ArgumentException("A supplied component has no position in the specification.", nameof(components));
-                }
-
-                continue;
-            }
-
-            values.Add(component, normalized);
-        }
-
-        if (specification.Positions.TryGetValue(BbanComponent.BankCode, out var bankRange)
-            && specification.Positions.TryGetValue(BbanComponent.BranchCode, out var branchRange)
-            && branchRange.Length > 0
-            && values.TryGetValue(BbanComponent.BankCode, out var bankCode)
-            && (!values.TryGetValue(BbanComponent.BranchCode, out var branchCode) || branchCode.Length == 0)
-            && bankCode.Length == bankRange.Length + branchRange.Length)
-        {
-            values[BbanComponent.BankCode] = bankCode[..bankRange.Length];
-            values[BbanComponent.BranchCode] = bankCode[bankRange.Length..];
-        }
-
-        var result = new string('0', specification.BbanLength).ToCharArray();
-        foreach (var (component, value) in values)
-        {
-            var range = specification.Positions[component];
-            if (value.Length > range.Length)
-            {
-                throw new ArgumentException($"Component {component} exceeds its maximum length of {range.Length}.", nameof(components));
-            }
-
-            value.AsSpan().CopyTo(result.AsSpan(range.End - value.Length));
-        }
-
-        return Parse(specification.CountryCode.Value, new string(result), specification);
-    }
+    /// <summary>
+    /// Constructs a BBAN using country defaults and the highest-ranked bank's national checksum method.
+    /// Normalizes and pads components, repairs embedded digits and replaces supplied national checksum
+    /// digits. Unsupported methods, unknown German banks and unsolvable bodies throw explicitly.
+    /// Countries without a national checksum requirement are constructed without claiming verification.
+    /// </summary>
+    /// <param name="specification">The country specification defining positions, defaults and format.</param>
+    /// <param name="components">Component bodies to copy, normalize and left-pad; checksum digits may be overwritten.</param>
+    /// <param name="bankRegistry">The registry used to select bank-specific methods.</param>
+    public static Bban FromComponents(
+        IbanSpecification specification,
+        IReadOnlyDictionary<BbanComponent, string> components,
+        BankRegistry bankRegistry) =>
+        Tools.BbanConstruction.Create(specification, components, bankRegistry);
 
     /// <summary>
     /// Generates a structurally valid BBAN using a supplied random source and country specification.
@@ -294,10 +233,7 @@ public sealed class Bban : AccountNumber, IEquatable<Bban>, IComparable<Bban>
     private string GetBankLookupKey(IbanSpecification specification)
     {
         Validate(specification);
-        var components = specification.BicLookupComponents.Count == 0
-            ? [BbanComponent.BankCode]
-            : specification.BicLookupComponents;
-        return string.Concat(components.Select(component => GetComponent(specification, component)));
+        return Tools.BbanConstruction.GetBankLookupKey(specification, Value);
     }
 
     /// <summary>Determines whether another BBAN has the same normalized country and value.</summary>

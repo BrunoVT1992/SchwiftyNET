@@ -132,6 +132,8 @@ public sealed class NationalChecksumTests
         var bban = Bban.Parse(country, body, specification);
         var iban = Iban.FromBban(bban, specification);
         var banks = new BankRegistry([]);
+        Assert.Equal(body, Bban.FromComponents(specification, components, banks).Value);
+        Assert.Equal(iban, Iban.FromComponents(specification, components, banks));
         Assert.Equal(NationalChecksumStatus.Valid, bban.ValidateNationalChecksum(specification, banks));
         Assert.Equal(NationalChecksumStatus.Valid, iban.ValidateNationalChecksum(specification, banks));
         var index = country == "IS" ? specification.Positions[BbanComponent.AccountHolderId].Start + 8 :

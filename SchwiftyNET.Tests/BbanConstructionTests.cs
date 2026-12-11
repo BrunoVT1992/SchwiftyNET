@@ -1,0 +1,302 @@
+using SchwiftyNET.Tools;
+using Xunit;
+
+namespace SchwiftyNET.Tests;
+
+public sealed class BbanConstructionTests
+{
+    /// <summary>Checks independent source construction examples, including padding and replaced national digits.</summary>
+    /// <param name="country">The country whose built-in layout is used.</param>
+    /// <param name="bank">The domestic bank code.</param>
+    /// <param name="branch">The branch code.</param>
+    /// <param name="account">The account body.</param>
+    /// <param name="expected">The independently expected BBAN.</param>
+    [Theory]
+    [InlineData("BE", "539", "", "75470", "539007547034")]
+    [InlineData("FR", "20041", "01005", "0500013M026", "20041010050500013M02606")]
+    [InlineData("MC", "20041", "01005", "0500013M026", "20041010050500013M02606")]
+    [InlineData("ES", "2100", "0418", "0200051332", "21000418450200051332")]
+    [InlineData("FI", "123", "", "4560000078", "12345600000785")]
+    [InlineData("IT", "05428", "11101", "123456", "X0542811101000000123456")]
+    [InlineData("SM", "03225", "09800", "270100", "U0322509800000000270100")]
+    [InlineData("NO", "6042", "", "143964", "60421439640")]
+    [InlineData("MR", "00020", "00101", "00001234567", "00020001010000123456753")]
+    [InlineData("TN", "10", "006", "0351835984788", "10006035183598478831")]
+    public void ConstructionMatchesIndependentExamples(string country, string bank, string branch, string account, string expected)
+    {
+        var specification = IbanSpecificationRegistry.Default.GetSpecification(country)!;
+        var values = new Dictionary<BbanComponent, string>
+        {
+            [BbanComponent.BankCode] = bank,
+            [BbanComponent.BranchCode] = branch,
+            [BbanComponent.AccountCode] = account,
+            [BbanComponent.NationalChecksumDigits] = "0"
+        };
+        var original = values.ToArray();
+        var registry = new BankRegistry([]);
+        var bban = Bban.FromComponents(specification, values, registry);
+        var iban = Iban.FromComponents(specification, values, registry);
+        Assert.Equal(expected, bban.Value);
+        Assert.Equal(bban, iban.Bban);
+        Assert.Equal(NationalChecksumStatus.Valid, bban.ValidateNationalChecksum(specification, registry));
+        Assert.Equal(iban, Iban.Parse(iban.Value, specification));
+        Assert.Equal(original, values.ToArray());
+    }
+
+    /// <summary>Checks Polish overlapping bank/checksum positions independently of input dictionary order.</summary>
+    [Fact]
+    public void PolishChecksumOverlaysBankDigitAndPreservesAccount()
+    {
+        var specification = IbanSpecificationRegistry.Default.GetSpecification("PL")!;
+        var values = new Dictionary<BbanComponent, string>
+        {
+            [BbanComponent.NationalChecksumDigits] = "9",
+            [BbanComponent.AccountCode] = "71219812874",
+            [BbanComponent.BankCode] = "10901010"
+        };
+        var registry = new BankRegistry([]);
+        Assert.Equal("PL61109010140000071219812874", Iban.FromComponents(specification, values, registry).Value);
+        var reversed = values.Reverse().ToDictionary(pair => pair.Key, pair => pair.Value);
+        Assert.Equal(Bban.FromComponents(specification, values, registry), Bban.FromComponents(specification, reversed, registry));
+        Assert.Equal("10901010", values[BbanComponent.BankCode]);
+        Assert.Throws<NotSupportedException>(() => Bban.FromComponents(specification, values));
+    }
+
+    /// <summary>Checks exact country repair vectors and preservation of unrelated fields.</summary>
+    /// <param name="country">The country whose embedded digits are repaired.</param>
+    /// <param name="branch">The padded branch body.</param>
+    /// <param name="account">The padded account body.</param>
+    /// <param name="expectedAccount">The independent repaired account.</param>
+    [Theory]
+    [InlineData("CZ", "000010", "2000145390", "2000145399")]
+    [InlineData("SK", "000010", "8742637540", "8742637541")]
+    public void RepairsBothCzechAndSlovakTrailingDigits(string country, string branch, string account, string expectedAccount)
+    {
+        var values = new Dictionary<BbanComponent, string>
+        {
+            [BbanComponent.BankCode] = "0800",
+            [BbanComponent.BranchCode] = branch,
+            [BbanComponent.AccountCode] = account
+        };
+        Assert.True(NationalChecksum.TrySolve(country, values, out var solution));
+        Assert.NotNull(solution);
+        Assert.Equal("000019", solution[BbanComponent.BranchCode]);
+        Assert.Equal(expectedAccount, solution[BbanComponent.AccountCode]);
+        Assert.True(NationalChecksum.IsValid(country, solution, ""));
+        Assert.Equal(account, values[BbanComponent.AccountCode]);
+        Assert.Throws<NotSupportedException>(() => ((IDictionary<BbanComponent, string>)solution).Clear());
+        var specification = IbanSpecificationRegistry.Default.GetSpecification(country)!;
+        var bban = Bban.FromComponents(specification, values, new BankRegistry([]));
+        Assert.Equal("0800000019" + expectedAccount, bban.Value);
+        Assert.Equal("0800", bban.GetComponent(specification, BbanComponent.BankCode));
+        if (country == "CZ")
+        {
+            Assert.Equal("CZ6508000000192000145399", Iban.FromComponents(specification, values, new BankRegistry([])).Value);
+        }
+    }
+
+    /// <summary>Checks Iceland's fixed holder digit without changing its other nine digits or other components.</summary>
+    [Fact]
+    public void RepairsIcelandicHolderAndSplitsCombinedBankCode()
+    {
+        var values = new Dictionary<BbanComponent, string>
+        {
+            [BbanComponent.BankCode] = "0159",
+            [BbanComponent.BranchCode] = " ",
+            [BbanComponent.AccountType] = "26",
+            [BbanComponent.AccountCode] = "7654",
+            [BbanComponent.AccountHolderId] = "5510730309"
+        };
+        var specification = IbanSpecificationRegistry.Default.GetSpecification("IS")!;
+        Assert.Equal("IS140159260076545510730339", Iban.FromComponents(specification, values, new BankRegistry([])).Value);
+        Assert.True(NationalChecksum.TrySolve("IS", values, out var solution));
+        Assert.NotNull(solution);
+        Assert.Equal("5510730339", solution[BbanComponent.AccountHolderId]);
+        Assert.Equal("5510730309", values[BbanComponent.AccountHolderId]);
+    }
+
+    /// <summary>Checks every embedded non-German no-solution path and malformed-input distinction.</summary>
+    [Fact]
+    public void UnsolvableBodiesFailExplicitlyWithoutMutatingInputs()
+    {
+        foreach (var country in new[] { "CZ", "SK" })
+        {
+            foreach (var (branch, account) in new[] { ("000060", "0000000000"), ("000000", "0000000060") })
+            {
+                var values = new Dictionary<BbanComponent, string>
+                {
+                    [BbanComponent.BranchCode] = branch,
+                    [BbanComponent.AccountCode] = account
+                };
+                Assert.False(NationalChecksum.TrySolve(country, values, out var solution));
+                Assert.Null(solution);
+                Assert.Equal(account, values[BbanComponent.AccountCode]);
+                Assert.Throws<BbanFormatException>(() => Bban.FromComponents(
+                    IbanSpecificationRegistry.Default.GetSpecification(country)!, values, new BankRegistry([])));
+            }
+        }
+        var holder = new Dictionary<BbanComponent, string> { [BbanComponent.AccountHolderId] = "4000000000" };
+        Assert.False(NationalChecksum.TrySolve("IS", holder, out var absent));
+        Assert.Null(absent);
+        Assert.Throws<BbanFormatException>(() => Bban.FromComponents(
+            IbanSpecificationRegistry.Default.GetSpecification("IS")!, holder, new BankRegistry([])));
+        var norwegian = new Dictionary<BbanComponent, string>
+        {
+            [BbanComponent.BankCode] = "0000",
+            [BbanComponent.AccountCode] = "000006"
+        };
+        Assert.Throws<BbanFormatException>(() => Bban.FromComponents(
+            IbanSpecificationRegistry.Default.GetSpecification("NO")!, norwegian, new BankRegistry([])));
+        Assert.Throws<ArgumentException>(() => NationalChecksum.TrySolve("CZ",
+            new Dictionary<BbanComponent, string> { [BbanComponent.BranchCode] = "123", [BbanComponent.AccountCode] = "0000000000" }, out _));
+        Assert.Throws<ArgumentException>(() => NationalChecksum.TrySolve("IS",
+            new Dictionary<BbanComponent, string> { [BbanComponent.AccountHolderId] = "55107303A9" }, out _));
+        Assert.Throws<NotSupportedException>(() => NationalChecksum.TrySolve("NL", new Dictionary<BbanComponent, string>(), out _));
+    }
+
+    /// <summary>Checks both real country defaults, normalization and explicit overrides while preserving legacy behavior.</summary>
+    /// <param name="country">The country with a currency default.</param>
+    /// <param name="currency">The independently recorded default currency.</param>
+    [Theory]
+    [InlineData("MU", "MUR")]
+    [InlineData("SC", "SCR")]
+    public void CountryDefaultsFillOnlyOmittedOrEmptyValues(string country, string currency)
+    {
+        var specification = IbanSpecificationRegistry.Default.GetSpecification(country)!;
+        foreach (var supplied in new[] { null, " ", " usd " })
+        {
+            var values = new Dictionary<BbanComponent, string> { [BbanComponent.BankCode] = "ABCD12" };
+            if (supplied is not null)
+            {
+                values[BbanComponent.CurrencyCode] = supplied;
+            }
+            var bban = Bban.FromComponents(specification, values, new BankRegistry([]));
+            Assert.Equal(supplied == " usd " ? "USD" : currency, bban.GetComponent(specification, BbanComponent.CurrencyCode));
+            Assert.Equal(NationalChecksumStatus.NotApplicable, bban.ValidateNationalChecksum(specification, new BankRegistry([])));
+            if (supplied != " usd ")
+            {
+                Assert.Throws<BbanFormatException>(() => Bban.FromComponents(specification, values));
+            }
+        }
+    }
+
+    /// <summary>Checks construction through every actual layout, including explicit unavailable and missing-position paths.</summary>
+    [Fact]
+    public void EveryCountryLayoutHasAnExplicitConstructionOutcome()
+    {
+        var tested = 0;
+        foreach (var fixture in IbanSpecificationFixtures.All)
+        {
+            var specification = IbanSpecificationRegistry.Default.GetSpecification(fixture.CountryCode)!;
+            var values = specification.Positions.ToDictionary(pair => pair.Key,
+                pair => fixture.ValidBban.Substring(pair.Value.Start, pair.Value.Length));
+            var registry = fixture.CountryCode == "DE"
+                ? new BankRegistry([new Bank("DE", "11111111", null, "No checksum", checksumAlgorithm: "09")])
+                : new BankRegistry([]);
+            tested++;
+            if (!specification.HasPositions || (NationalChecksum.GetAlgorithms(fixture.CountryCode).Count == 0 &&
+                specification.Positions.TryGetValue(BbanComponent.NationalChecksumDigits, out var checksum) && checksum.Length > 0))
+            {
+                Assert.Throws<NotSupportedException>(() => Bban.FromComponents(specification, values, registry));
+                Assert.Throws<NotSupportedException>(() => Iban.FromComponents(specification, values, registry));
+                continue;
+            }
+            var bban = Bban.FromComponents(specification, values, registry);
+            var iban = Iban.FromComponents(specification, values, registry);
+            Assert.Equal(bban, iban.Bban);
+            Assert.Equal(fixture.BbanLength, bban.Length);
+            Assert.Equal(fixture.IbanLength, iban.Length);
+            var expectedStatus = NationalChecksum.GetAlgorithms(fixture.CountryCode).Count > 0
+                ? NationalChecksumStatus.Valid : NationalChecksumStatus.NotApplicable;
+            Assert.Equal(expectedStatus, bban.ValidateNationalChecksum(specification, registry));
+            foreach (var (component, value) in values)
+            {
+                if (component == BbanComponent.NationalChecksumDigits ||
+                    (fixture.CountryCode is "CZ" or "SK" && component is BbanComponent.BranchCode or BbanComponent.AccountCode) ||
+                    (fixture.CountryCode == "IS" && component == BbanComponent.AccountHolderId) ||
+                    (fixture.CountryCode == "PL" && component == BbanComponent.BankCode))
+                {
+                    continue;
+                }
+                Assert.Equal(value, bban.GetComponent(specification, component));
+            }
+        }
+        Assert.Equal(127, tested);
+    }
+
+    /// <summary>Checks every positioned component's maximum length and preservation of explicit branch constraints.</summary>
+    [Fact]
+    public void RejectsOversizedComponentsAndExplicitBranches()
+    {
+        foreach (var fixture in IbanSpecificationFixtures.All)
+        {
+            var specification = IbanSpecificationRegistry.Default.GetSpecification(fixture.CountryCode)!;
+            foreach (var (component, range) in specification.Positions.Where(pair => pair.Value.Length > 0))
+            {
+                var values = new Dictionary<BbanComponent, string> { [component] = new string('1', range.Length + 1) };
+                if (component == BbanComponent.BankCode)
+                {
+                    values[BbanComponent.BranchCode] = specification.Positions.TryGetValue(BbanComponent.BranchCode, out var branch)
+                        && branch.Length > 0 ? "1" : "";
+                }
+                Assert.Throws<ArgumentException>(() => Bban.FromComponents(specification, values, new BankRegistry([])));
+            }
+        }
+        var british = IbanSpecificationRegistry.Default.GetSpecification("GB")!;
+        foreach (var branch in new[] { "", " ", "601613", "999999" })
+        {
+            var values = new Dictionary<BbanComponent, string>
+            {
+                [BbanComponent.BankCode] = "NWBK601613",
+                [BbanComponent.BranchCode] = branch,
+                [BbanComponent.AccountCode] = "31926819"
+            };
+            if (string.IsNullOrWhiteSpace(branch))
+            {
+                Assert.Equal("GB29NWBK60161331926819", Iban.FromComponents(british, values, new BankRegistry([])).Value);
+            }
+            else
+            {
+                Assert.Throws<ArgumentException>(() => Bban.FromComponents(british, values, new BankRegistry([])));
+            }
+        }
+    }
+
+    /// <summary>Checks ranked and composite method selection, unavailable methods, invalid values and unsupported overlaps.</summary>
+    [Fact]
+    public void MethodSelectionAndInvalidInputsRemainExplicit()
+    {
+        var german = IbanSpecificationRegistry.Default.GetSpecification("DE")!;
+        var values = new Dictionary<BbanComponent, string> { [BbanComponent.BankCode] = "37040044", [BbanComponent.AccountCode] = "0532013000" };
+        Assert.Throws<KeyNotFoundException>(() => Bban.FromComponents(german, values, new BankRegistry([])));
+        Assert.Throws<NotSupportedException>(() => Bban.FromComponents(german, values,
+            new BankRegistry([new Bank("DE", "37040044", null, "Missing method")])));
+        var ranked = new BankRegistry([
+            new Bank("DE", "37040044", null, "Wrong method", primary: false, checksumAlgorithm: "ZZ"),
+            new Bank("DE", "37040044", null, "Primary bank", primary: true, checksumAlgorithm: "09")]);
+        Assert.Equal("DE89370400440532013000", Iban.FromComponents(german, values, ranked).Value);
+        var composite = new IbanSpecification("DE", "8!n10!n", 18, "DE2!n8!n10!n", 22, false, german.Positions,
+            [BbanComponent.BankCode, BbanComponent.AccountCode]);
+        Assert.Equal("DE89370400440532013000", Iban.FromComponents(composite, values,
+            new BankRegistry([new Bank("DE", "370400440532013000", null, "Composite bank", checksumAlgorithm: "09")])).Value);
+        Assert.Throws<ArgumentNullException>(() => Bban.FromComponents(null!, values, ranked));
+        Assert.Throws<ArgumentNullException>(() => Bban.FromComponents(german, null!, ranked));
+        Assert.Throws<ArgumentNullException>(() => Bban.FromComponents(german, values, null!));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Bban.FromComponents(german,
+            new Dictionary<BbanComponent, string> { [(BbanComponent)999] = "1" }, ranked));
+        Assert.Throws<ArgumentException>(() => Bban.FromComponents(german,
+            new Dictionary<BbanComponent, string> { [BbanComponent.BankCode] = null! }, ranked));
+        Assert.Throws<ArgumentException>(() => Bban.FromComponents(german,
+            new Dictionary<BbanComponent, string> { [BbanComponent.CurrencyCode] = "EUR" }, ranked));
+        var belgian = IbanSpecificationRegistry.Default.GetSpecification("BE")!;
+        Assert.Throws<ArgumentException>(() => Bban.FromComponents(belgian,
+            new Dictionary<BbanComponent, string> { [BbanComponent.NationalChecksumDigits] = "!" }, ranked));
+        Assert.Equal("DE89370400440532013000", Iban.FromComponents(german, values, BankRegistry.Default).Value);
+        var overlap = new IbanSpecification("BE", "12!n", 12, "BE2!n12!n", 16, false,
+            new Dictionary<BbanComponent, ComponentRange> { [BbanComponent.BankCode] = new(0, 3), [BbanComponent.AccountCode] = new(2, 10) });
+        Assert.Throws<NotSupportedException>(() => Bban.FromComponents(overlap, new Dictionary<BbanComponent, string>(), ranked));
+        Assert.Throws<ArgumentException>(() => NationalChecksum.TrySolve("BE",
+            new Dictionary<BbanComponent, string> { [BbanComponent.BankCode] = "!" }, out _));
+        Assert.Throws<ArgumentNullException>(() => NationalChecksum.TrySolve("BE", null!, out _));
+    }
+}

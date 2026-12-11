@@ -267,9 +267,55 @@ registry data and its built-in snapshot/runtime tests are unchanged.
 - [ ] Add and run xUnit tests for valid inputs, generated digits, invalid country and BBAN combinations, and each validation option.
 
 #### 4.8. Construct BBANs and IBANs from components
-- [x] Construct BBANs and IBANs from caller-supplied, nonoverlapping component positions with zero-padding and combined bank/branch splitting; test each component, unsupported layouts and invalid values. National checksums and defaults remain unsupported.
-- [ ] Implement country-specific component construction, defaults, branch handling, padding and applicable national check digits.
-- [ ] Add and run xUnit tests for each component, supported layout, padding boundary, invalid length, defaults and unsupported construction path.
+- [x] Construct BBANs and IBANs from caller-supplied, nonoverlapping component positions with zero-padding and combined bank/branch splitting; test each component, unsupported layouts and invalid values. These original two-argument overloads do not apply national checksums or defaults.
+- [x] Implement country-specific component construction, defaults, branch handling, padding and applicable national check digits.
+- [x] Add and run xUnit tests for each component, supported layout, padding boundary, invalid length, defaults and unsupported construction path.
+
+Checksum-aware construction is an explicit three-argument overload accepting
+the bank registry. It copies caller components, normalizes and pads values,
+splits combined bank/branch input only when the branch is omitted or empty,
+then applies omitted/empty defaults (MU: MUR; SC: SCR in this snapshot).
+Calculated national digits replace supplied checksum digits. Only checksum
+ranges may overlap body components, including Poland's final bank-code digit;
+overlapping body components remain unsupported.
+
+The highest-ranked bank's method is selected using the existing ordered
+lookup-component key. Embedded digits are repaired through
+`NationalChecksum.TrySolve`: CZ/SK trailing branch and account digits, IS holder
+index 8, and German method-specific positions, selected/fallback variants and
+bank-dependent ESER rules. Construction checks the final structure and national
+status. Unsolvable bodies throw `BbanFormatException`, unavailable methods throw
+`NotSupportedException`, and unknown German banks throw `KeyNotFoundException`.
+No retry or replacement bank is chosen. Countries with no registered method
+and no national checksum field remain `NotApplicable`, not verified; territory
+aliases do not inherit algorithms.
+
+This intentionally preserves the existing two-argument APIs. Unlike upstream
+ordinary `from_components`, the opt-in .NET overload performs bank-specific
+selection and embedded repair. The low-level `TrySolve` accepts complete padded
+bodies and returns an immutable copy, or false/null for unsolvable embedded
+digits; unsupported methods and malformed inputs throw. Its base separate-digit
+methods leave components unchanged and still require `Calculate`. CZ/SK and IS
+reject incomplete/malformed bodies instead of accepting Python's short slices.
+
+Tests exercise all 127 layouts with explicit supported/unavailable/missing-position
+outcomes, every positioned component's maximum-length rejection, both country
+defaults and explicit overrides, all 23 default methods' independent zero-body
+outputs, nonzero construction examples, checksum overlap, combined-code boundaries,
+caller immutability, ranked/composite selection and mathematical impossibility.
+German tests exercise all 104 registrations with 344 input/method cases, including
+54 exact repair vectors and eight explicit unsolvable vectors; both constructors
+are checked for each case. Source `bban.py`, CZ/IS algorithms and construction tests
+match the pinned Git blobs after CRLF-to-LF normalization; German source and
+upstream repair tests were also verified. **609 tests per target** pass with
+`dotnet test SchwiftyNET.slnx`. Local Release packing succeeds; both assemblies,
+public XML documentation, current README/notices and MIT package metadata were
+inspected. Separate samples restored only from the local package exercise
+construction, repair, overlapping checksums, defaults and explicit unsolvable/
+not-applicable outcomes offline on both target frameworks. Temporary samples
+were removed; no package was published. Constrained checksum-aware random generation
+and the Python-only method-91 monkeypatch exhaustion test remain outside this
+increment; no claim of full generation parity is made.
 
 #### 4.9. Random generation
 - [x] Generate structurally valid BBANs and IBANs using an injected random source and caller-supplied fixed or variable numeric, alphabetic and alphanumeric formats; test reproducibility, format variants, invalid lengths and unsupported spaces.
@@ -327,9 +373,9 @@ reference-vector and actual-layout valid/invalid tests):
 - [x] XK: ISO 7064 MOD 97-10 alias.
 
 The Dutch eleven-test is deliberately not registered by the pinned reference;
-there is no `NL:default`. Embedded-digit repair (`solve`) and national-checksum
-random generation are not implemented in this increment, so the generation
-acceptance criterion above remains open.
+there is no `NL:default`. Embedded-digit repair (`TrySolve`) is implemented
+and tested under section 4.8. National-checksum constrained random generation
+is still pending, so the generation acceptance criterion above remains open.
 
 #### 5.3. German bank-specific methods
 - [x] Create a separately tracked substep in the parity matrix for each implemented German method and variant; port its calculation, validation, selection and fallback behavior where provided.

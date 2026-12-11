@@ -94,7 +94,7 @@ default metadata. Aliases retain source IBAN format prefixes; Niger's
 inconsistent descriptive `IbanFormat` is preserved, while structural validation
 uses `BbanFormat` and declared lengths. Aspirational formats are included as
 specifications, not evidence of banking adoption. Defaults are exposed as
-metadata, not automatically applied during component construction.
+metadata and applied only by the checksum-aware component-construction overloads.
 Unknown or unmapped banks return no BIC; a match is not proof of an existing,
 owned or reachable account. See the
 [registry-update skill](.github/skills/schwiftynet-registry-update/SKILL.md)
@@ -127,9 +127,42 @@ validate embedded digits rather than a separate checksum field.
 The default countries are BA, BE, CZ, EE, ES, FI, FR, IS, IT, MC, ME, MK, MR,
 NO, PL, PT, RS, SI, SK, SM, TL, TN and XK. Germany uses its named methods,
 not `DE:default`; the upstream Dutch eleven-test is intentionally unregistered.
-Ordinary parsing, component construction and random generation remain unchanged:
+Ordinary parsing, two-argument component construction and random generation remain unchanged:
 they do not automatically validate, calculate or repair national checksums.
 Shared numerical primitives are in `NationalChecksumPrimitives`.
+
+### Checksum-aware construction
+
+```csharp
+var created = Iban.FromComponents(
+    IbanSpecificationRegistry.Default.GetSpecification("BE")!,
+    new Dictionary<BbanComponent, string>
+    {
+        [BbanComponent.BankCode] = "539",
+        [BbanComponent.AccountCode] = "75470"
+    },
+    BankRegistry.Default); // BE68539007547034
+```
+
+The overloads of `Bban.FromComponents` and `Iban.FromComponents` with an
+explicit bank registry opt in to country defaults, normalization, zero-padding,
+combined bank/branch splitting and national checksums. Explicit component values
+override defaults; calculated national digits replace supplied checksum digits.
+Poland's checksum may overwrite the last bank-code digit. Embedded repair
+adjusts Czech/Slovak trailing branch/account digits, Iceland's holder digit and
+the selected German method's check positions. Caller dictionaries are not changed.
+
+`NationalChecksum.TrySolve` exposes embedded repair separately: it returns
+an immutable component copy, or `false` with a null solution when embedded
+digits cannot be solved. Supply complete padded bodies; separate checksum
+fields still require `Calculate`. Invalid inputs and unsupported methods throw.
+Construction throws for unsolvable bodies (including Norway's impossible digit),
+unsupported methods and unknown German banks; it never retries or picks a bank.
+Countries with no registered method and no national checksum field remain
+`NotApplicable`, not verified. This is an opt-in .NET extension: upstream ordinary
+construction uses country defaults for checksum algorithms, not German bank
+selection or embedded repair. Checksum-aware constrained random generation is
+still pending.
 
 ### Built-in SEPA participation
 

@@ -145,6 +145,19 @@ public sealed class Iban : AccountNumber, IEquatable<Iban>, IComparable<Iban>
         FromBban(Bban.FromComponents(specification, components), specification);
 
     /// <summary>
+    /// Constructs an IBAN with country defaults, repaired embedded national digits and calculated national
+    /// and ISO 7064 check digits. Unsupported methods and unsolvable bodies throw explicitly.
+    /// </summary>
+    /// <param name="specification">The country specification defining positions, defaults and format.</param>
+    /// <param name="components">Component bodies to copy, normalize and pad; national checksum digits may be overwritten.</param>
+    /// <param name="bankRegistry">The registry used to select the highest-ranked bank's national checksum method.</param>
+    public static Iban FromComponents(
+        IbanSpecification specification,
+        IReadOnlyDictionary<BbanComponent, string> components,
+        BankRegistry bankRegistry) =>
+        FromBban(Bban.FromComponents(specification, components, bankRegistry), specification);
+
+    /// <summary>
     /// Generates a structurally valid IBAN using a supplied random source and country specification.
     /// This does not select a bank, calculate or validate national checksums, or establish that an account exists.
     /// </summary>

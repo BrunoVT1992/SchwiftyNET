@@ -1,6 +1,6 @@
 namespace SchwiftyNET.Tools;
 
-internal static class GermanNationalChecksum
+internal static partial class GermanNationalChecksum
 {
     private static readonly IReadOnlyList<string> RegisteredMethods = Array.AsReadOnly(
     [

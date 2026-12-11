@@ -66,8 +66,9 @@ Follow `docs\iban-to-bic-proposal.md` and the repository instructions.
   National checksums are explicitly available through
   `Iban.ValidateNationalChecksum`, `Bban.ValidateNationalChecksum` and
   `SchwiftyNET.Tools.NationalChecksum`; ordinary parsing does not apply them.
-  Automatic application of construction defaults and checksum repair remain
-  unimplemented.
+  The component-construction overloads with an explicit bank registry apply
+  defaults and national checksum calculation/repair; the existing two-argument
+  overloads and random generation do not.
 - Normal builds and runtime use must not read manifests, JSON inputs, the
   reference checkout or network services. The importer and its development-only
   tests have been removed; built-in snapshot and runtime lookup tests remain.
@@ -75,6 +76,35 @@ Follow `docs\iban-to-bic-proposal.md` and the repository instructions.
   `docs\iban-to-bic-proposal.md`. Keep provider attribution and rights review in
   `THIRD-PARTY-NOTICES.md`; snapshot metadata does not establish redistribution
   rights or public release readiness.
+
+## Checksum-aware construction and repair
+
+- Keep the two-argument `Bban.FromComponents` and `Iban.FromComponents`
+  behavior unchanged. Explicit bank-registry overloads apply defaults,
+  compute separate national digits and repair embedded ones. They replace
+  supplied checksum digits and copy, rather than mutate, caller dictionaries.
+- Apply defaults only to omitted/empty values; explicit component values and
+  combined bank/branch input take precedence. The snapshot supplies MU: MUR
+  and SC: SCR currency defaults. Reject oversized and invalid components,
+  missing-position layouts and overlapping body ranges; only checksum ranges
+  can overlap body components (notably PL).
+- Select the highest-ranked bank using ordered lookup components, as in
+  validation. Unknown German banks, unsupported methods and mathematical
+  impossibility must fail explicitly, without choosing another bank or retrying.
+  A country with no registered method and no checksum field is NotApplicable,
+  not verified. Territory IBAN prefixes do not imply algorithm inheritance.
+- `NationalChecksum.TrySolve` accepts complete padded components, returns an
+  immutable copy or false/null for unsolvable embedded digits, and throws for
+  unsupported methods and malformed inputs. CZ/SK repair trailing branch and
+  account digits; IS repairs holder index 8; DE follows upstream method-specific
+  positions, selected/fallback order and ESER bank handling. Separate-digit
+  methods leave components unchanged; callers still use `Calculate`.
+- Verify repair sources and upstream vectors against the pinned Git blobs.
+  Cover every applicable country, method and variant, actual position layouts,
+  defaults/overrides, overlap, invalid input and unsolvable bodies. The .NET
+  opt-in bank selection/repair and strict complete-body checks are intentional
+  adaptations of ordinary upstream construction. Constrained random generation
+  and Python-only monkeypatch/subclass mechanics remain separately tracked.
 
 ## SCL participation snapshot
 
