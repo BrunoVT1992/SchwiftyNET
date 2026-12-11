@@ -21,6 +21,10 @@ check a country's layout. BIC validation does not prove assignment or
 reachability. Mappings may be missing, ambiguous or stale; none proves account
 ownership.
 
+Serialization adapters, DataAnnotations attributes and framework model validation
+are consumer-application responsibilities, intentionally outside the library.
+Consumers can use the existing string converters and parsing/validation APIs.
+
 See the [consumer README](SchwiftyNET/README.md) for examples and the
 [third-party notices](THIRD-PARTY-NOTICES.md) for source and rights caveats.
 Do not log complete account numbers or other sensitive financial information.

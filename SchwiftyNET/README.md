@@ -86,7 +86,9 @@ contain upstream inconsistencies; validation uses BBAN format and declared
 lengths. Defaults are applied only by checksum-aware construction; ordinary parsing
 does not verify national checksums.
 Candidate lists can be empty or ambiguous, and supplied mappings may be stale.
-Broader serialization integration is not implemented.
+Serialization adapters, DataAnnotations attributes and framework model validation
+are intentionally consumer-application responsibilities. Use the library's string
+converters and parsing/validation APIs when implementing them.
 The library does contain 249 independently sourced country records. Normal
 runtime use does not require Python or a network service.
 Bank, IBAN-specification and SCL C# sources are compiled into the library. The development

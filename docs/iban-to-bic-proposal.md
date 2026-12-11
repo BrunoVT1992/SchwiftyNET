@@ -14,7 +14,7 @@ On 2026-12-10 the project owner identified the local `schwifty-python` JSON file
 
 `schwifty` validates and normalizes an IBAN, uses its country-specific BBAN layout to extract a bank lookup key, and selects a BIC from its bank registry. Its documentation describes bank registries for **47 countries** and IBAN format specifications for **127 countries** at the inspected revision. Registry presence does not mean every bank code has a BIC. The bank registry combines generated and manually maintained records, and entries can have multiple BICs or retired/merged status. Country layouts can require multiple components, such as a bank code and branch code; extracting the same fixed substring from every IBAN is not sufficient.
 
-The reference includes IBAN, BBAN and BIC objects, validation, construction and random generation, national checksum algorithms, bank and country registries, retired-bank metadata, SEPA scheme lookups and Python ecosystem integrations. The goal is full feature parity with a pinned reference revision, expressed as idiomatic .NET APIs. Build a complete API/behavior inventory from the reference code, documentation and tests; do not treat this summary as an exhaustive list. Python-only mechanics such as Pydantic integration must have documented .NET equivalents where applicable, including serialization and validation integrations; language-specific APIs that cannot be reproduced literally require an explicitly documented and tested equivalent, not a silently omitted feature.
+The reference includes IBAN, BBAN and BIC objects, validation, construction and random generation, national checksum algorithms, bank and country registries, retired-bank metadata, SEPA scheme lookups and Python ecosystem integrations. The goal is full feature parity with a pinned reference revision, expressed as idiomatic .NET APIs, subject to explicit owner-approved scope exclusions. Build a complete API/behavior inventory from the reference code, documentation and tests; do not treat this summary as an exhaustive list. Serialization, DataAnnotations and framework model-validation integrations are consumer-application responsibilities under section 4.11, not library parity commitments. Other language-specific APIs that cannot be reproduced literally require an explicitly documented and tested equivalent, not a silently omitted feature.
 
 A BIC is **looked up**, not mathematically derived from an IBAN. A valid IBAN can have no mapping, and a mapping can be ambiguous or become stale. A result is not proof that an account exists, accepts payments, or belongs to a particular person.
 
@@ -38,7 +38,7 @@ Define idiomatic, immutable .NET `Iban`, `Bban`, `Bic`, `Bank`, registry and che
 - BBAN parsing and validation, component access, construction and random generation; national check-digit calculation and validation for all algorithms available in the pinned reference, including bank-specific German methods and explicit handling when an algorithm is unavailable.
 - BIC parsing, ISO 9362 validation and optional stricter SWIFT rules, formatting and canonicalization, bank-code/BIC conversion, ordered candidates, reverse bank lookups and SEPA scheme lookup.
 - Bank, country and IBAN-specification metadata; active, merged, closed and delisted records, legacy/successor fields; aspirational country formats and SEPA scheme semantics. Port all public registry query operations and published data fields, including SCL scheme data.
-- .NET-appropriate equivalents of upstream validation, serialization and model integration. Inventory any remaining reference features and expose an equivalent or record a specific, tested language-specific adaptation before declaring parity.
+- .NET string type conversion remains supported. Serialization, DataAnnotations and framework model integration belong to consumer applications under section 4.11. Inventory other remaining reference features and expose an equivalent or record a specific, tested language-specific adaptation before declaring parity.
 
 Keep the reference's distinction between optional national validation and default IBAN validation. Return unknown/not-found results or documented warnings as appropriate; never invent a BIC or imply that syntax/checksum validation verifies account ownership or payment reachability. Retain all BIC candidates to make ambiguity visible. Avoid logging full IBANs.
 
@@ -82,7 +82,7 @@ The initial `Bic` type validates the same basic structure as registry lookups: e
 
 `Bban.GenerateRandom` and `Iban.GenerateRandom` accept a caller-supplied specification and random source. They generate fixed and variable numeric, alphabetic and alphanumeric formats at the required length, then validate the resulting structure; the IBAN version also calculates ISO check digits. Formats containing literal spaces and formats incapable of producing the stated length are rejected. These methods do not accept component constraints, choose banks, use defaults, or calculate or validate national checksums. They do not establish that an account exists. Real-country generation remains unverified without redistributable specifications and checksum algorithms.
 
-The .NET `TypeDescriptor` integration discovers string converters for `Iban` and `Bic`. They produce normalized strings and apply the existing generic IBAN or basic BIC parsing rules, not country-specific, national-checksum or strict SWIFT validation. A BBAN string is not independently convertible because it requires a country. JSON serialization and broader model integration remain unresolved; the runtime library must not acquire a JSON reader or dependency.
+The .NET `TypeDescriptor` integration discovers string converters for `Iban` and `Bic`. They produce normalized strings and apply the existing generic IBAN or basic BIC parsing rules, not country-specific, national-checksum or strict SWIFT validation. A BBAN string is not independently convertible because it requires a country. Serialization adapters, DataAnnotations attributes and framework model integration are consumer-application responsibilities; they are intentionally excluded from the library. Consumers can call the library's parsing and validation APIs. The runtime library must not acquire a JSON reader or dependency.
 
 The generator project and its tests were removed at the owner's request. Runtime API source and registry classes belong to the single `SchwiftyNET\SchwiftyNET.csproj` library project. No bank, IBAN-layout or SCL registry content is committed yet because redistribution rights and the full source baseline remain unverified. **The library must contain no JSON reader, JSON resource or runtime JSON dependency; registry data must be directly readable compiled C# classes or collections.** A safe, reproducible development-time data update procedure remains to be determined without adding a generator project.
 
@@ -374,10 +374,16 @@ unavailable status and exhaustion on both frameworks. No package was published.
 
 #### 4.11. .NET integration equivalents
 - [x] Add discoverable .NET string type converters for IBAN and BIC values, with round-trip, invalid and unsupported-input tests; document their generic validation limits.
-- [ ] Implement the agreed .NET serialization, validation and model integration equivalents; explicitly document adaptations of Python-only behavior.
-- [ ] Add and run xUnit tests for each integration, round trips, validation errors, nulls and every documented adaptation.
+- [x] Record the owner's decision that serialization adapters, DataAnnotations and framework model-validation integrations belong to consumer applications, not the library.
+- [x] Close those integration implementation and test requirements as an explicit scope exclusion; retain existing library type converters and their tests.
 
-**Done when:** every core-model item in the parity matrix is implemented and its reference behavior or approved .NET adaptation is covered by tests.
+Owner-approved scope decision: section 4.11 is closed without adding
+serialization formats, JSON converters, DataAnnotations attributes or framework
+model adapters. Consumer applications own these integrations and their tests,
+using the library's parsing and validation APIs as needed. This is a documented
+exclusion, not a claim that the excluded integrations were implemented or tested.
+
+**Done when:** every in-scope core-model item in the parity matrix is implemented and its reference behavior or approved .NET adaptation is covered by tests; owner-approved scope exclusions are explicitly documented.
 
 ### 5. Port national checksum algorithms
 
