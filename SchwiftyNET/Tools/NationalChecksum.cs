@@ -146,12 +146,12 @@ public static class NationalChecksum
     /// <summary>Validates a structurally valid BBAN using the highest-ranked bank's checksum method, reporting unavailable verification explicitly.</summary>
     /// <param name="bban">The BBAN whose national checksum is requested.</param>
     /// <param name="specification">The matching country specification and component positions.</param>
-    /// <param name="bankRegistry">The registry used to select bank-specific methods.</param>
-    public static NationalChecksumStatus Validate(Bban bban, IbanSpecification specification, BankRegistry bankRegistry)
+    /// <param name="bankRegistry">The registry used to select bank-specific methods, or null to use the built-in registry.</param>
+    public static NationalChecksumStatus Validate(Bban bban, IbanSpecification specification, BankRegistry? bankRegistry = null)
     {
         ArgumentNullException.ThrowIfNull(bban);
         ArgumentNullException.ThrowIfNull(specification);
-        ArgumentNullException.ThrowIfNull(bankRegistry);
+        bankRegistry ??= BankRegistry.Default;
         bban.Validate(specification);
         var bank = bban.FindBank(specification, bankRegistry);
         var country = bban.CountryCode.Value;

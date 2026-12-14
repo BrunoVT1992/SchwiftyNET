@@ -1,10 +1,43 @@
 using SchwiftyNET;
+using SchwiftyNET.Tools;
 using Xunit;
 
 namespace SchwiftyNET.Tests;
 
 public sealed class RegistryLookupTests
 {
+    /// <summary>Checks omitted and null registry arguments use the built-in bank and SEPA registries.</summary>
+    [Fact]
+    public void LookupUsesBuiltInRegistriesWhenOmittedOrNull()
+    {
+        var specification = IbanSpecificationRegistry.Default.GetSpecification("DE")!;
+        var iban = Iban.Parse("DE89370400440532013000", specification);
+        var bic = Bic.Parse("COBADEFFXXX");
+
+        Assert.Equal(iban.FindBic(specification, BankRegistry.Default), iban.FindBic(specification));
+        Assert.Equal(iban.FindBic(specification, BankRegistry.Default), iban.FindBic(specification, null));
+        Assert.Equal(iban.FindBank(specification, BankRegistry.Default), iban.FindBank(specification));
+        Assert.Equal(iban.FindBank(specification, BankRegistry.Default), iban.FindBank(specification, null));
+        Assert.Equal(iban.GetBicCandidates(specification, BankRegistry.Default), iban.GetBicCandidates(specification));
+        Assert.Equal(iban.GetBicCandidates(specification, BankRegistry.Default), iban.GetBicCandidates(specification, null));
+        Assert.Equal(iban.GetSepaSchemes(specification, BankRegistry.Default, SepaRegistry.Default),
+            iban.GetSepaSchemes(specification));
+        Assert.Equal(iban.GetSepaSchemes(specification, BankRegistry.Default, SepaRegistry.Default),
+            iban.GetSepaSchemes(specification, null, null));
+        Assert.Equal(bic.GetBanks(BankRegistry.Default), bic.GetBanks());
+        Assert.Equal(bic.GetBanks(BankRegistry.Default), bic.GetBanks(null));
+        Assert.Equal(bic.GetBankNames(BankRegistry.Default), bic.GetBankNames());
+        Assert.Equal(bic.GetBankNames(BankRegistry.Default), bic.GetBankNames(null));
+        Assert.Equal(bic.GetSepaSchemes(SepaRegistry.Default), bic.GetSepaSchemes());
+        Assert.Equal(bic.GetSepaSchemes(SepaRegistry.Default), bic.GetSepaSchemes(null));
+        Assert.Equal(NationalChecksum.Validate(iban.Bban, specification, BankRegistry.Default),
+            iban.ValidateNationalChecksum(specification));
+        Assert.Equal(NationalChecksum.Validate(iban.Bban, specification, BankRegistry.Default),
+            NationalChecksum.Validate(iban.Bban, specification));
+        Assert.Equal(iban.ValidateNationalChecksum(specification, BankRegistry.Default),
+            iban.ValidateNationalChecksum(specification, null));
+    }
+
     /// <summary>Checks all country lookup layouts against independent source positions, including absent components.</summary>
     [Fact]
     public void EveryCountryLayoutResolvesAllAccountAccessPathsUsingSourceComponents()
@@ -386,8 +419,8 @@ public sealed class RegistryLookupTests
         Assert.Empty(unknown.Bban.GetBicCandidates(specification, registry));
         Assert.Throws<NotSupportedException>(() => ((IList<string>)iban.GetBicCandidates(specification, registry)).Clear());
         Assert.Throws<NotSupportedException>(() => ((IList<string>)unknown.GetBicCandidates(specification, registry)).Clear());
-        Assert.Throws<ArgumentNullException>(() => iban.GetBicCandidates(specification, null!));
-        Assert.Throws<ArgumentNullException>(() => iban.Bban.GetBicCandidates(specification, null!));
+        Assert.Empty(iban.GetBicCandidates(specification, null));
+        Assert.Empty(iban.Bban.GetBicCandidates(specification, null));
         Assert.Throws<ArgumentNullException>(() => iban.GetBicCandidates(null!, registry));
         Assert.Throws<ArgumentNullException>(() => iban.Bban.GetBicCandidates(null!, registry));
         var wrongCountry = new IbanSpecification("YY", "15!n", 15, "YY2!n15!n", 19, false);
@@ -498,10 +531,10 @@ public sealed class RegistryLookupTests
 
         Assert.Throws<ArgumentNullException>(() => iban.GetSepaSchemes(null!, banks, sepa));
         Assert.Throws<ArgumentNullException>(() => iban.Bban.GetSepaSchemes(null!, banks, sepa));
-        Assert.Throws<ArgumentNullException>(() => iban.GetSepaSchemes(specification, null!, sepa));
-        Assert.Throws<ArgumentNullException>(() => iban.Bban.GetSepaSchemes(specification, null!, sepa));
-        Assert.Throws<ArgumentNullException>(() => iban.GetSepaSchemes(specification, banks, null!));
-        Assert.Throws<ArgumentNullException>(() => iban.Bban.GetSepaSchemes(specification, banks, null!));
+        Assert.Empty(iban.GetSepaSchemes(specification, null, sepa));
+        Assert.Empty(iban.Bban.GetSepaSchemes(specification, null, sepa));
+        Assert.Empty(iban.GetSepaSchemes(specification, banks, null));
+        Assert.Empty(iban.Bban.GetSepaSchemes(specification, banks, null));
         Assert.Throws<IbanFormatException>(() => iban.GetSepaSchemes(wrongCountry, banks, sepa));
         Assert.Throws<BbanFormatException>(() => iban.Bban.GetSepaSchemes(wrongCountry, banks, sepa));
     }

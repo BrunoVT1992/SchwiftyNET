@@ -138,15 +138,17 @@ public sealed class IbanSpecificationValidationTests
         var components = Enum.GetValues<BbanComponent>();
         var positions = components.Select((component, index) => (component, index))
             .ToDictionary(item => item.component, item => new ComponentRange(item.index * 2, item.index * 2 + 2));
-        var specification = new IbanSpecification("YY", "18!c", 18, "YY2!n18!c", 22, false, positions);
-        var values = components.ToDictionary(component => component, _ => " a ");
-        values[BbanComponent.NationalChecksumDigits] = "9";
+        var specification = new IbanSpecification("BE", "18!n", 18, "BE2!n18!n", 22, false, positions);
+        var values = components.ToDictionary(component => component, _ => " 1 ");
+        var expectedChecksum = SchwiftyNET.Tools.NationalChecksum.Calculate("BE",
+            components.Where(component => component != BbanComponent.NationalChecksumDigits)
+                .ToDictionary(component => component, _ => "01"));
 
         var bban = Bban.FromComponents(specification, values);
 
         foreach (var component in components)
         {
-            Assert.Equal(component == BbanComponent.NationalChecksumDigits ? "09" : "0A",
+            Assert.Equal(component == BbanComponent.NationalChecksumDigits ? expectedChecksum : "01",
                 bban.GetComponent(specification, component));
         }
 

@@ -281,7 +281,7 @@ public sealed class NationalChecksumTests
         Assert.Throws<ArgumentNullException>(() => NationalChecksum.IsValid("BE", Components("539", "", "0075470", ""), null!));
         Assert.Throws<ArgumentException>(() => NationalChecksum.GetAlgorithms("BAD"));
         Assert.Throws<ArgumentNullException>(() => bban.ValidateNationalChecksum(null!, new BankRegistry([])));
-        Assert.Throws<ArgumentNullException>(() => bban.ValidateNationalChecksum(german, null!));
+        Assert.Equal(NationalChecksumStatus.UnknownBank, bban.ValidateNationalChecksum(german, null));
     }
 
     /// <summary>Checks explicit unverified outcomes for every unregistered country and territory layout.</summary>

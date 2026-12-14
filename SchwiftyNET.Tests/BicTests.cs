@@ -162,7 +162,7 @@ public sealed class BicTests
         var unknown = Bic.Parse("BBBBYY02ABC").GetSepaSchemes(registry);
         Assert.Empty(unknown);
         Assert.Throws<NotSupportedException>(() => ((ISet<SepaScheme>)unknown).Add(SepaScheme.CreditTransfer));
-        Assert.Throws<ArgumentNullException>(() => Bic.Parse("AAAAZZ01").GetSepaSchemes(null!));
+        Assert.Equal(Bic.Parse("AAAAZZ01").GetSepaSchemes(), Bic.Parse("AAAAZZ01").GetSepaSchemes(null));
     }
 
     [Fact]
@@ -218,8 +218,11 @@ public sealed class BicTests
     {
         var registry = new BankRegistry([]);
 
-        Assert.Throws<ArgumentNullException>(() => Bic.CandidatesFromBankCode("ZZ", "001", null!));
-        Assert.Throws<ArgumentNullException>(() => Bic.FromBankCode("ZZ", "001", null!));
+        Assert.Equal("COBADEFF", Bic.FromBankCode("DE", "37040044").CanonicalValue);
+        Assert.Equal(Bic.FromBankCode("DE", "37040044"), Bic.FromBankCode("DE", "37040044", null));
+        Assert.Equal(["COBADEFF"], Bic.CandidatesFromBankCode("DE", "37040044").Select(bic => bic.CanonicalValue));
+        Assert.Equal(Bic.CandidatesFromBankCode("DE", "37040044"),
+            Bic.CandidatesFromBankCode("DE", "37040044", null));
         Assert.Throws<ArgumentNullException>(() => Bic.CandidatesFromBankCode(null!, "001", registry));
         Assert.Throws<ArgumentNullException>(() => Bic.FromBankCode(null!, "001", registry));
         Assert.Throws<ArgumentNullException>(() => Bic.CandidatesFromBankCode("ZZ", null!, registry));
@@ -270,8 +273,8 @@ public sealed class BicTests
         Assert.Empty(Bic.Parse("CCCCYY02").GetBanks(registry));
         Assert.Null(Bic.Parse("CCCCYY02").FindBank(registry));
         Assert.Null(Bic.Parse("CCCCYY02ABC").FindBank(registry));
-        Assert.Throws<ArgumentNullException>(() => listedBranch.GetBanks(null!));
-        Assert.Throws<ArgumentNullException>(() => unlistedBranch.FindBank(null!));
+        Assert.Empty(listedBranch.GetBanks(null));
+        Assert.Null(unlistedBranch.FindBank(null));
     }
 
     [Fact]
@@ -332,10 +335,11 @@ public sealed class BicTests
         Assert.Same(first, unlistedBranch.FindBank(registry));
         Assert.Throws<NotSupportedException>(() => ((IList<string>)office.GetBankNames(registry)).Clear());
         Assert.Throws<NotSupportedException>(() => ((IList<string>)listedBranch.GetBankShortNames(registry)).Clear());
+        Assert.Equal(office.GetBankNames(), office.GetBankNames(null));
     }
 
     [Fact]
-    public void BankMetadataReturnsEmptyForUnknownBicsAndRejectsNullRegistries()
+    public void BankMetadataReturnsEmptyForUnknownBicsWithCustomOrDefaultRegistries()
     {
         var bic = Bic.Parse("BBBBYY02ABC");
         var registry = new BankRegistry([]);
@@ -344,10 +348,10 @@ public sealed class BicTests
         Assert.Empty(bic.GetBankNames(registry));
         Assert.Empty(bic.GetBankShortNames(registry));
         Assert.False(bic.Exists(registry));
-        Assert.Throws<ArgumentNullException>(() => bic.GetDomesticBankCodes(null!));
-        Assert.Throws<ArgumentNullException>(() => bic.GetBankNames(null!));
-        Assert.Throws<ArgumentNullException>(() => bic.GetBankShortNames(null!));
-        Assert.Throws<ArgumentNullException>(() => bic.Exists(null!));
+        Assert.Empty(bic.GetDomesticBankCodes(null));
+        Assert.Empty(bic.GetBankNames(null));
+        Assert.Empty(bic.GetBankShortNames(null));
+        Assert.False(bic.Exists(null));
     }
 
     [Fact]

@@ -66,29 +66,29 @@ public abstract class AccountNumber
 
     /// <summary>Returns the highest-ranked matching bank from the supplied registry, or null if unknown.</summary>
     /// <param name="specification">The specification defining the bank lookup components.</param>
-    /// <param name="registry">The bank registry to query.</param>
-    public abstract Bank? FindBank(IbanSpecification specification, BankRegistry registry);
+    /// <param name="registry">The bank registry to query, or null to use the built-in registry.</param>
+    public abstract Bank? FindBank(IbanSpecification specification, BankRegistry? registry = null);
 
     /// <summary>Returns the highest-ranked available BIC from the supplied registry, or null if unknown.</summary>
     /// <remarks>A mapping does not establish account ownership or payment reachability.</remarks>
     /// <param name="specification">The specification defining the bank lookup components.</param>
-    /// <param name="registry">The bank registry to query.</param>
-    public abstract string? FindBic(IbanSpecification specification, BankRegistry registry);
+    /// <param name="registry">The bank registry to query, or null to use the built-in registry.</param>
+    public abstract string? FindBic(IbanSpecification specification, BankRegistry? registry = null);
 
     /// <summary>Returns ranked, distinct BIC candidates, or an empty list when no mapping is available.</summary>
     /// <remarks>Mappings do not establish account ownership or payment reachability.</remarks>
     /// <param name="specification">The specification defining the bank lookup components.</param>
-    /// <param name="registry">The bank registry to query.</param>
-    public abstract IReadOnlyList<string> GetBicCandidates(IbanSpecification specification, BankRegistry registry);
+    /// <param name="registry">The bank registry to query, or null to use the built-in registry.</param>
+    public abstract IReadOnlyList<string> GetBicCandidates(IbanSpecification specification, BankRegistry? registry = null);
 
     /// <summary>Returns BIC or primary-office schemes, or an empty set when participation is unknown.</summary>
     /// <param name="specification">The specification defining the bank lookup components.</param>
-    /// <param name="bankRegistry">The bank registry used to find the BIC.</param>
-    /// <param name="sepaRegistry">The SEPA registry used to look up schemes.</param>
+    /// <param name="bankRegistry">The bank registry used to find the BIC, or null to use the built-in registry.</param>
+    /// <param name="sepaRegistry">The SEPA registry used to look up schemes, or null to use the built-in registry.</param>
     public abstract IReadOnlySet<SepaScheme> GetSepaSchemes(
         IbanSpecification specification,
-        BankRegistry bankRegistry,
-        SepaRegistry sepaRegistry);
+        BankRegistry? bankRegistry = null,
+        SepaRegistry? sepaRegistry = null);
 
     /// <summary>Returns the normalized account number without formatting spaces.</summary>
     public override string ToString() => Value;

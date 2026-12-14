@@ -110,8 +110,8 @@ var specifications = IbanSpecificationRegistry.Default;
 var iban = specifications.ParseIban("DE89 3704 0044 0532 0130 00");
 var specification = specifications.GetSpecification(iban.CountryCode.Value)
     ?? throw new InvalidOperationException("No specification is available.");
-var bic = iban.FindBic(specification, BankRegistry.Default); // COBADEFF
-var candidates = iban.GetBicCandidates(specification, BankRegistry.Default);
+var bic = iban.FindBic(specification); // COBADEFF
+var candidates = iban.GetBicCandidates(specification);
 
 if (specifications.TryParseIban("DE89 3704 0044 0532 0130 00", out var parsed))
 {
@@ -149,7 +149,7 @@ for snapshot interpretation and maintenance details.
 ```csharp
 using SchwiftyNET.Tools;
 
-var status = iban.ValidateNationalChecksum(specification, BankRegistry.Default);
+var status = iban.ValidateNationalChecksum(specification);
 // Valid for the German reference account.
 var digits = NationalChecksum.Calculate("BE", new Dictionary<BbanComponent, string>
 {
@@ -171,9 +171,14 @@ validate embedded digits rather than a separate checksum field.
 The default countries are BA, BE, CZ, EE, ES, FI, FR, IS, IT, MC, ME, MK, MR,
 NO, PL, PT, RS, SI, SK, SM, TL, TN and XK. Germany uses its named methods,
 not `DE:default`; the upstream Dutch eleven-test is intentionally unregistered.
-Ordinary parsing and the two-argument construction/generation overloads remain unchanged:
-they do not automatically validate, calculate or repair national checksums.
-Shared numerical primitives are in `NationalChecksumPrimitives`.
+Ordinary parsing still does not automatically verify national checksums.
+Component construction and random generation use the built-in bank registry
+when no registry is supplied or `null` is passed; pass a custom registry to
+override it. Construction applies the selected national defaults and checksum
+method. The two-argument generation convenience methods also use the built-in
+registry; use an overload with `out NationalChecksumStatus` to inspect whether
+national checksum verification was available and successful. Shared numerical
+primitives are in `NationalChecksumPrimitives`.
 
 ### Checksum-aware construction
 
@@ -184,14 +189,14 @@ var created = Iban.FromComponents(
     {
         [BbanComponent.BankCode] = "539",
         [BbanComponent.AccountCode] = "75470"
-    },
-    BankRegistry.Default); // BE68539007547034
+    }); // BE68539007547034
 ```
 
-The overloads of `Bban.FromComponents` and `Iban.FromComponents` with an
-explicit bank registry opt in to country defaults, normalization, zero-padding,
-combined bank/branch splitting and national checksums. Explicit component values
-override defaults; calculated national digits replace supplied checksum digits.
+`Bban.FromComponents` and `Iban.FromComponents` use the built-in bank registry
+by default; pass a custom registry to override it. Construction applies country
+defaults, normalization, zero-padding, combined bank/branch splitting and
+national checksums. Explicit component values override defaults; calculated
+national digits replace supplied checksum digits.
 Poland's checksum may overwrite the last bank-code digit. Embedded repair
 adjusts Czech/Slovak trailing branch/account digits, Iceland's holder digit and
 the selected German method's check positions. Caller dictionaries are not changed.
@@ -212,11 +217,11 @@ selection or embedded repair.
 ```csharp
 var generated = Iban.GenerateRandom(
     IbanSpecificationRegistry.Default.GetSpecification("DE")!,
-    new Random(42), BankRegistry.Default, out var checksumStatus);
+    new Random(42), out var checksumStatus);
 // Inspect checksumStatus: unavailable outcomes are not verified.
 ```
 
-The explicit-registry generation overloads support optional component
+The checksum-reporting generation overloads support optional component
 constraints, `useRegistry` (default true) and `maxAttempts` (default 200).
 They select only active bank records, resolve explicit lookup keys even with
 registry selection disabled, and use ranked bank-specific checksum methods.
@@ -241,7 +246,7 @@ Python's random sequences are not reproduced.
 ```csharp
 var registry = SepaRegistry.Default;
 var listed = registry.GetSchemes("COBADEFF"); // SCT, COR, B2B and SCC
-var schemes = iban.GetSepaSchemes(specification, BankRegistry.Default, registry);
+var schemes = iban.GetSepaSchemes(specification, sepaRegistry: registry);
 ```
 
 The immutable [SCL data](SchwiftyNET/Data/Sepa) is compiled as one file and

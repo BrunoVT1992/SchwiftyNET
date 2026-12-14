@@ -28,6 +28,43 @@ public sealed class BbanGenerationTests
         }
     }
 
+    /// <summary>Checks omitted and null registry arguments use the built-in registries for generation.</summary>
+    [Fact]
+    public void GenerationDefaultsToBuiltInRegistries()
+    {
+        var specification = IbanSpecificationRegistry.Default.GetSpecification("DE")!;
+        var expectedBban = Bban.GenerateRandom(specification, new Random(73), BankRegistry.Default, out var expectedStatus);
+        var expectedIban = Iban.GenerateRandom(specification, new Random(73), BankRegistry.Default, out var expectedIbanStatus);
+
+        Assert.Equal(expectedBban, Bban.GenerateRandom(specification, new Random(73)));
+        Assert.Equal(expectedBban, Bban.GenerateRandom(specification, new Random(73), null, out var nullBbanStatus));
+        Assert.Equal(expectedStatus, nullBbanStatus);
+        Assert.Equal(expectedBban, Bban.GenerateRandom(specification, new Random(73), out var omittedBbanStatus));
+        Assert.Equal(expectedStatus, omittedBbanStatus);
+        Assert.Equal(expectedIban, Iban.GenerateRandom(specification, new Random(73)));
+        Assert.Equal(expectedIban, Iban.GenerateRandom(specification, new Random(73), null, out var nullIbanStatus));
+        Assert.Equal(expectedIbanStatus, nullIbanStatus);
+        Assert.Equal(expectedIban, Iban.GenerateRandom(specification, new Random(73), out var omittedIbanStatus));
+        Assert.Equal(expectedIbanStatus, omittedIbanStatus);
+
+        var selectedBban = Bban.GenerateRandom(new SelectionRandom(0), IbanSpecificationRegistry.Default,
+            BankRegistry.Default, out var selectedStatus);
+        var defaultSelectedBban = Bban.GenerateRandom(new SelectionRandom(0), out var defaultSelectedStatus);
+        Assert.Equal(selectedBban, defaultSelectedBban);
+        Assert.Equal(selectedStatus, defaultSelectedStatus);
+        var nullSelectedBban = Bban.GenerateRandom(new SelectionRandom(0), null, null, out var nullSelectedStatus);
+        Assert.Equal(selectedBban, nullSelectedBban);
+        Assert.Equal(selectedStatus, nullSelectedStatus);
+        var selectedIban = Iban.GenerateRandom(new SelectionRandom(0), IbanSpecificationRegistry.Default,
+            BankRegistry.Default, out var selectedIbanStatus);
+        var defaultSelectedIban = Iban.GenerateRandom(new SelectionRandom(0), out var defaultSelectedIbanStatus);
+        Assert.Equal(selectedIban, defaultSelectedIban);
+        Assert.Equal(selectedIbanStatus, defaultSelectedIbanStatus);
+        var nullSelectedIban = Iban.GenerateRandom(new SelectionRandom(0), null, null, out var nullSelectedIbanStatus);
+        Assert.Equal(selectedIban, nullSelectedIban);
+        Assert.Equal(selectedIbanStatus, nullSelectedIbanStatus);
+    }
+
     /// <summary>Checks active-only sampling, explicit retired-bank lookup and no-registry behavior.</summary>
     [Fact]
     public void BankSelectionUsesActiveRecordsAndAlwaysResolvesExplicitKeys()
@@ -217,7 +254,8 @@ public sealed class BbanGenerationTests
         var banks = new BankRegistry([]);
         Assert.Throws<ArgumentNullException>(() => Bban.GenerateRandom(null!, new Random(1), banks, out _));
         Assert.Throws<ArgumentNullException>(() => Bban.GenerateRandom(specification, null!, banks, out _));
-        Assert.Throws<ArgumentNullException>(() => Bban.GenerateRandom(specification, new Random(1), null!, out _));
+        var fallback = Bban.GenerateRandom(specification, new Random(1), null, out var fallbackStatus);
+        Assert.Equal(fallbackStatus, fallback.ValidateNationalChecksum(specification));
         Assert.Throws<ArgumentOutOfRangeException>(() => Bban.GenerateRandom(specification, new Random(1), banks, out _, maxAttempts: 0));
         foreach (var value in new[] { "!", "1234", null! })
         {
@@ -267,7 +305,10 @@ public sealed class BbanGenerationTests
         }
         Assert.Throws<KeyNotFoundException>(() => Bban.GenerateRandom(new Random(1), specifications, new BankRegistry([]), out _));
         Assert.Throws<KeyNotFoundException>(() => Bban.GenerateRandom(new Random(1), new IbanSpecificationRegistry([]), banks, out _));
-        Assert.Throws<ArgumentNullException>(() => Bban.GenerateRandom(new Random(1), null!, banks, out _));
+        var builtInSpecifications = Bban.GenerateRandom(new Random(1), null, banks, out _);
+        Assert.Contains(builtInSpecifications.CountryCode.Value, banks.Countries);
+        var builtInBanks = Bban.GenerateRandom(new Random(1), specifications, null, out _);
+        Assert.Contains(builtInBanks.CountryCode.Value, banks.Countries);
         Assert.Throws<ArgumentNullException>(() => Bban.GenerateRandom(null!, specifications, banks, out _));
     }
 

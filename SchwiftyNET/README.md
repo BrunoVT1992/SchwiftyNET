@@ -81,8 +81,8 @@ var specifications = IbanSpecificationRegistry.Default;
 var iban = specifications.ParseIban("DE89 3704 0044 0532 0130 00");
 var specification = specifications.GetSpecification(iban.CountryCode.Value)
     ?? throw new InvalidOperationException("No specification is available.");
-var bic = iban.FindBic(specification, BankRegistry.Default); // COBADEFF
-var schemes = iban.GetSepaSchemes(specification, BankRegistry.Default, SepaRegistry.Default);
+var bic = iban.FindBic(specification); // COBADEFF
+var schemes = iban.GetSepaSchemes(specification);
 // COBADEFF participates in SCT, COR, B2B and SCC at this snapshot.
 ```
 
@@ -109,7 +109,7 @@ establishes current payment reachability.
 Territory aliases and aspirational layouts are preserved from the pinned
 reference. Descriptive IBAN formats can use another territory's prefix or
 contain upstream inconsistencies; validation uses BBAN format and declared
-lengths. Defaults are applied only by checksum-aware construction; ordinary parsing
+lengths. Defaults are applied during component construction; ordinary parsing
 does not verify national checksums.
 Candidate lists can be empty or ambiguous, and supplied mappings may be stale.
 Serialization adapters, DataAnnotations attributes and framework model validation
@@ -139,7 +139,7 @@ procedure is currently provided.
 ## National checksums
 
 ```csharp
-var checksumStatus = iban.ValidateNationalChecksum(specification, BankRegistry.Default);
+var checksumStatus = iban.ValidateNationalChecksum(specification);
 // NationalChecksumStatus.Valid for the German reference account.
 ```
 
@@ -158,8 +158,13 @@ checksum verification; inspect them explicitly. This replaces Python's
 unverified-checksum warning with a typed result, without accepting missing
 algorithms as verified. Direct calculation/checking rejects unknown methods;
 calculation may throw when no valid digit exists.
-Parsing and two-argument construction/generation overloads are unchanged and do not
-automatically apply these algorithms or repair embedded digits.
+Parsing still does not automatically apply national checksums. Component
+construction and random generation use the built-in bank registry when no
+registry is supplied or `null` is passed; a custom registry overrides it.
+Construction applies the selected national defaults and checksum method.
+Two-argument generation convenience methods also use the built-in registry;
+use an overload with `out NationalChecksumStatus` to inspect whether national
+checksum verification was available and successful.
 
 ## Checksum-aware construction
 
@@ -170,14 +175,13 @@ var created = Iban.FromComponents(
     {
         [BbanComponent.BankCode] = "539",
         [BbanComponent.AccountCode] = "75470"
-    },
-    BankRegistry.Default); // BE68539007547034
+    }); // BE68539007547034
 ```
 
-Supply the explicit bank registry to opt in on `Iban.FromComponents` or
-`Bban.FromComponents`. These overloads copy, normalize and pad components,
-split combined bank/branch codes, apply omitted/empty country defaults and
-calculate national digits, replacing caller-supplied checksum digits. They also
+`Iban.FromComponents` and `Bban.FromComponents` use the built-in bank registry
+by default; pass a custom registry to override it. These methods copy, normalize
+and pad components, split combined bank/branch codes, apply omitted/empty country
+defaults and calculate national digits, replacing caller-supplied checksum digits. They also
 repair Czech/Slovak branch/account digits, Iceland's holder digit and the
 selected German method's embedded digits. Poland's overlapping checksum
 overwrites its bank-code check digit. Explicit component values override defaults.
@@ -197,10 +201,10 @@ upstream ordinary construction.
 ```csharp
 var generated = Iban.GenerateRandom(
     IbanSpecificationRegistry.Default.GetSpecification("DE")!,
-    new Random(42), BankRegistry.Default, out var checksumStatus);
+    new Random(42), out var checksumStatus);
 ```
 
-Use the explicit-registry `Bban.GenerateRandom` and `Iban.GenerateRandom`
+Use the checksum-reporting `Bban.GenerateRandom` and `Iban.GenerateRandom`
 overloads for optional component constraints, active-bank selection, defaults
 and national checksums. Always inspect the mandatory `checksumStatus`:
 unavailable/unknown/not-applicable outcomes do not mean verification.

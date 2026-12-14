@@ -57,15 +57,15 @@ public sealed class Bban : AccountNumber, IEquatable<Bban>, IComparable<Bban>
     /// <summary>
     /// Constructs a BBAN from components using nonoverlapping positions in the supplied specification.
     /// Missing components and unused positions are filled with zeros. Empty values without a position
-    /// are ignored; nonempty values without a position are rejected. National checksums are neither
-    /// calculated nor validated; supply checksum digits explicitly when required.
+    /// are ignored; nonempty values without a position are rejected. The built-in bank registry is
+    /// used to apply defaults and national checksums.
     /// </summary>
     /// <param name="specification">The country specification defining component positions and format.</param>
     /// <param name="components">Component values to normalize and left-pad with zeros.</param>
     public static Bban FromComponents(
         IbanSpecification specification,
         IReadOnlyDictionary<BbanComponent, string> components) =>
-        Tools.BbanConstruction.Create(specification, components);
+        FromComponents(specification, components, BankRegistry.Default);
 
     /// <summary>
     /// Constructs a BBAN using country defaults and the highest-ranked bank's national checksum method.
@@ -75,25 +75,21 @@ public sealed class Bban : AccountNumber, IEquatable<Bban>, IComparable<Bban>
     /// </summary>
     /// <param name="specification">The country specification defining positions, defaults and format.</param>
     /// <param name="components">Component bodies to copy, normalize and left-pad; checksum digits may be overwritten.</param>
-    /// <param name="bankRegistry">The registry used to select bank-specific methods.</param>
+    /// <param name="bankRegistry">The registry used to select bank-specific methods, or null to use the built-in registry.</param>
     public static Bban FromComponents(
         IbanSpecification specification,
         IReadOnlyDictionary<BbanComponent, string> components,
-        BankRegistry bankRegistry) =>
-        Tools.BbanConstruction.Create(specification, components, bankRegistry);
+        BankRegistry? bankRegistry = null) =>
+        Tools.BbanConstruction.Create(specification, components, bankRegistry ?? BankRegistry.Default);
 
     /// <summary>
-    /// Generates a structurally valid BBAN using a supplied random source and country specification.
-    /// This does not select a bank, calculate or validate national checksums, or establish that an account exists.
+    /// Generates a BBAN using the built-in bank registry and a supplied random source and country
+    /// specification. This does not establish that an account exists.
     /// </summary>
     /// <param name="specification">The country specification defining the BBAN format.</param>
     /// <param name="random">The random source used to select lengths and characters.</param>
-    public static Bban GenerateRandom(IbanSpecification specification, Random random)
-    {
-        ArgumentNullException.ThrowIfNull(specification);
-        ArgumentNullException.ThrowIfNull(random);
-        return Parse(specification.CountryCode.Value, specification.GenerateBban(random), specification);
-    }
+    public static Bban GenerateRandom(IbanSpecification specification, Random random) =>
+        GenerateRandom(specification, random, BankRegistry.Default, out _);
 
     /// <summary>
     /// Generates a constrained BBAN, optionally selecting an active bank and repairing unpinned national
@@ -101,29 +97,57 @@ public sealed class Bban : AccountNumber, IEquatable<Bban>, IComparable<Bban>
     /// </summary>
     /// <param name="specification">The country specification defining the format, positions and defaults.</param>
     /// <param name="random">The caller-supplied random source; reproducibility requires the same registry and runtime.</param>
-    /// <param name="bankRegistry">The registry used for active-bank selection and ranked checksum-method lookup.</param>
+    /// <param name="bankRegistry">The registry used for active-bank selection and ranked checksum-method lookup, or null to use the built-in registry.</param>
     /// <param name="checksumStatus">Receives the national verification outcome; unavailable outcomes are not verified.</param>
     /// <param name="components">Optional component constraints; empty values are omitted and separate checksum digits are recalculated when supported.</param>
     /// <param name="useRegistry">Whether to select an active bank when the lookup components are not all constrained; explicit lookup keys are always resolved.</param>
     /// <param name="maxAttempts">The positive maximum number of candidate bodies before generation throws.</param>
-    public static Bban GenerateRandom(IbanSpecification specification, Random random, BankRegistry bankRegistry,
+    public static Bban GenerateRandom(IbanSpecification specification, Random random, BankRegistry? bankRegistry,
         out NationalChecksumStatus checksumStatus, IReadOnlyDictionary<BbanComponent, string>? components = null,
         bool useRegistry = true, int maxAttempts = 200) =>
-        Tools.BbanGeneration.Create(specification, random, bankRegistry, out checksumStatus, components, useRegistry, maxAttempts);
+        Tools.BbanGeneration.Create(specification, random, bankRegistry ?? BankRegistry.Default, out checksumStatus, components, useRegistry, maxAttempts);
+
+    /// <summary>Generates a constrained BBAN with the built-in registry unless another registry is supplied.</summary>
+    /// <param name="specification">The country specification defining the format, positions and defaults.</param>
+    /// <param name="random">The caller-supplied random source; reproducibility requires the same registry and runtime.</param>
+    /// <param name="checksumStatus">Receives the national verification outcome; unavailable outcomes are not verified.</param>
+    /// <param name="components">Optional component constraints; empty values are omitted and separate checksum digits are recalculated when supported.</param>
+    /// <param name="useRegistry">Whether to select an active bank when the lookup components are not all constrained; explicit lookup keys are always resolved.</param>
+    /// <param name="maxAttempts">The positive maximum number of candidate bodies before generation throws.</param>
+    /// <param name="bankRegistry">The registry used for bank selection and checksum lookup, or null to use the built-in registry.</param>
+    public static Bban GenerateRandom(IbanSpecification specification, Random random,
+        out NationalChecksumStatus checksumStatus, IReadOnlyDictionary<BbanComponent, string>? components = null,
+        bool useRegistry = true, int maxAttempts = 200, BankRegistry? bankRegistry = null) =>
+        GenerateRandom(specification, random, bankRegistry, out checksumStatus, components, useRegistry, maxAttempts);
 
     /// <summary>Chooses a country from the bank registry and generates a constrained BBAN with an explicit national verification outcome.</summary>
     /// <param name="random">The caller-supplied source for country, bank and body selection.</param>
-    /// <param name="specifications">The registry supplying the selected country's format.</param>
-    /// <param name="bankRegistry">The registry defining eligible countries and bank records.</param>
+    /// <param name="specifications">The registry supplying the selected country's format, or null to use the built-in registry.</param>
+    /// <param name="bankRegistry">The registry defining eligible countries and bank records, or null to use the built-in registry.</param>
     /// <param name="checksumStatus">Receives the national verification outcome; unavailable outcomes are not verified.</param>
     /// <param name="components">Optional component constraints applied to the selected country.</param>
     /// <param name="useRegistry">Whether to select an active bank after choosing the country.</param>
     /// <param name="maxAttempts">The positive maximum number of candidate bodies before generation throws.</param>
-    public static Bban GenerateRandom(Random random, IbanSpecificationRegistry specifications, BankRegistry bankRegistry,
+    public static Bban GenerateRandom(Random random, IbanSpecificationRegistry? specifications, BankRegistry? bankRegistry,
         out NationalChecksumStatus checksumStatus, IReadOnlyDictionary<BbanComponent, string>? components = null,
         bool useRegistry = true, int maxAttempts = 200) =>
-        GenerateRandom(Tools.BbanGeneration.ChooseSpecification(random, specifications, bankRegistry, maxAttempts),
-            random, bankRegistry, out checksumStatus, components, useRegistry, maxAttempts);
+        GenerateRandom(Tools.BbanGeneration.ChooseSpecification(random, specifications ?? IbanSpecificationRegistry.Default,
+                bankRegistry ?? BankRegistry.Default, maxAttempts),
+            random, bankRegistry ?? BankRegistry.Default, out checksumStatus, components, useRegistry, maxAttempts);
+
+    /// <summary>Chooses a country from the built-in bank registry and generates a constrained BBAN.</summary>
+    /// <param name="random">The caller-supplied source for country, bank and body selection.</param>
+    /// <param name="checksumStatus">Receives the national verification outcome; unavailable outcomes are not verified.</param>
+    /// <param name="specifications">The registry supplying country formats, or null to use the built-in registry.</param>
+    /// <param name="bankRegistry">The registry defining eligible countries and bank records, or null to use the built-in registry.</param>
+    /// <param name="components">Optional component constraints applied to the selected country.</param>
+    /// <param name="useRegistry">Whether to select an active bank after choosing the country.</param>
+    /// <param name="maxAttempts">The positive maximum number of candidate bodies before generation throws.</param>
+    public static Bban GenerateRandom(Random random, out NationalChecksumStatus checksumStatus,
+        IbanSpecificationRegistry? specifications = null, BankRegistry? bankRegistry = null,
+        IReadOnlyDictionary<BbanComponent, string>? components = null, bool useRegistry = true, int maxAttempts = 200) =>
+        GenerateRandom(random, specifications ?? IbanSpecificationRegistry.Default, bankRegistry ?? BankRegistry.Default,
+            out checksumStatus, components, useRegistry, maxAttempts);
 
     /// <summary>Attempts to parse a BBAN using basic country-code and character validation.</summary>
     /// <param name="countryCode">The BBAN's two-letter country code, or null.</param>
@@ -195,8 +219,8 @@ public sealed class Bban : AccountNumber, IEquatable<Bban>, IComparable<Bban>
 
     /// <summary>Explicitly validates the national checksum, reporting unavailable methods without accepting them as verified.</summary>
     /// <param name="specification">The matching country specification and component positions.</param>
-    /// <param name="bankRegistry">The registry used to select bank-specific checksum methods.</param>
-    public NationalChecksumStatus ValidateNationalChecksum(IbanSpecification specification, BankRegistry bankRegistry) =>
+    /// <param name="bankRegistry">The registry used to select bank-specific checksum methods, or null to use the built-in registry.</param>
+    public NationalChecksumStatus ValidateNationalChecksum(IbanSpecification specification, BankRegistry? bankRegistry = null) =>
         Tools.NationalChecksum.Validate(this, specification, bankRegistry);
 
     /// <summary>Returns a specified BBAN component, or an empty string if its position is absent.</summary>
@@ -217,45 +241,45 @@ public sealed class Bban : AccountNumber, IEquatable<Bban>, IComparable<Bban>
 
     /// <summary>Returns the highest-ranked matching bank from the supplied registry, or null if unknown.</summary>
     /// <param name="specification">The specification defining the bank lookup components.</param>
-    /// <param name="registry">The bank registry to query.</param>
-    public override Bank? FindBank(IbanSpecification specification, BankRegistry registry)
+    /// <param name="registry">The bank registry to query, or null to use the built-in registry.</param>
+    public override Bank? FindBank(IbanSpecification specification, BankRegistry? registry = null)
     {
-        ArgumentNullException.ThrowIfNull(registry);
+        registry ??= BankRegistry.Default;
         return registry.FindBank(CountryCode.Value, GetBankLookupKey(specification));
     }
 
     /// <summary>Returns the highest-ranked available BIC from the supplied registry, or null if unknown.</summary>
     /// <remarks>A mapping does not establish account ownership or payment reachability.</remarks>
     /// <param name="specification">The specification defining the bank lookup components.</param>
-    /// <param name="registry">The bank registry to query.</param>
-    public override string? FindBic(IbanSpecification specification, BankRegistry registry)
+    /// <param name="registry">The bank registry to query, or null to use the built-in registry.</param>
+    public override string? FindBic(IbanSpecification specification, BankRegistry? registry = null)
     {
-        ArgumentNullException.ThrowIfNull(registry);
+        registry ??= BankRegistry.Default;
         return registry.FindBic(CountryCode.Value, GetBankLookupKey(specification));
     }
 
     /// <summary>Returns ranked, distinct BIC candidates, or an empty list when no mapping is available.</summary>
     /// <remarks>Mappings do not establish account ownership or payment reachability.</remarks>
     /// <param name="specification">The specification defining the bank lookup components.</param>
-    /// <param name="registry">The bank registry to query.</param>
-    public override IReadOnlyList<string> GetBicCandidates(IbanSpecification specification, BankRegistry registry)
+    /// <param name="registry">The bank registry to query, or null to use the built-in registry.</param>
+    public override IReadOnlyList<string> GetBicCandidates(IbanSpecification specification, BankRegistry? registry = null)
     {
-        ArgumentNullException.ThrowIfNull(registry);
+        registry ??= BankRegistry.Default;
         var banks = registry.GetBanksByCode(CountryCode.Value, GetBankLookupKey(specification));
         return BankRegistry.GetBicCandidatesForBanks(banks);
     }
 
     /// <summary>Returns BIC or primary-office schemes, or an empty set when participation is unknown.</summary>
     /// <param name="specification">The specification defining the bank lookup components.</param>
-    /// <param name="bankRegistry">The bank registry used to find the BIC.</param>
-    /// <param name="sepaRegistry">The SEPA registry used to look up schemes.</param>
+    /// <param name="bankRegistry">The bank registry used to find the BIC, or null to use the built-in registry.</param>
+    /// <param name="sepaRegistry">The SEPA registry used to look up schemes, or null to use the built-in registry.</param>
     public override IReadOnlySet<SepaScheme> GetSepaSchemes(
         IbanSpecification specification,
-        BankRegistry bankRegistry,
-        SepaRegistry sepaRegistry)
+        BankRegistry? bankRegistry = null,
+        SepaRegistry? sepaRegistry = null)
     {
-        ArgumentNullException.ThrowIfNull(bankRegistry);
-        ArgumentNullException.ThrowIfNull(sepaRegistry);
+        bankRegistry ??= BankRegistry.Default;
+        sepaRegistry ??= SepaRegistry.Default;
         var bic = FindBic(specification, bankRegistry);
         return sepaRegistry.GetSchemesOrEmpty(bic);
     }

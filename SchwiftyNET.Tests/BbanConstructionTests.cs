@@ -43,6 +43,25 @@ public sealed class BbanConstructionTests
         Assert.Equal(original, values.ToArray());
     }
 
+    /// <summary>Checks two-argument and null-registry component construction use the built-in bank registry.</summary>
+    [Fact]
+    public void ComponentConstructionDefaultsToBuiltInBankRegistry()
+    {
+        var specification = IbanSpecificationRegistry.Default.GetSpecification("DE")!;
+        var values = new Dictionary<BbanComponent, string>
+        {
+            [BbanComponent.BankCode] = "37040044",
+            [BbanComponent.AccountCode] = "0532013000"
+        };
+        var expected = Iban.FromComponents(specification, values, BankRegistry.Default);
+
+        Assert.Equal(expected, Iban.FromComponents(specification, values));
+        Assert.Equal(expected, Iban.FromComponents(specification, values, null));
+        Assert.Equal(expected.Bban, Bban.FromComponents(specification, values));
+        Assert.Equal(expected.Bban, Bban.FromComponents(specification, values, null));
+        Assert.Equal("0532013000", values[BbanComponent.AccountCode]);
+    }
+
     /// <summary>Checks Polish overlapping bank/checksum positions independently of input dictionary order.</summary>
     [Fact]
     public void PolishChecksumOverlaysBankDigitAndPreservesAccount()
@@ -59,7 +78,7 @@ public sealed class BbanConstructionTests
         var reversed = values.Reverse().ToDictionary(pair => pair.Key, pair => pair.Value);
         Assert.Equal(Bban.FromComponents(specification, values, registry), Bban.FromComponents(specification, reversed, registry));
         Assert.Equal("10901010", values[BbanComponent.BankCode]);
-        Assert.Throws<NotSupportedException>(() => Bban.FromComponents(specification, values));
+        Assert.Equal(Bban.FromComponents(specification, values, BankRegistry.Default), Bban.FromComponents(specification, values));
     }
 
     /// <summary>Checks exact country repair vectors and preservation of unrelated fields.</summary>
@@ -173,10 +192,8 @@ public sealed class BbanConstructionTests
             var bban = Bban.FromComponents(specification, values, new BankRegistry([]));
             Assert.Equal(supplied == " usd " ? "USD" : currency, bban.GetComponent(specification, BbanComponent.CurrencyCode));
             Assert.Equal(NationalChecksumStatus.NotApplicable, bban.ValidateNationalChecksum(specification, new BankRegistry([])));
-            if (supplied != " usd ")
-            {
-                Assert.Throws<BbanFormatException>(() => Bban.FromComponents(specification, values));
-            }
+            Assert.Equal(supplied == " usd " ? "USD" : currency,
+                Bban.FromComponents(specification, values).GetComponent(specification, BbanComponent.CurrencyCode));
         }
     }
 
@@ -281,7 +298,7 @@ public sealed class BbanConstructionTests
             new BankRegistry([new Bank("DE", "370400440532013000", null, "Composite bank", checksumAlgorithm: "09")])).Value);
         Assert.Throws<ArgumentNullException>(() => Bban.FromComponents(null!, values, ranked));
         Assert.Throws<ArgumentNullException>(() => Bban.FromComponents(german, null!, ranked));
-        Assert.Throws<ArgumentNullException>(() => Bban.FromComponents(german, values, null!));
+        Assert.Equal("DE89370400440532013000", Iban.FromComponents(german, values, null).Value);
         Assert.Throws<ArgumentOutOfRangeException>(() => Bban.FromComponents(german,
             new Dictionary<BbanComponent, string> { [(BbanComponent)999] = "1" }, ranked));
         Assert.Throws<ArgumentException>(() => Bban.FromComponents(german,
