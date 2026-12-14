@@ -268,6 +268,7 @@ public sealed class RegistryLookupTests
         Assert.Equal([local, local], registry.GetBanksByCountry(" z z "));
         Assert.Equal([local, local], registry.GetBanksByCode("zz", "001"));
         Assert.Equal([local, local], registry.GetBanksByBic("aaaazz01xxx"));
+        Assert.Equal([local, local], registry.GetBanksByBic("AAAAZZ01"));
         Assert.Equal([local, local], registry.GetBanksByBic("oldxzz01"));
         Assert.Empty(registry.GetBanksByCountry("XX"));
         Assert.Empty(registry.GetBanksByCode("ZZ", "999"));

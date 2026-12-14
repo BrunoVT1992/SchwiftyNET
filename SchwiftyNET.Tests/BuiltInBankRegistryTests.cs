@@ -7,6 +7,19 @@ namespace SchwiftyNET.Tests;
 
 public sealed class BuiltInBankRegistryTests
 {
+    /// <summary>Checks built-in country enumeration, uniqueness and agreement with every bank record.</summary>
+    [Fact]
+    public void BuiltInCountryEnumerationCoversEveryBankRecord()
+    {
+        var registry = BankRegistry.Default;
+        var countrySet = registry.Countries.ToHashSet(StringComparer.Ordinal);
+
+        Assert.Equal(47, registry.Countries.Count);
+        Assert.Equal(registry.Countries.Count, countrySet.Count);
+        Assert.All(registry.Countries, country => Assert.NotEmpty(registry.GetBanksByCountry(country)));
+        Assert.All(registry.Banks, bank => Assert.Contains(bank.CountryCode.Value, countrySet));
+    }
+
     /// <summary>Checks every enabled IBAN-to-BIC vector from the pinned upstream test_iban.py, including foreign BICs.</summary>
     /// <param name="value">The reference IBAN.</param>
     /// <param name="expectedBic">The reference's canonical BIC.</param>

@@ -27,11 +27,19 @@ Follow `docs\iban-to-bic-proposal.md` and the repository instructions.
    directly readable C# in the library, without JSON, network or Python
    dependencies.
 3. Compare all fields, counts and records with the verified inputs. Report
-   additions, changes, duplicates and removals;
+   additions, changes, duplicates and removals. Block every removal pending
+   explicit recorded owner approval; approval cannot override malformed or
+   incomplete inputs.
 4. Verify deterministic output with two runs, test every applicable country
    and variant, and run `dotnet test SchwiftyNET.slnx`. Document unsupported
    cases. Update the README and workplan without
    checking unfinished acceptance criteria.
+
+For an owner-authorized copied reference, verify files read-only against the
+requested revision's Git blob hashes, allowing only CRLF-to-LF normalization.
+Do not infer its revision from the parent repository or fetch, switch or
+replace the directory. This verifies existing inputs; it does not supply the
+missing reproducible update procedure or establish redistribution rights.
 
 ## Snapshot manifests and implementation details
 

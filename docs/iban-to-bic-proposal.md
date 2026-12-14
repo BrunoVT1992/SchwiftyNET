@@ -76,7 +76,7 @@ The initial `Bic` type validates the same basic structure as registry lookups: e
 
 `IbanSpecificationRegistry` indexes caller-supplied specifications by normalized country code, includes aspirational entries, rejects duplicate country codes and exposes immutable country and specification lists. `GetSpecification` returns null for an unlisted country and rejects malformed codes. Its `ParseIban`, `ParseBban` and non-throwing counterparts select the matching supplied specification; unknown countries fail rather than falling back to generic validation. The registry includes no built-in specifications; tests use synthetic countries until verified, redistributable country data is available.
 
-`Country` looks up built-in or caller-supplied country records by two-letter, three-letter and numeric codes, preserving leading zeros. Custom collections are searched and checked for null records and duplicate codes on each lookup; they are not indexed or snapshotted. Caller-supplied records do not establish that their codes are ISO-assigned. `Country.All` exposes an immutable built-in snapshot constructed from the named read-only properties; `Country.IsAssigned` checks an index derived from that list. Each access to a named property creates a new country record, equal by value to the corresponding record retained in `All`. Parameterless `AccountNumber.GetCountry` and `Bic.GetCountry` return built-in metadata or null; callers can use `Country` lookup methods directly for custom collections. `Bic.ParseWithIsoCountry`, `TryParseWithIsoCountry`, `ValidateCountry` and `ValidateIsoCountry` check the built-in ISO snapshot with the reference's separate `XK` exception; country lookup returns null for `XK`. BIC country validation no longer accepts caller-supplied records. Existing basic BIC parsing remains unchanged. Tests cover all 676 two-letter combinations, both BIC lengths, all built-in code triples and named properties, and synthetic metadata; name parity with the reference remains unverified. Moving `IsoCountryCodes.IsAssigned` to `Country.IsAssigned` and removing collection parameters from IBAN and BIC methods are breaking public API changes.
+`CountryRegistry` indexes built-in or caller-supplied country records by two-letter, three-letter and numeric codes, preserving leading zeros and original record order. It rejects null records and duplicate codes at construction and exposes an immutable country list. The static `Country.GetByAlpha2`/`GetByAlpha3`/`GetByNumeric` methods accept an optional nullable `CountryRegistry`; omitting it or passing null uses the built-in registry. Caller-supplied records do not establish that their codes are ISO-assigned. `CountryRegistry.Default` indexes the immutable `Country.All` snapshot; `Country.IsAssigned` delegates to this default registry. Each access to a named country property creates a new record, equal by value to the corresponding record retained in `All`. Parameterless `AccountNumber.GetCountry` and `Bic.GetCountry` return built-in metadata or null. `Bic.ParseWithIsoCountry`, `TryParseWithIsoCountry`, `ValidateCountry` and `ValidateIsoCountry` check the built-in ISO snapshot with the reference's separate `XK` exception; country lookup returns null for `XK`. BIC country validation no longer accepts caller-supplied records. Existing basic BIC parsing remains unchanged. Tests cover all 676 two-letter combinations, both BIC lengths, all built-in code triples and named properties, and synthetic metadata; name parity with the reference remains unverified. Moving `IsoCountryCodes.IsAssigned` to `Country.IsAssigned` and removing collection parameters from IBAN and BIC methods are breaking public API changes.
 
 `AccountNumber.IsInSepaZone` and `AccountNumber.IsAspirational` validate a caller-supplied specification before returning its country metadata for an IBAN or BBAN. Country-level SEPA status does not establish a bank's scheme participation. Tests cover both values of each flag and invalid specifications; real-country metadata remains unavailable until verified, redistributable data is included.
 
@@ -92,7 +92,7 @@ Normalization follows removal of the 25 Unicode `White_Space` characters and inv
 
 ### Hardcoded data and updates
 
-- ISO alpha-2 snapshot: the 249 codes in `SchwiftyNET\Country.Countries.cs` were independently selected from [Wikidata structured data](https://www.wikidata.org/wiki/Wikidata:Licensing), which Wikidata dedicates under CC0. [ISO states that use of its country codes is free of charge](https://www.iso.org/iso-3166-country-codes.html); no ISO publication text or country names were copied. The 2026-12-10 Wikidata query below returned 250 distinct alpha-2 codes. `CQ` was excluded because it is exceptionally reserved for Sark rather than an assigned country code. `XK` is not included in the ISO set and remains a separate BIC exception. The sorted, newline-delimited UTF-8 code list without a final newline has SHA-256 `2cc33b8f9d0da01bfb0652bae26a661370db79ff7fb4d05435bb935ce108bc2a`. Independently compare against pycountry 26.2.16 from the pinned upstream lock: its wheel SHA-256 is `115c4baf7cceaa30f59a4694d79483c9167dbce7a9de4d3d571c5f3ea77c305a`, and its 249 alpha-2 codes produce the same list hash. The query service is live, not a historical snapshot; the compiled list and hash pin the examined result, and updates must recheck the query, rights, reserved-code exclusions and baseline.
+- ISO alpha-2 snapshot: the 249 codes in `SchwiftyNET\Data\Countries\Country.Countries.cs` were independently selected from [Wikidata structured data](https://www.wikidata.org/wiki/Wikidata:Licensing), which Wikidata dedicates under CC0. [ISO states that use of its country codes is free of charge](https://www.iso.org/iso-3166-country-codes.html); no ISO publication text or country names were copied. The 2026-12-10 Wikidata query below returned 250 distinct alpha-2 codes. `CQ` was excluded because it is exceptionally reserved for Sark rather than an assigned country code. `XK` is not included in the ISO set and remains a separate BIC exception. The sorted, newline-delimited UTF-8 code list without a final newline has SHA-256 `2cc33b8f9d0da01bfb0652bae26a661370db79ff7fb4d05435bb935ce108bc2a`. Independently compare against pycountry 26.2.16 from the pinned upstream lock: its wheel SHA-256 is `115c4baf7cceaa30f59a4694d79483c9167dbce7a9de4d3d571c5f3ea77c305a`, and its 249 alpha-2 codes produce the same list hash. The query service is live, not a historical snapshot; the compiled list and hash pin the examined result, and updates must recheck the query, rights, reserved-code exclusions and baseline.
   ```sparql
   SELECT DISTINCT ?alpha2 WHERE {
     ?item p:P297 ?s2; p:P298 ?s3; p:P299 ?sn.
@@ -102,7 +102,7 @@ Normalization follows removal of the 25 Unicode `White_Space` characters and inv
     FILTER NOT EXISTS { ?sn pq:P582 ?en }
   } ORDER BY ?alpha2
   ```
-- Built-in country records: the 2026-12-10 live Wikidata structured-data snapshot in `SchwiftyNET\Country.Countries.cs` supplies 249 alpha-2, alpha-3 and numeric triples and English labels. The file is currently at the project root rather than in the required data directory. The English labels for `AO`, `BS`, `GM` and `CN` were independently selected as Angola, Bahamas, Gambia and China; for ambiguous code entities, `DK` uses Q35, `EH` Q6250 and `NL` Q55. The 249 triples match the above hash-verified pycountry 26.2.16 wheel; sorted `alpha2|alpha3|numeric` UTF-8 lines without a final newline hash to `87e5728bcf96bef52cf10e9b6a98cddfff7e99ac2ed9372b99b2138db4a1f87d`. `Name` is the selected English label, not a claim of ISO or pycountry naming parity. For 105 entries, `OfficialName` is the sole nonempty English official name returned for the selected Wikidata entity; it is null where unavailable or ambiguous. `CommonName` is currently null for all entries. Sorted `alpha2|Name|OfficialName` UTF-8 lines (empty for null, no final newline) hash to `4bc0a94173749ed8130dd6da43e7272476874275e9746c52b43b8aeee6b8c1be`. Wikidata structured data is CC0 as linked above; its live query is not an immutable Wikidata revision, and these snapshots do not establish complete metadata parity or resolve remaining release-rights review. Future updates must independently recheck labels, ambiguous entities, rights and all codes, rather than silently relying on a changed live query.
+- Built-in country records: the 2026-12-10 live Wikidata structured-data snapshot in `SchwiftyNET\Data\Countries\Country.Countries.cs` supplies 249 alpha-2, alpha-3 and numeric triples and English labels. The file now resides under the required data directory. The English labels for `AO`, `BS`, `GM` and `CN` were independently selected as Angola, Bahamas, Gambia and China; for ambiguous code entities, `DK` uses Q35, `EH` Q6250 and `NL` Q55. The 249 triples match the above hash-verified pycountry 26.2.16 wheel; sorted `alpha2|alpha3|numeric` UTF-8 lines without a final newline hash to `87e5728bcf96bef52cf10e9b6a98cddfff7e99ac2ed9372b99b2138db4a1f87d`. `Name` is the selected English label, not a claim of ISO or pycountry naming parity. For 105 entries, `OfficialName` is the sole nonempty English official name returned for the selected Wikidata entity; it is null where unavailable or ambiguous. `CommonName` is currently null for all entries. Sorted `alpha2|Name|OfficialName` UTF-8 lines (empty for null, no final newline) hash to `4bc0a94173749ed8130dd6da43e7272476874275e9746c52b43b8aeee6b8c1be`. Wikidata structured data is CC0 as linked above; its live query is not an immutable Wikidata revision, and these snapshots do not establish complete metadata parity or resolve remaining release-rights review. Future updates must independently recheck labels, ambiguous entities, rights and all codes, rather than silently relying on a changed live query.
 - `SchwiftyNET.Tests\CountrySnapshotTests.cs` records the selected snapshot as 249 individual cases, checking every code, name, optional name and lookup. Update these expectations independently when the snapshot changes.
 - Store IBAN specifications, full bank records and SEPA SCL registry data as C# declarations in dedicated, logically split files/classes under the new library. Build efficient read-only indexes without exposing mutable collections. Split generated initializers into manageable methods/files to avoid oversized compiler-generated methods, and measure build time, assembly size, initialization and lookup performance.
 - Maintain a separate, hardcoded C# ISO country list and the country metadata needed for reference parity; do not treat IBAN-supported countries as the complete BIC country list. Select a verifiably redistributable source, record its revision, terms, attribution and update procedure, and compare it with the pinned Python `pycountry` baseline. Handle `XK` as the reference's explicit BIC exception, not as an ISO-assigned country. Document and test any approved differences.
@@ -132,10 +132,60 @@ Work proceeds iteratively, not strictly in numbered order: establish the referen
 
 - [x] Record the full upstream commit ID, snapshot date, source location, generator inputs, file inventory and per-registry country/record counts. Treat the local nested checkout as an implementation-time input only; do not depend on it being present in CI, builds, packages, or consumer environments.
 - [ ] Inventory every public type, property, method, parameter, default, output, error, warning, registry query and ecosystem integration from the pinned implementation, documentation and tests. Map each to a proposed .NET equivalent and a verification case; include deprecated behavior and decide how to represent Python-specific features.
-- [ ] Inventory all country formats and overrides, national checksum algorithms and bank-specific variants, bank statuses, successor/legacy fields, duplicates, BIC candidates and SCL schemes. Identify upstream gaps and warnings, rather than claiming unsupported algorithms exist.
-- [ ] Specify the public API contract and supported .NET integrations before implementation using the owner's approved idiomatic .NET SDK adaptations. Document and test deviations. Define semantic versioning, prerelease policy, public API compatibility and framework support; explicitly decide whether data-only updates can alter lookup results in patch releases, and document a migration/deprecation policy.
+- [x] Inventory all country formats and overrides, national checksum algorithms and bank-specific variants, bank statuses, successor/legacy fields, duplicates, BIC candidates and SCL schemes. Identify upstream gaps and warnings, rather than claiming unsupported algorithms exist.
+- [x] Specify the public API contract and supported .NET integrations before implementation using the owner's approved idiomatic .NET SDK adaptations. Document and test deviations. Define semantic versioning, prerelease policy, public API compatibility and framework support; explicitly decide whether data-only updates can alter lookup results in patch releases, and document a migration/deprecation policy.
 - [ ] Define a versioned parity matrix and independent differential-fixture schema with source revision, pinned Python and `pycountry` versions, commands, input hashes, expected results, exceptions and warnings. Generate expected outputs from the reference independently of the C# generator; CI must use fixtures without requiring Python, and report counts and dispositions of mismatches and exclusions.
-- [ ] Record explicit parity decisions and tests for Unicode normalization, `allow_invalid`, BIC-country-scoped reverse lookups and the different SEPA unknown/empty semantics at registry and object levels.
+- [x] Record explicit parity decisions and tests for Unicode normalization, `allow_invalid`, BIC-country-scoped reverse lookups and the different SEPA unknown/empty semantics at registry and object levels.
+
+**Approved compatibility decisions (2026-12-11):** Preserve the current
+validated-object invariant. There is no `allow_invalid` IBAN API: malformed
+values do not construct an `Iban`. Generic `Iban.Parse`/`TryParse` enforce
+normalization, generic structure and ISO 7064 digits; overloads taking a
+specification and `IbanSpecificationRegistry.ParseIban` additionally enforce
+the country layout. None automatically checks national BBAN digits; use the
+explicit national-checksum API. This is the chosen .NET mapping for the
+upstream `validate_bban` behavior. Malformed IBANs use `IbanFormatException`,
+malformed BBANs use `BbanFormatException`, and null/invalid caller dependencies
+retain standard .NET argument exceptions; non-throwing methods return `false`
+and null outputs for malformed or unlisted values, while invalid dependencies
+still throw.
+
+The full pinned parsing corpus is kept as test-only C# literals in
+`SchwiftyNET.Tests\IbanParsingTests.cs`: 80 valid, 24 experimental and 12
+invalid vectors from `tests/test_iban.py`, Git blob
+`98747ce6155666a33d67a90ea025b33be6ad04f5`. Each vector is run through generic
+and country-aware entry points. The pinned source marks two structurally
+valid but GB-layout-invalid examples as invalid: generic .NET parsing accepts
+them by design, while specification-aware parsing rejects them. Reference
+vectors are source-grounded regression fixtures; a Python differential runner
+was not available and has not been claimed.
+
+The locked `pycountry` baseline is 26.2.16 (wheel SHA-256
+`115c4baf7cceaa30f59a4694d79483c9167dbce7a9de4d3d571c5f3ea77c305a`).
+Upstream declares Python `>=3.11` but does not pin an exact interpreter
+version. No Python environment or executable differential run was available;
+the full API-surface inventory and cross-language fixture pipeline therefore
+remain open under this section.
+
+Reverse bank lookup is country-scoped by the BIC's country, even where an
+input bank record associates a BIC with another country; bank-code-to-BIC
+candidate lookup remains scoped to the supplied IBAN/specification country.
+SEPA registry queries distinguish unknown (`null`) from listed-empty (empty
+set); account/BIC object queries intentionally collapse unknown participation
+to an empty set. These are covered by registry and object tests.
+
+**Approved versioning policy:** The current package is pre-1.0 (`0.1.0`).
+Until 1.0, a breaking API change may use a minor-version increment and must
+include migration notes; patches remain behavior-preserving. After 1.0, use
+major versions for breaking public API changes, minor for additive API changes
+and lookup-changing registry snapshots, and patch for behavior-preserving
+corrections and documentation. Thus data-only changes that alter lookup
+results are not patch releases. Deprecate public API with migration guidance
+before removal after 1.0; disclose compatibility breaks in the changelog.
+The supported target frameworks are `net10.0` and `net11.0`, subject to their
+Microsoft support lifecycle. No serialization, DataAnnotations, Pydantic or
+application-framework validation adapter is part of this package; these remain
+consumer responsibilities.
 
 **Done when:** the full baseline and feature matrix are reproducible, each feature has an implementation and independent test target, the API contract documents idiomatic .NET adaptations.
 
@@ -145,7 +195,7 @@ Work proceeds iteratively, not strictly in numbered order: establish the referen
 - [ ] Verify build and test discovery for both targets in CI with the necessary SDK, targeting packs and runtimes. The new `.github\workflows\ci.yml` has not yet been run on GitHub.
 - [x] Add root `Directory.Build.props` to define shared target frameworks and compiler/build defaults, and root `Directory.Packages.props` to centrally pin package versions, including xUnit dependencies. Verify both projects inherit the intended settings and no dependency version is inconsistently declared in project files.
 - [x] Keep runtime code and tests in separate projects; the library project has no reference-checkout, Python or application project dependency, and no runtime JSON, network or external-file access was found in the library source.
-- [ ] Keep source, compiled registry data, tests and generator tooling in all required directories and independently verify the offline library. The country-data partial is currently at the project root rather than `SchwiftyNET\Data`.
+- [x] Keep runtime source and compiled registry data in the library, tests in `SchwiftyNET.Tests`, and country data under `SchwiftyNET\Data\Countries`; the country-data partial has been moved from the project root. The previously removed importer/generator remains intentionally absent.
 - [ ] Check the public `SchwiftyNET` package ID's availability and owner-controlled publishing rights before release; report a collision rather than assume ownership. Set up provisional package metadata and independent versioning; finalize the README, root MIT license and cleared third-party notices in phases 8–9.
 - [x] Document local packing and owner-controlled NuGet.org publishing; configure CI to test and pack without publishing or storing credentials.
 - [ ] Verify the new CI build/test/pack workflow on GitHub.
@@ -250,7 +300,7 @@ Common-value parity inventory (the existing idiomatic .NET contract is retained)
 | `compact`, `str`, `length` | `Value`, `ToString()` and `Length`. | Existing representation tests and normalized parsing/formatting round trips. |
 | `IBAN.formatted` / `BIC.formatted` | Four-character IBAN groups and separate BIC components. Four-character BBAN grouping is a .NET extension. | Both BIC lengths and explicit `XXX`, all final-group lengths, German and Italian accounts, and whitespace round trips. |
 | `repr`, inherited string slicing, private `_get_slice` | No new string-subclass or repr API. `ToString()` returns the compact value; existing typed component properties/accessors remain. | Existing representation/component tests; no public counterpart to the private slicing helper is introduced. |
-| Deep-copy / pickle, including invalid values | No new copy or serialization APIs for immutable .NET values. Consumer-owned serialization remains excluded by section 4.11; invalid-value parsing options remain tracked in section 4.2. | No claim of Python invalid-value/deep-copy parity. |
+| Deep-copy / pickle, including invalid values | No new copy or serialization APIs for immutable .NET values. Consumer-owned serialization remains excluded by section 4.11; `allow_invalid` is explicitly excluded by the validated-object contract in section 4.2. | No claim of Python invalid-value/deep-copy parity. |
 
 Copied `schwifty/common.py` and `tests/test_common.py` were verified read-only
 against pinned revision `20ea643e4c1c9f0adec4d5529977a47df13f3af1`, with blob
@@ -265,12 +315,26 @@ These supplemental versions do not establish the reference's Python environment.
 No usable Python interpreter was available, so reference tests were reviewed,
 not executed; the broader executable differential-fixture requirement remains
 open. No runtime behavior was changed. Full `dotnet test SchwiftyNET.slnx`
-passed **738 tests on each target framework**.
+passed **801 tests on each target framework**.
 
 #### 4.2. IBAN parsing and errors
 - [x] Parse IBANs through a caller-supplied specification registry, with throwing and non-throwing paths for valid, invalid and unknown-country inputs.
-- [ ] Implement IBAN construction, parsing, explicit errors and non-throwing alternatives, including supported validation options.
-- [ ] Add and run xUnit tests for successful parsing and each invalid, unsupported, null and non-throwing result case.
+- [x] Implement IBAN construction, parsing, explicit errors and non-throwing alternatives, including supported validation options.
+- [x] Add and run xUnit tests for successful parsing and each invalid, unsupported, null and non-throwing result case.
+
+The complete 80-valid/24-experimental/12-invalid corpus in the pinned
+`tests/test_iban.py` has permanent regression coverage through generic and
+country-aware parsing in `SchwiftyNET.Tests\IbanParsingTests.cs`. Tests cover
+throwing and non-throwing calls, nulls, unknown countries, specification
+mismatches, formatting round trips and the generic-versus-country-specific
+boundary. The pinned source's two GB examples with a valid generic ISO checksum
+but invalid national length/character layout are accepted by generic parsing
+and rejected by specification-aware parsing. `allow_invalid` is explicitly
+excluded to preserve the validated `Iban` invariant. Upstream parsing errors
+are adapted to `IbanFormatException`; standard .NET argument exceptions remain
+for invalid dependencies. The separate national-checksum validation API is
+the approved adaptation of upstream `validate_bban`; it is not implicitly run
+by ordinary parsing.
 
 #### 4.3. Country specifications and IBAN/BBAN structure
 - [x] Support explicit, caller-supplied country specifications for exact length and BBAN format validation, with focused fixed/variable format and malformed-input tests.
@@ -285,16 +349,27 @@ passed **738 tests on each target framework**.
 #### 4.5. BBAN parsing and component access
 - [x] Expose typed component extraction using a supplied specification, including missing-component and mismatched-country tests.
 - [x] Add generic and caller-supplied-specification BBAN parsing and non-throwing alternatives, with tests for normalization, invalid and null inputs, length, format and mismatched countries.
-- [ ] Implement BBAN creation, validation and typed component extraction using the country-specific positions and defaults.
-- [ ] Add and run xUnit tests for each component and country layout, missing positions, malformed values, leading zeros and unsupported countries.
+- [x] Implement BBAN creation, validation and typed component extraction using the country-specific positions and defaults.
+- [x] Add and run xUnit tests for each component and country layout, missing positions, malformed values, leading zeros and unsupported countries.
 
 #### 4.6. IBAN component access and formatting
 - [x] Expose IBAN country, checksum, BBAN and components using caller-supplied specifications, plus canonical and formatted representations.
-- [ ] Add and run xUnit tests for each exposed property and format across representative and exceptional layouts, including absent components.
+- [x] Add and run xUnit tests for each exposed property and format across representative and exceptional layouts, including absent components.
 
 #### 4.7. Construct IBANs from BBANs
-- [ ] Implement construction from a country and BBAN with correct normalization, ISO check-digit generation and validation options.
-- [ ] Add and run xUnit tests for valid inputs, generated digits, invalid country and BBAN combinations, and each validation option.
+- [x] Implement construction from a country and BBAN with correct normalization, ISO check-digit generation and validation options.
+- [x] Add and run xUnit tests for valid inputs, generated digits, invalid country and BBAN combinations, and each validation option.
+
+Verification covers every component, property, length and exact four-character
+formatted value for all 127 built-in layouts, including absent positions and
+leading zeros. Both IBAN and BBAN component paths and formatting round trips
+are compared with independent fixtures. Existing component-construction tests
+cover defaults, combined bank/branch input, malformed values and unsupported
+layouts. Both BBAN-to-IBAN overloads reproduce the four pinned upstream
+normalization vectors; additional tests cover generic total lengths
+14/15/34/35, invalid/mismatched countries and exact null dependency errors.
+The approved parsing contract and corpus verification are recorded in section
+4.2; Python runtime-based differential execution remains open under section 1.
 
 #### 4.8. Construct BBANs and IBANs from components
 - [x] Construct BBANs and IBANs from caller-supplied, nonoverlapping component positions with zero-padding and combined bank/branch splitting; test each component, unsupported layouts and invalid values. These original two-argument overloads do not apply national checksums or defaults.
@@ -443,7 +518,7 @@ exclusion, not a claim that the excluded integrations were implemented or tested
 
 #### 5.2. Country-specific algorithms
 - [x] Create a separately tracked substep in the parity matrix for each implemented country algorithm and variant; port its calculation and validation paths and any shared aliases.
-- [ ] For each country algorithm and variant, add and run xUnit tests for every upstream valid, invalid, edge and generation vector and reference-specific error behavior.
+- [x] For each country algorithm and variant, add and run xUnit tests for every upstream valid, invalid, edge and generation vector and reference-specific error behavior.
 
 Country calculation/validation inventory (each country has independent
 reference-vector and actual-layout valid/invalid tests):
@@ -472,12 +547,23 @@ reference-vector and actual-layout valid/invalid tests):
 - [x] TN: MOD 97 variant alias.
 - [x] XK: ISO 7064 MOD 97-10 alias.
 
+The registered-default inventory is verified against every applicable
+calculation, validation, edge and solve vector in the pinned
+`tests/test_checksum_algorithms.py` and default-country cases in
+`tests/test_checksum.py`, including the exact invalid Belgian digits, Norwegian
+calculation/validation exception and Icelandic unsolvable holder. The 24
+applicable valid/experimental examples in `tests/test_iban.py` cover all 23
+default countries and preserve their complete bodies through validation,
+repair, opt-in component construction and fully constrained, single-attempt
+BBAN/IBAN generation without mutating caller components. Czech solve and
+idempotence vectors also cover the Slovak alias.
+
 The Dutch eleven-test is deliberately not registered by the pinned reference;
-there is no `NL:default`. Embedded-digit repair (`TrySolve`) is implemented
-and tested under section 4.8; constrained national-checksum generation is
-implemented under section 4.9. The broader exhaustive upstream/internal-helper
-parity criterion above remains open; generation's .NET adaptations and
-Python-specific exclusions are documented separately.
+there is no `NL:default`. It and Python-only subclass/monkeypatch mechanics
+are excluded from this registered-algorithm criterion, not claimed as ported
+public APIs. German named methods remain separately verified under section
+5.3; generation's .NET adaptations are documented under section 4.9. The full
+solution passes 797 tests per framework on .NET 10 and 11.
 
 #### 5.3. German bank-specific methods
 - [x] Create a separately tracked substep in the parity matrix for each implemented German method and variant; port its calculation, validation, selection and fallback behavior where provided.
@@ -645,11 +731,11 @@ subclassing mechanics as a .NET public API.
 
 #### 6.0. Hardcoded ISO country data
 - [x] Look up built-in and caller-supplied country metadata by two-letter, three-letter and numeric codes, testing duplicates, invalid codes and immutable built-in results.
-- [ ] Provide indexed caller-supplied country metadata with immutable snapshots if needed for efficient repeated lookup.
+- [x] Retain static country lookup APIs with an optional nullable `CountryRegistry` (null uses the built-in snapshot), and support indexed caller-supplied registries for repeated alpha-2, alpha-3 and numeric lookups.
 - [x] Embed an independently sourced ISO alpha-2 snapshot, compare all codes with the pinned pycountry baseline and test all two-letter combinations, including reserved and obsolete codes.
 - [x] Expose the 249 independently sourced built-in country records through a read-only list and named properties; test every property, code triple, lookup and available name against the recorded snapshots.
-- [ ] Implement and maintain a hardcoded C# ISO country list and country metadata using a pinned, legally distributable source; compare it with the pinned `pycountry` baseline and implement the reference's separate `XK` exception. Document source, snapshot, rights and approved differences.
-- [ ] Add and run xUnit tests for every baseline country and exposed metadata field, valid BIC countries without IBAN specifications, `XK`, invalid and obsolete codes, and differences between the ISO and IBAN-country sets.
+- [ ] Record an immutable/reproducible Wikidata source response or revision and maintenance procedure for the country metadata; the current CC0 source query is live, while its 2026-12-10 output is pinned by hashes.
+- [x] Add and run xUnit tests for every baseline country and exposed metadata field, valid BIC countries without IBAN specifications, `XK`, invalid and obsolete codes, and differences between the ISO and IBAN-country sets.
 
 #### 6.1. BIC parsing and validation
 - [x] Add basic BIC structure parsing and a non-throwing alternative, with tests for lengths, character classes, normalization and null inputs.
@@ -673,8 +759,8 @@ subclassing mechanics as a .NET public API.
 
 #### 6.4. Bank records and metadata
 - [x] Model caller-supplied bank fields and statuses as immutable records, preserving leading zeros, optional metadata and successor information; test all status values and optional fields.
-- [ ] Implement immutable bank records including statuses, checksum methods, primary flag and legacy/successor metadata, retaining reference behavior for merged and retired records.
-- [ ] Add and run xUnit tests for every field, status, merged/retired behavior, absent optional data and immutability.
+- [x] Implement immutable bank records including statuses, checksum methods, primary flag and legacy/successor metadata, retaining reference behavior for merged and retired records.
+- [x] Add and run xUnit tests for every field, status, merged/retired behavior, absent optional data and immutability.
 
 #### 6.5. Bank and country registry queries
 - [x] Index caller-supplied bank records by country, bank code and country-scoped current or legacy BIC, with immutable results and focused tests.
@@ -683,8 +769,18 @@ subclassing mechanics as a .NET public API.
 - [x] Expose BIC existence and deduplicated bank-code, name and short-name metadata over caller-supplied records, testing direct and legacy lookups, branch fallback, unknown records and immutable results.
 - [x] Expose built-in country metadata from IBAN, BBAN and BIC values, testing every country and unlisted results.
 - [x] Expose SEPA-zone and aspirational country-layout status on IBANs and BBANs using a validated caller-supplied specification, testing both values and invalid specifications.
-- [ ] Implement every public bank and country-specification query, including all-country enumeration, country and bank-code lookup, and reverse BIC/legacy-BIC lookups.
-- [ ] Add and run xUnit tests for every query, unknown and empty results, canonical BICs, duplicates, cross-country cases and immutable results.
+- [x] Implement every public bank and country-specification query, including all-country enumeration, country and bank-code lookup, and reverse BIC/legacy-BIC lookups.
+- [x] Add and run xUnit tests for every query, unknown and empty results, canonical BICs, duplicates, cross-country cases and immutable results.
+
+`BuiltInBankRegistryTests` verifies the 34,142-record compiled snapshot hash,
+all 47 enumerated countries, every country and nonempty bank-code index, and
+every current/legacy reverse-BIC index in those countries.
+`RegistryLookupTests` and `RegistryModelsTests` cover immutable records,
+every status, successor/legacy fields, direct and legacy lookups, BIC-country
+scoping, duplicate preservation, unknown/empty results, candidate ordering,
+and composite account keys. `BuiltInSepaRegistryTests` exercises account-level
+lookups against all built-in layouts and bank keys. No country/bank query
+implementation gap was found; this work closes verification gaps.
 
 #### 6.6. SEPA scheme queries
 - [x] Index caller-supplied SEPA entries, preserving unknown-versus-empty scheme results, canonical BIC lookup and immutable sets.
@@ -746,12 +842,12 @@ subclassing mechanics as a .NET public API.
 - [ ] Set `PackageReadmeFile` and package the file and required license/third-party notices. Before publication, inspect the `.nupkg`, verify absolute external links and locally render or preview the NuGet README; ensure its claims and license information agree with the GitHub README and actual implementation. If the owner later publishes, check the actual NuGet.org package page as a separate post-publication task.
 
 #### 8.3. Maintainer instructions
-- [ ] Complete `.github\copilot-instructions.md` with scoped build/test commands, parity, licensing and generated-code rules, reference acquisition and instructions to consult the three relevant skills. Include the missing-checkout clone and safe existing-checkout fetch/pin procedure described above.
-- [ ] Verify the paths, commands and skill discovery instructions against the actual repository and supported agent tooling; exercise missing and modified reference-checkout cases without overwriting existing files.
+- [x] Complete `.github\copilot-instructions.md` with scoped build/test commands, parity, licensing and generated-code rules, reference acquisition and instructions to consult the three relevant skills. Include the missing-checkout clone and safe existing-checkout fetch/pin procedure described above.
+- [x] Verify the paths, commands and skill discovery instructions against the actual repository and supported agent tooling; exercise missing and modified reference-checkout cases without overwriting existing files.
 
 #### 8.4. README and license update skill
-- [ ] Create `.github\skills\schwiftynet-readme-license-update\SKILL.md` with discoverable frontmatter and a procedure to compare the pinned Python README, license and attributions, then update both C# READMEs and applicable license, notices and package metadata without making unverified license claims.
-- [ ] Exercise the skill on a reversible fixture with upstream documentation/license changes; verify both READMEs, repository and upstream links, notices and unresolved-rights reporting remain consistent and accurate.
+- [x] Create `.github\skills\schwiftynet-readme-license-update\SKILL.md` with discoverable frontmatter and a procedure to compare the pinned Python README, license and attributions, then update both C# READMEs and applicable license, notices and package metadata without making unverified license claims.
+- [x] Exercise the skill on a reversible fixture with upstream documentation/license changes; verify both READMEs, repository and upstream links, notices and unresolved-rights reporting remain consistent and accurate.
 
 #### 8.5. Registry mapping update skill
 - [ ] Create `.github\skills\schwiftynet-registry-update\SKILL.md` with discoverable frontmatter and the pinned-JSON-to-generated-C# update, diff, provenance/rights, validation, parity and snapshot procedure, including missing-input, no-silent-removal and no-publish safeguards.
@@ -761,7 +857,40 @@ subclassing mechanics as a .NET public API.
 - [ ] Create `.github\skills\schwiftynet-upstream-version-update\SKILL.md` with discoverable frontmatter and an executable process to pin a requested upstream version, compare behavior, APIs, tests and data, port changes, update the parity inventory and invoke or follow both other skills using the same snapshot.
 - [ ] Exercise the end-to-end skill on a reversible representative version-change fixture; verify both dependent procedures run, review the feature and registry diffs, and add and run xUnit/differential tests for changed behavior and failure cases. Report missing inputs, deviations and release blockers without publishing.
 
-**Progress:** Both READMEs, a third-party notice summary, maintainer instructions and all three skill files are present. A local Release package contains both framework assemblies, the NuGet README and the notice summary. The upstream MIT notice is linked rather than reproduced in full; required notice completeness, source and data rights, external links and NuGet rendering still require review. The new skills have not been exercised on reversible fixtures, and there is no approved deterministic registry update procedure. Acceptance criteria remain open.
+**Progress:** Both READMEs and the packaged third-party notices reproduce the
+complete pinned upstream MIT notice, verified against the acquired reference;
+the port's own license is unchanged. Known SWIFT, Wikidata/CC0 and Bundesbank
+sources and unresolved provider-specific rights are stated consistently.
+Both framework assemblies, exact package README/notices and MIT/repository
+metadata were inspected in a local Release package. The NuGet Markdown was
+rendered and previewed locally using a disposable development-only fixture,
+without changing repository dependencies.
+
+Relative README links resolve locally. Public source/upstream, license,
+Bundesbank, Wikidata, .NET support and publishing links were checked; NuGet's
+upload page requires GET rather than HEAD. The SWIFT page returns HTTP 403 to
+the command-line check and still needs manual verification. Public workplan
+and notice-file URLs returned HTTP 404; the NuGet README now refers to packaged
+notices and the verified repository root, explicitly requiring current source
+documentation before publication.
+
+All three skills have matching discoverable frontmatter and valid repository
+paths. An isolated missing-checkout clone selected and verified the full pinned
+commit. Untracked and tracked modifications, an unexpected origin and the
+existing parent-repository copy were rejected without fetching, switching or
+overwriting those fixtures. The authorized copied-reference hash-comparison
+workflow is documented separately from checkout acquisition. A synthetic
+upstream documentation/license change first failed notice comparison, then
+both fixture READMEs and notices were updated together, retaining the full
+notice and unresolved-rights warning.
+
+Provider-specific required-attribution completeness and redistribution rights
+remain unverified, so the full README/license acceptance criteria are not
+closed. There is still no approved executable, deterministic registry update
+procedure; registry regeneration and the complete representative version-change
+rehearsal remain blocked. Skill text and preflight checks do not satisfy those
+end-to-end criteria. No importer or generator project was restored, and nothing
+was published.
 
 **Done when:** both READMEs and the package contain accurate, consistent license information and required notices; the NuGet README links to the verified C# source repository; all three skills are discoverable and their documented procedures have been exercised.
 

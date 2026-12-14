@@ -7,9 +7,10 @@ release are not yet complete; see the [workplan](docs/iban-to-bic-proposal.md).
 ## Current coverage
 
 The library provides generic IBAN and BBAN parsing, ISO 7064 check digits,
-BIC structure and optional country validation, and 249 built-in country
-records. Country layouts, bank records and SEPA participation can be supplied
-by the caller for format validation and lookups. The library currently
+BIC structure and optional country validation, and 249 built-in country records
+indexed through `CountryRegistry.Default`. Country layouts, bank records and
+SEPA participation can be supplied by the caller for format validation and
+lookups. The library currently
 includes 34,142 built-in bank records across 47 countries through
 `BankRegistry.Default`, and 127 country/territory layouts through
 `IbanSpecificationRegistry.Default`, including 22 aspirational specifications.
@@ -20,6 +21,16 @@ Generic IBAN validation does not
 check a country's layout. BIC validation does not prove assignment or
 reachability. Mappings may be missing, ambiguous or stale; none proves account
 ownership.
+
+`Iban.Parse` validates generic structure and ISO 7064 check digits.
+`Iban.Parse(value, specification)` and
+`IbanSpecificationRegistry.Default.ParseIban(value)` additionally validate
+the country's BBAN layout. Parsing does not implicitly validate national
+checksums; call `ValidateNationalChecksum` explicitly. Invalid IBANs cannot
+be represented as `Iban` values; there is no unchecked `allow_invalid` mode.
+Throwing malformed-input paths use `IbanFormatException`, while `TryParse`
+returns `false` with a null result. Null or invalid dependencies still report
+standard argument exceptions.
 
 Serialization adapters, DataAnnotations attributes and framework model validation
 are consumer-application responsibilities, intentionally outside the library.
@@ -55,6 +66,13 @@ uses the **IBAN Registry (TXT)** download from
 The reference's [IBAN registry notes](https://github.com/mdomke/schwifty/blob/20ea643e4c1c9f0adec4d5529977a47df13f3af1/schwifty/iban_registry/README.md)
 also identify the SWIFT specification as its source. Its bank and SEPA
 registries use other sources, as described in the workplan.
+
+Country metadata was independently selected from
+[Wikidata structured data under CC0](https://www.wikidata.org/wiki/Wikidata:Licensing).
+The SCL snapshot comes from the
+[Bundesbank directory](https://www.bundesbank.de/en/tasks/payment-systems/rps/sepa-clearer/scl-directory/scl-directory-626672).
+Bank inputs have multiple country-specific providers; their required notices
+and redistribution terms remain under review in the third-party notices.
 
 SWIFT describes its registry as downloadable free of charge. Availability
 alone does not establish redistribution terms. The upstream project is
@@ -245,6 +263,14 @@ and packs the library without publishing it. To create a local package, run
 package is not release-ready while the workplan's legal and parity gates remain
 open. The C# project is licensed under the [MIT license](LICENSE).
 
+Tests verify components, common properties, exact four-character formatting
+and BBAN-to-IBAN construction across all 127 built-in layouts. Registered
+default national algorithms are checked against upstream calculation,
+validation and repair vectors, plus all 24 applicable upstream example IBANs
+through validation, construction and fully constrained generation. The
+unregistered Dutch eleven-test and Python-only object mechanics are excluded
+from that registered-algorithm coverage; parsing-option decisions remain open.
+
 For maintenance, follow the
 [registry update](.github/skills/schwiftynet-registry-update/SKILL.md),
 [README and license update](.github/skills/schwiftynet-readme-license-update/SKILL.md),
@@ -269,6 +295,34 @@ documents the data layout and verification requirements. There is currently
 no executable registry import/update procedure; a future data update must
 re-establish one using verified inputs, deterministic output, reviewed diffs
 and the workplan's removal-approval procedure.
+
+## Upstream software license
+
+The following notice covers the schwifty software adaptations, not permission
+to redistribute every underlying registry dataset. The C# port retains its
+separate [MIT license](LICENSE).
+
+The MIT License (MIT)
+
+Copyright (c) 2021 Martin Domke
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
 ## Publishing
 

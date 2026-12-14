@@ -25,10 +25,16 @@ if (Bic.TryParse("COBADEFF", out var bic))
 ```
 
 Generic IBAN parsing checks structure and ISO 7064 check digits, not a
-country-specific layout. BIC parsing checks structure, not whether a BIC is
-assigned. For an ISO-country check, call `bic.ValidateCountry()`; strict BIC
-prefix validation is separately available. `Parse` throws on malformed input;
-`TryParse` returns `false`. Neither proves account ownership or payment
+country-specific layout. `Iban.Parse(value, specification)` and
+`IbanSpecificationRegistry.Default.ParseIban(value)` additionally validate
+the country layout. Neither parsing path implicitly validates national
+checksums; call `ValidateNationalChecksum` explicitly. Invalid IBANs cannot be
+represented as `Iban` values; there is no unchecked `allow_invalid` mode.
+Malformed IBANs throw `IbanFormatException`; the non-throwing methods return
+`false` and a null result. Invalid caller dependencies use standard argument
+exceptions. BIC parsing checks structure, not whether a BIC is assigned. For
+an ISO-country check, call `bic.ValidateCountry()`; strict BIC prefix validation
+is separately available. Neither proves account ownership or payment
 reachability. Avoid logging full account numbers.
 
 Inputs remove the 25 Unicode `White_Space` characters and use invariant .NET
@@ -109,12 +115,26 @@ Candidate lists can be empty or ambiguous, and supplied mappings may be stale.
 Serialization adapters, DataAnnotations attributes and framework model validation
 are intentionally consumer-application responsibilities. Use the library's string
 converters and parsing/validation APIs when implementing them.
-The library does contain 249 independently sourced country records. Normal
-runtime use does not require Python or a network service.
+`CountryRegistry.Default` indexes all 249 built-in country records by
+alpha-2, alpha-3 and numeric code. Create a `CountryRegistry` from
+caller-supplied records for repeated lookups without changing the built-in
+snapshot:
+
+```csharp
+var countries = CountryRegistry.Default;
+var belgium = countries.GetByAlpha2("BE");
+var country = countries.GetByNumeric("056");
+```
+
+The static `Country.GetByAlpha2`/`GetByAlpha3`/`GetByNumeric` methods accept an
+optional `CountryRegistry`; omitting it or passing null uses the built-in
+registry. Use a caller-supplied registry for lookups against custom country
+records. Normal runtime use does not require Python or a network service.
 Bank, IBAN-specification and SCL C# sources are compiled into the library. The development
 CLI has been removed. See the
-[maintenance guidance](https://github.com/BrunoVT1992/SchwiftyNET#registry-snapshot-maintenance)
-for future registry updates.
+[source repository](https://github.com/BrunoVT1992/SchwiftyNET)
+for future maintenance guidance. No executable registry import/update
+procedure is currently provided.
 
 ## National checksums
 
@@ -205,8 +225,42 @@ The C# project is [MIT licensed](https://github.com/BrunoVT1992/SchwiftyNET/blob
 Its Python reference is [schwifty](https://github.com/mdomke/schwifty),
 pinned for the current work to commit `20ea643e4c1c9f0adec4d5529977a47df13f3af1`;
 see the [upstream MIT license](https://github.com/mdomke/schwifty/blob/20ea643e4c1c9f0adec4d5529977a47df13f3af1/LICENSE).
-See the [third-party notices](https://github.com/BrunoVT1992/SchwiftyNET/blob/main/THIRD-PARTY-NOTICES.md)
-and [workplan](https://github.com/BrunoVT1992/SchwiftyNET/blob/main/docs/iban-to-bic-proposal.md)
-for country-data provenance, unresolved third-party rights, limitations and
-release gates. The upstream software license does not automatically cover
-its third-party registry data.
+The package includes `THIRD-PARTY-NOTICES.md` with country-data provenance,
+unresolved third-party rights, limitations and release gates. Before
+publication, ensure the
+[public source repository](https://github.com/BrunoVT1992/SchwiftyNET)
+contains the current development workplan and notices. The upstream software
+license does not automatically cover its third-party registry data.
+
+Country metadata was independently selected from
+[Wikidata structured data under CC0](https://www.wikidata.org/wiki/Wikidata:Licensing).
+IBAN formats identify [SWIFT's IBAN registry](https://www.swift.com/standards/data-standards/iban-international-bank-account-number)
+as their source; SCL participation identifies the
+[Bundesbank directory](https://www.bundesbank.de/en/tasks/payment-systems/rps/sepa-clearer/scl-directory/scl-directory-626672).
+Bank inputs have multiple country-specific providers. Provider-specific
+notices and redistribution rights remain under review; the package must not
+be published until those release gates are cleared.
+
+### Upstream software license
+
+The MIT License (MIT)
+
+Copyright (c) 2021 Martin Domke
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

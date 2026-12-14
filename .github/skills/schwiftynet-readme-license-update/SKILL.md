@@ -28,6 +28,12 @@ with `git -C schwifty-python checkout --detach --no-overwrite-ignore <commit>`
 and verify `git -C schwifty-python rev-parse HEAD`. Stop if it cannot be
 obtained or selecting it would overwrite files.
 
+An owner-authorized copied reference may instead be inspected read-only after
+its files match the requested revision's Git blob hashes, allowing only
+CRLF-to-LF normalization. It is not a checkout: do not infer its revision from
+the parent repository or fetch, switch or replace that directory. A refresh
+requiring a checkout must follow the acquisition procedure above.
+
 ## Update and verification
 
 1. Compare the pinned upstream README, license and data-source attribution

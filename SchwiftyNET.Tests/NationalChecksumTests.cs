@@ -6,6 +6,106 @@ namespace SchwiftyNET.Tests;
 
 public sealed class NationalChecksumTests
 {
+    /// <summary>Checks every upstream IBAN example with a registered default algorithm through validation, repair and generation.</summary>
+    /// <param name="reference">The independently supplied valid or experimental upstream IBAN.</param>
+    [Theory]
+    [InlineData("BA39 1290 0794 0102 8494")]
+    [InlineData("BE68 5390 0754 7034")]
+    [InlineData("CZ65 0800 0000 1920 0014 5399")]
+    [InlineData("CZ94 5500 0000 0010 1103 8930")]
+    [InlineData("EE38 2200 2210 2014 5685")]
+    [InlineData("FI21 1234 5600 0007 85")]
+    [InlineData("FR14 2004 1010 0505 0001 3M02 606")]
+    [InlineData("IS14 0159 2600 7654 5510 7303 39")]
+    [InlineData("IT60 X054 2811 1010 0000 0123 456")]
+    [InlineData("XK05 1212 0123 4567 8906")]
+    [InlineData("MK07 2501 2000 0058 984")]
+    [InlineData("MR13 0002 0001 0100 0012 3456 753")]
+    [InlineData("MC58 1122 2000 0101 2345 6789 030")]
+    [InlineData("ME25 5050 0001 2345 6789 51")]
+    [InlineData("NO93 8601 1117 947")]
+    [InlineData("PL61 1090 1014 0000 0712 1981 2874")]
+    [InlineData("PT50 0002 0123 1234 5678 9015 4")]
+    [InlineData("RS35 2600 0560 1001 6113 79")]
+    [InlineData("SM86 U032 2509 8000 0000 0270 100")]
+    [InlineData("SK31 1200 0000 1987 4263 7541")]
+    [InlineData("SI56 1910 0000 0123 438")]
+    [InlineData("ES91 2100 0418 4502 0005 1332")]
+    [InlineData("TL38 0080 0123 4567 8910 157")]
+    [InlineData("TN59 1000 6035 1835 9847 8831")]
+    public void EverySourceDefaultCountryExamplePreservesItsNationalChecksum(string reference)
+    {
+        var expected = reference.Replace(" ", "", StringComparison.Ordinal);
+        var iban = IbanSpecificationRegistry.Default.ParseIban(reference);
+        var specification = IbanSpecificationRegistry.Default.GetSpecification(iban.CountryCode.Value)!;
+        var components = Enum.GetValues<BbanComponent>().ToDictionary(component => component,
+            component => specification.Positions.TryGetValue(component, out var range)
+                ? expected.Substring(4 + range.Start, range.Length) : "");
+        var original = components.OrderBy(pair => pair.Key).ToArray();
+        var banks = new BankRegistry([]);
+        Assert.Equal(NationalChecksumStatus.Valid, iban.ValidateNationalChecksum(specification, banks));
+        Assert.Equal(NationalChecksumStatus.Valid, iban.Bban.ValidateNationalChecksum(specification, banks));
+        Assert.True(NationalChecksum.TrySolve(iban.CountryCode.Value, components, out var solution));
+        Assert.Equal(original, solution!.OrderBy(pair => pair.Key));
+        Assert.Equal(expected[4..], Bban.FromComponents(specification, components, banks).Value);
+        Assert.Equal(expected, Iban.FromComponents(specification, components, banks).Value);
+        Assert.Equal(expected[4..], Bban.GenerateRandom(specification, new Random(17), banks, out var bbanStatus,
+            components, useRegistry: false, maxAttempts: 1).Value);
+        Assert.Equal(NationalChecksumStatus.Valid, bbanStatus);
+        Assert.Equal(expected, Iban.GenerateRandom(specification, new Random(17), banks, out var ibanStatus,
+            components, useRegistry: false, maxAttempts: 1).Value);
+        Assert.Equal(NationalChecksumStatus.Valid, ibanStatus);
+        Assert.Equal(original, components.OrderBy(pair => pair.Key));
+    }
+
+    /// <summary>Checks the exact invalid default-country vectors in both upstream checksum test modules.</summary>
+    /// <param name="country">The registered country algorithm.</param>
+    /// <param name="bank">The source bank component.</param>
+    /// <param name="branch">The source branch component.</param>
+    /// <param name="account">The source account component.</param>
+    /// <param name="holder">The source holder identifier.</param>
+    /// <param name="digits">The source invalid check digits, or empty for embedded checks.</param>
+    [Theory]
+    [InlineData("BE", "050", "", "0001234", "", "56")]
+    [InlineData("FR", "20041", "01005", "0500013M026", "", "07")]
+    [InlineData("ES", "2100", "0418", "0200051332", "", "46")]
+    [InlineData("IT", "05428", "11101", "000000123456", "", "A")]
+    [InlineData("CZ", "", "000019", "2000145390", "", "")]
+    [InlineData("EE", "", "00", "22102014568", "", "6")]
+    [InlineData("FI", "123", "", "4560000078", "", "6")]
+    [InlineData("IS", "", "", "", "5510730349", "")]
+    [InlineData("PL", "109", "0101", "", "", "5")]
+    [InlineData("NO", "1204", "", "001234", "", "3")]
+    [InlineData("BA", "", "", "0002012312345678901", "", "55")]
+    [InlineData("ME", "", "", "0002012312345678901", "", "55")]
+    [InlineData("MK", "", "", "0002012312345678901", "", "55")]
+    [InlineData("PT", "", "", "0002012312345678901", "", "55")]
+    [InlineData("RS", "", "", "0002012312345678901", "", "55")]
+    [InlineData("SI", "", "", "0002012312345678901", "", "55")]
+    [InlineData("TL", "", "", "0002012312345678901", "", "55")]
+    public void DefaultAlgorithmsRejectEveryExplicitSourceInvalidVector(
+        string country, string bank, string branch, string account, string holder, string digits)
+    {
+        Assert.False(NationalChecksum.IsValid(country, Components(bank, branch, account, holder), digits));
+    }
+
+    /// <summary>Checks the exact Czech repair and idempotence vectors, including the Slovak alias.</summary>
+    /// <param name="country">The Czech or Slovak registered algorithm.</param>
+    [Theory]
+    [InlineData("CZ")]
+    [InlineData("SK")]
+    public void CzechSourceSolveVectorsRepairOrPreserveTheTrailingDigit(string country)
+    {
+        foreach (var account in new[] { "2000145390", "2000145399" })
+        {
+            var components = Components("0000", "000019", account, "");
+            Assert.True(NationalChecksum.TrySolve(country, components, out var solution));
+            Assert.Equal("000019", solution![BbanComponent.BranchCode]);
+            Assert.Equal("2000145399", solution[BbanComponent.AccountCode]);
+            Assert.Equal(account, components[BbanComponent.AccountCode]);
+        }
+    }
+
     /// <summary>Checks shared primitives against the independent upstream helper vectors and input boundaries.</summary>
     [Fact]
     public void SharedPrimitivesMatchUpstreamAndRejectMalformedInputs()
@@ -211,12 +311,15 @@ public sealed class NationalChecksumTests
     public void UnsolvableBodiesRemainExplicitlyInvalid()
     {
         Assert.Throws<BbanFormatException>(() => NationalChecksum.Calculate("NO", Components("6042", "", "100007", "")));
+        Assert.Throws<BbanFormatException>(() => NationalChecksum.IsValid("NO", Components("6042", "", "100007", ""), ""));
         var norwegian = IbanSpecificationRegistry.Default.GetSpecification("NO")!;
         Assert.Equal(NationalChecksumStatus.Invalid,
             Bban.Parse("NO", "60421000070", norwegian).ValidateNationalChecksum(norwegian, new BankRegistry([])));
         var holder = Components("", "", "", "0000000600");
         Assert.Equal("10", NationalChecksum.Calculate("IS", holder));
         Assert.False(NationalChecksum.IsValid("IS", holder, ""));
+        Assert.False(NationalChecksum.TrySolve("IS", holder, out var solution));
+        Assert.Null(solution);
     }
 
     /// <summary>Checks the pinned German example without changing generic parsing or the ordinary ISO checksum.</summary>

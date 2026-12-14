@@ -87,32 +87,34 @@ public sealed class CountryTests
         var first = new Country("zz", "zzz", "001", "First", "Official first", "Common first");
         var second = new Country("YY", "YYY", "002", "Second");
         var records = new List<Country> { first, second };
-        Assert.Same(first, Country.GetByAlpha2(" z z ", records));
-        Assert.Same(second, Country.GetByAlpha3("y y y", records));
-        Assert.Same(first, Country.GetByNumeric("0 0 1", records));
+        var registry = new CountryRegistry(records);
+        Assert.Same(first, Country.GetByAlpha2(" z z ", registry));
+        Assert.Same(second, Country.GetByAlpha3("y y y", registry));
+        Assert.Same(first, Country.GetByNumeric("0 0 1", registry));
         Assert.Equal("First", first.Name);
         Assert.Equal("Official first", first.OfficialName);
         Assert.Equal("Common first", first.CommonName);
         Assert.Null(second.OfficialName);
         Assert.Null(second.CommonName);
-        Assert.Null(Country.GetByAlpha2("WW", records));
-        Assert.Null(Country.GetByAlpha3("WWW", records));
-        Assert.Null(Country.GetByNumeric("999", records));
+        Assert.Null(Country.GetByAlpha2("WW", registry));
+        Assert.Null(Country.GetByAlpha3("WWW", registry));
+        Assert.Null(Country.GetByNumeric("999", registry));
         records.Clear();
-        Assert.Null(Country.GetByAlpha2("ZZ", records));
+        Assert.Same(first, Country.GetByAlpha2("ZZ", registry));
+        Assert.Same(Country.GetByAlpha2("BE"), Country.GetByAlpha2("BE", null));
+        Assert.Same(Country.GetByAlpha3("BEL"), Country.GetByAlpha3("BEL", null));
+        Assert.Same(Country.GetByNumeric("056"), Country.GetByNumeric("056", null));
     }
 
     [Fact]
     public void CountryRejectsInvalidAndDuplicateRecords()
     {
         var first = new Country("ZZ", "ZZZ", "001", "First");
-        Assert.Throws<ArgumentNullException>(() => Country.GetByAlpha2("ZZ", null!));
-        Assert.Throws<ArgumentNullException>(() => Country.GetByAlpha2("ZZ", [null!]));
-        Assert.Throws<ArgumentException>(() => Country.GetByAlpha2("ZZ", [first, new Country("ZZ", "YYY", "002", "Second")]));
-        Assert.Throws<ArgumentException>(() => Country.GetByAlpha2("ZZ", [first, new Country("YY", "ZZZ", "002", "Second")]));
-        Assert.Throws<ArgumentException>(() => Country.GetByAlpha2("ZZ", [first, new Country("YY", "YYY", "001", "Second")]));
-        Assert.Throws<ArgumentException>(() => Country.GetByAlpha3("ZZZ", [first, new Country("ZZ", "YYY", "002", "Second")]));
-        Assert.Throws<ArgumentException>(() => Country.GetByNumeric("001", [first, new Country("YY", "ZZZ", "002", "Second")]));
+        Assert.Throws<ArgumentNullException>(() => new CountryRegistry(null!));
+        Assert.Throws<ArgumentNullException>(() => new CountryRegistry([null!]));
+        Assert.Throws<ArgumentException>(() => new CountryRegistry([first, new Country("ZZ", "YYY", "002", "Second")]));
+        Assert.Throws<ArgumentException>(() => new CountryRegistry([first, new Country("YY", "ZZZ", "002", "Second")]));
+        Assert.Throws<ArgumentException>(() => new CountryRegistry([first, new Country("YY", "YYY", "001", "Second")]));
         Assert.Equal("alpha2", Assert.Throws<ArgumentException>(() => new Country("Z1", "ZZZ", "001", "Name")).ParamName);
         Assert.Throws<ArgumentException>(() => new Country("ZZ", "ZZ1", "001", "Name"));
         Assert.Throws<ArgumentException>(() => new Country("ZZ", "ZZZ", "01", "Name"));

@@ -23,6 +23,12 @@ approval before switching an existing checkout. Use
 verify `git -C schwifty-python rev-parse HEAD` matches the requested full
 commit. Stop rather than overwriting files or using an unverified snapshot.
 
+Owner-authorized copied files may be compared read-only after verifying their
+Git blob hashes against the requested full commit, allowing only CRLF-to-LF
+normalization. Never infer their revision from the parent repository or fetch,
+switch or replace the copied directory. This exception is for comparison,
+not acquiring or updating a checkout.
+
 ## Update and verify
 
 1. Compare the previous and requested commits' public APIs, defaults, errors,

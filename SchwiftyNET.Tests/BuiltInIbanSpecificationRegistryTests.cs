@@ -76,12 +76,24 @@ public sealed class BuiltInIbanSpecificationRegistryTests
             var ibanValue = CreateIban(expected.CountryCode, expected.ValidBban);
             var iban = Iban.Parse(ibanValue, specification);
             Assert.Equal(ibanValue, iban.Value);
+            Assert.Equal(expected.CountryCode, iban.CountryCode.Value);
+            Assert.Equal(ibanValue.Substring(2, 2), iban.ChecksumDigits);
+            Assert.Equal(expected.ValidBban, iban.Bban.Value);
+            Assert.Equal(expected.BbanLength, bban.Length);
+            Assert.Equal(expected.IbanLength, iban.Length);
+            Assert.Equal(ibanValue, iban.ToString());
+            Assert.Equal(expected.ValidBban, bban.ToString());
+            Assert.Equal(string.Join(" ", ibanValue.Chunk(4).Select(group => new string(group))), iban.Formatted);
+            Assert.Equal(string.Join(" ", expected.ValidBban.Chunk(4).Select(group => new string(group))), bban.Formatted);
+            Assert.Equal(iban, Iban.Parse(iban.Formatted, specification));
+            Assert.Equal(bban, Bban.Parse(expected.CountryCode.ToLowerInvariant(), bban.Formatted, specification));
             Assert.Equal(iban, registry.ParseIban(ibanValue));
             Assert.True(Iban.TryParse(ibanValue, specification, out var parsedIban));
             Assert.Equal(iban, parsedIban);
             Assert.True(registry.TryParseIban(ibanValue, out parsedIban));
             Assert.Equal(iban, parsedIban);
             Assert.Equal(iban, Iban.FromBban(bban, specification));
+            Assert.Equal(iban, Iban.FromBban(expected.CountryCode.ToLowerInvariant(), bban));
 
             var randomBban = Bban.GenerateRandom(specification, new Random(8731));
             var randomIban = Iban.GenerateRandom(specification, new Random(8731));
@@ -96,6 +108,7 @@ public sealed class BuiltInIbanSpecificationRegistryTests
                     ? expected.ValidBban.Substring(range.Start, range.Length)
                     : string.Empty;
                 Assert.Equal(expectedComponent, bban.GetComponent(specification, component));
+                Assert.Equal(expectedComponent, iban.GetComponent(specification, component));
             }
 
             var candidates = iban.GetBicCandidates(specification, banks);
