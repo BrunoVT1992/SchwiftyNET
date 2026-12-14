@@ -1,8 +1,9 @@
 # SchwiftyNET
 
-SchwiftyNET is a work-in-progress .NET library for IBAN, BBAN and BIC validation
-and lookup. It targets .NET 10 and .NET 11. Full parity and public package
-release are not yet complete; see the [workplan](docs/iban-to-bic-proposal.md).
+SchwiftyNET is a work-in-progress .NET library for IBAN, BBAN and BIC validation.
+See the
+[third-party notices](THIRD-PARTY-NOTICES.md) for current rights and release
+caveats.
 
 ## Current coverage
 
@@ -65,7 +66,7 @@ uses the **IBAN Registry (TXT)** download from
 [SWIFT's IBAN page](https://www.swift.com/standards/data-standards/iban-international-bank-account-number).
 The reference's [IBAN registry notes](https://github.com/mdomke/schwifty/blob/20ea643e4c1c9f0adec4d5529977a47df13f3af1/schwifty/iban_registry/README.md)
 also identify the SWIFT specification as its source. Its bank and SEPA
-registries use other sources, as described in the workplan.
+registries use other sources, as described in the third-party notices.
 
 Country metadata was independently selected from
 [Wikidata structured data under CC0](https://www.wikidata.org/wiki/Wikidata:Licensing).
@@ -265,8 +266,9 @@ Run `dotnet test SchwiftyNET.slnx` from the repository root to test both target
 frameworks. The [CI workflow](.github/workflows/ci.yml) tests both frameworks
 and packs the library without publishing it. To create a local package, run
 `dotnet pack SchwiftyNET\SchwiftyNET.csproj --configuration Release`; the
-package is not release-ready while the workplan's legal and parity gates remain
-open. The C# project is licensed under the [MIT license](LICENSE).
+package is not release-ready while provider data rights, required notices and
+parity limitations remain unresolved. The C# project is licensed under the
+[MIT license](LICENSE).
 
 Tests verify components, common properties, exact four-character formatting
 and BBAN-to-IBAN construction across all 127 built-in layouts. Registered
@@ -299,7 +301,7 @@ Built-in snapshot and runtime lookup tests remain. The
 documents the data layout and verification requirements. There is currently
 no executable registry import/update procedure; a future data update must
 re-establish one using verified inputs, deterministic output, reviewed diffs
-and the workplan's removal-approval procedure.
+and the registry-update skill's removal-approval procedure.
 
 ## Upstream software license
 
@@ -331,8 +333,9 @@ SOFTWARE.
 
 ## Publishing
 
-Only after the workplan's release requirements are met, the package owner can
-sign in to [NuGet.org](https://www.nuget.org/packages/manage/upload), upload
+Before release, verify data redistribution rights, required notices, package
+metadata and documented parity limitations. The package owner can then sign in
+to [NuGet.org](https://www.nuget.org/packages/manage/upload), upload
 the `.nupkg`, verify the package ID, ownership and metadata, preview the package
 README, and submit it. Check the package page after NuGet's validation. See
 Microsoft's [publishing instructions](https://learn.microsoft.com/en-us/nuget/nuget-org/publish-a-package).

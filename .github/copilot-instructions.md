@@ -1,6 +1,5 @@
 # SchwiftyNET instructions
 
-- Follow the workplan in `docs\iban-to-bic-proposal.md` and update its checkboxes only when the stated acceptance criteria are met.
 - Keep all runtime library code and registry data in `SchwiftyNET\SchwiftyNET.csproj` and tests in `SchwiftyNET.Tests\`.
 - Keep public domain types at the library root. Place helpers and utilities, including public utilities, in `SchwiftyNET\Tools\` or another appropriate subdirectory; preserve existing public namespaces.
 - Add an XML documentation summary to every public method, explain every constructor and method parameter, and document every public property's purpose.

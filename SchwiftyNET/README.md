@@ -233,7 +233,7 @@ The package includes `THIRD-PARTY-NOTICES.md` with country-data provenance,
 unresolved third-party rights, limitations and release gates. Before
 publication, ensure the
 [public source repository](https://github.com/BrunoVT1992/SchwiftyNET)
-contains the current development workplan and notices. The upstream software
+contains the source code and third-party notices. The upstream software
 license does not automatically cover its third-party registry data.
 
 Country metadata was independently selected from

@@ -5,49 +5,103 @@ description: Update SchwiftyNET's GitHub and NuGet READMEs, license notices, and
 
 # README and license updates
 
-Follow `docs\iban-to-bic-proposal.md` and `.github\copilot-instructions.md`.
-Do not publish or describe incomplete parity or unverified rights as complete.
+## Ground rules
 
-## Reference acquisition
+- Never publish or describe incomplete parity or unverified rights as complete.
+- Upstream software's MIT license does not establish rights for its data.
+- Never silently change the C# project's license or copy restricted source data.
+- Use the same full upstream commit as the requested update.
 
-Use the same full upstream commit as the requested update. If a checkout is
-needed and `schwifty-python` does not exist, run from the repository root:
+## Files in scope
 
-```powershell
-git clone https://github.com/mdomke/schwifty.git schwifty-python
-```
+- `README.md` (GitHub)
+- `SchwiftyNET\README.md` (NuGet)
+- `LICENSE`
+- `THIRD-PARTY-NOTICES.md`
+- Package metadata in `SchwiftyNET\SchwiftyNET.csproj`
 
-For an existing directory, verify `git -C schwifty-python rev-parse
---show-toplevel` resolves to that directory, inspect `git -C schwifty-python
-remote -v` and `git -C schwifty-python status --porcelain=v1
---untracked-files=all`. A parent repository is not a nested checkout. Stop if
-the directory is unrelated, the remote is unexpected, or the tree is dirty.
-Fetch the requested revision from the verified remote if needed; obtain owner
-approval before changing an existing checkout. Select a verified full commit
-with `git -C schwifty-python checkout --detach --no-overwrite-ignore <commit>`
-and verify `git -C schwifty-python rev-parse HEAD`. Stop if it cannot be
-obtained or selecting it would overwrite files.
+## Step 1: Obtain the reference
 
-An owner-authorized copied reference may instead be inspected read-only after
-its files match the requested revision's Git blob hashes, allowing only
-CRLF-to-LF normalization. It is not a checkout: do not infer its revision from
-the parent repository or fetch, switch or replace that directory. A refresh
-requiring a checkout must follow the acquisition procedure above.
+Pick the case that applies, run commands from the repository root, and stop if
+the requested commit cannot be obtained or selecting it would overwrite files.
 
-## Update and verification
+### A. No `schwifty-python` directory
 
-1. Compare the pinned upstream README, license and data-source attribution
-   with the actual C# implementation, `README.md`, `SchwiftyNET\README.md`,
-   `LICENSE`, `THIRD-PARTY-NOTICES.md` and package metadata.
-2. Verify each source's applicable terms and required notices separately;
-   upstream software's MIT license does not establish rights for its data.
-   Record evidence and unresolved rights. Never silently change the C#
-   project's license or copy restricted source data.
-3. Update both READMEs, notices and package metadata consistently. Use the
-   verified C# repository URL and publicly resolvable links in the NuGet README.
-   Document actual supported frameworks, behavior, exceptions, privacy and
-   stale-data caveats; do not imply a feature or snapshot is complete.
-4. Verify commands and links, pack locally and inspect the package README,
-   license metadata and notices. Preview the NuGet README when possible.
-   Exercise the procedure against a reversible documentation/license change;
-   report unverified notice requirements, rights and release blockers.
+1. Clone it:
+
+   ```powershell
+   git clone https://github.com/mdomke/schwifty.git schwifty-python
+   ```
+
+2. Continue with case B, step 3.
+
+### B. Existing `schwifty-python` checkout
+
+1. Verify the checkout (a parent repository is not a nested checkout):
+
+   ```powershell
+   git -C schwifty-python rev-parse --show-toplevel
+   git -C schwifty-python remote get-url origin
+   git -C schwifty-python status --porcelain=v1 --untracked-files=all
+   ```
+
+2. Stop if the top-level path is not that directory, the remote is unexpected,
+   or the working tree is dirty.
+3. If needed, fetch the requested revision from the verified remote only.
+4. Obtain owner approval before switching an existing checkout.
+5. Select and verify the full commit:
+
+   ```powershell
+   git -C schwifty-python checkout --detach --no-overwrite-ignore <full-commit>
+   git -C schwifty-python rev-parse HEAD
+   ```
+
+### C. Owner-authorized copied reference
+
+- Inspect it read-only, only after its files match the requested revision's Git
+  blob hashes (CRLF-to-LF normalization is the only allowed difference).
+- It is not a checkout: do not infer its revision from the parent repository,
+  and do not fetch, switch or replace that directory.
+- If the update requires a checkout, use case A or B instead.
+
+## Step 2: Compare
+
+- Compare the pinned upstream README, license and data-source attribution with
+  the actual C# implementation and every file in scope.
+
+## Step 3: Verify rights and notices
+
+- Check each source's applicable terms and required notices separately.
+- Record evidence for each source.
+- Record unresolved rights explicitly.
+
+## Step 4: Update documentation and metadata
+
+- Update both READMEs, notices and package metadata consistently.
+- Use the verified C# repository URL.
+- Use only publicly resolvable links in the NuGet README.
+- Document the actual:
+  - supported frameworks;
+  - behavior and exceptions;
+  - privacy caveats;
+  - stale-data caveats.
+- Do not imply that a feature or snapshot is complete.
+
+## Step 5: Validate
+
+1. Verify every command and link in the changed documents.
+2. Pack locally:
+
+   ```powershell
+   dotnet pack SchwiftyNET\SchwiftyNET.csproj --configuration Release
+   ```
+
+3. Inspect the package's README, license metadata and notices.
+4. Preview the NuGet README when possible.
+5. Exercise the procedure against a reversible documentation/license change.
+
+## Step 6: Report
+
+- List unverified notice requirements.
+- List unresolved rights.
+- List release blockers.

@@ -5,7 +5,7 @@ namespace SchwiftyNET.Tests;
 
 public sealed class CountrySnapshotTests
 {
-    /// <summary>Checks each country against the independently sourced snapshot described in the workplan.</summary>
+    /// <summary>Checks each country against the independently sourced country snapshot.</summary>
     /// <param name="alpha2">The expected two-letter code.</param>
     /// <param name="alpha3">The expected three-letter code.</param>
     /// <param name="numeric">The expected three-digit code.</param>

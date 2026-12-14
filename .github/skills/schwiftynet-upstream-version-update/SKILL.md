@@ -5,47 +5,117 @@ description: Update SchwiftyNET against a requested schwifty revision, including
 
 # Upstream version updates
 
-Follow `docs\iban-to-bic-proposal.md` and `.github\copilot-instructions.md`.
-Never publish, silently upgrade dependencies or claim parity without evidence.
+## Ground rules
 
-## Acquire a verified reference
+- Never publish automatically.
+- Never silently upgrade dependencies.
+- Never claim parity without evidence.
+- Never discard changes in an existing checkout.
+- Do not introduce runtime Python, network, JSON or data-file dependencies.
+- Use the same verified full commit for this skill and both related skills:
+  - `.github\skills\schwiftynet-readme-license-update\SKILL.md`
+  - `.github\skills\schwiftynet-registry-update\SKILL.md`
 
-Resolve the requested version to a full commit and record its source. If
-`schwifty-python` is missing, run
-`git clone https://github.com/mdomke/schwifty.git schwifty-python` from the
-repository root. For an existing directory, verify its actual Git top-level
-directory, `origin` and `git status --porcelain=v1 --untracked-files=all`;
-Git finding the parent repository is not proof of an upstream checkout.
-Stop if the directory is unrelated, the remote is unexpected or the tree is
-dirty. Fetch the commit from the verified upstream remote if needed; get owner
-approval before switching an existing checkout. Use
-`git -C schwifty-python checkout --detach --no-overwrite-ignore <commit>` and
-verify `git -C schwifty-python rev-parse HEAD` matches the requested full
-commit. Stop rather than overwriting files or using an unverified snapshot.
+## Step 1: Resolve the requested version
 
-Owner-authorized copied files may be compared read-only after verifying their
-Git blob hashes against the requested full commit, allowing only CRLF-to-LF
-normalization. Never infer their revision from the parent repository or fetch,
-switch or replace the copied directory. This exception is for comparison,
-not acquiring or updating a checkout.
+- Resolve the requested version to a full commit.
+- Record where that commit came from.
 
-## Update and verify
+## Step 2: Obtain the reference
 
-1. Compare the previous and requested commits' public APIs, defaults, errors,
-   warnings, behavior, documentation, tests, dependencies, licenses and data.
-   Record changes and affected parity-matrix entries before porting them.
-2. Load or follow `.github\skills\schwiftynet-readme-license-update\SKILL.md`
-   and `.github\skills\schwiftynet-registry-update\SKILL.md` for the *same*
-   verified commit. For a registry refresh, ask the user for a fresh SWIFT TXT
-   and verify all input rights. Stop affected updates if a prerequisite,
-   rights review or reproducible procedure is missing.
-3. Port approved, legally usable behavior without introducing runtime Python,
-   network, JSON or data-file dependencies. Update the inventory, snapshot
-   metadata, documentation and any approved compatibility differences.
-4. Add and run applicable xUnit and independent differential tests for each
-   changed behavior and failure case. Run `dotnet test SchwiftyNET.slnx` on
-   both target frameworks. Review registry and license diffs and disclose
-   missing inputs, exclusions, mismatches and release blockers.
-5. Exercise the complete procedure on a reversible version-change fixture
-   before marking its workplan acceptance complete. Never discard changes in
-   an existing checkout or automatically publish.
+Pick the case that applies and run commands from the repository root. Stop
+rather than overwrite files or use an unverified snapshot.
+
+### A. No `schwifty-python` directory
+
+1. Clone it:
+
+   ```powershell
+   git clone https://github.com/mdomke/schwifty.git schwifty-python
+   ```
+
+2. Continue with case B, step 3.
+
+### B. Existing `schwifty-python` checkout
+
+1. Verify the checkout (Git finding the parent repository is not proof of an
+   upstream checkout):
+
+   ```powershell
+   git -C schwifty-python rev-parse --show-toplevel
+   git -C schwifty-python remote get-url origin
+   git -C schwifty-python status --porcelain=v1 --untracked-files=all
+   ```
+
+2. Stop if the top-level path is not that directory, the remote is unexpected,
+   or the working tree is dirty.
+3. If needed, fetch the commit from the verified upstream remote only.
+4. Obtain owner approval before switching an existing checkout.
+5. Select the commit and verify that `HEAD` matches the requested full commit:
+
+   ```powershell
+   git -C schwifty-python checkout --detach --no-overwrite-ignore <full-commit>
+   git -C schwifty-python rev-parse HEAD
+   ```
+
+### C. Owner-authorized copied files
+
+- Compare them read-only, only after their Git blob hashes match the requested
+  full commit (CRLF-to-LF normalization is the only allowed difference).
+- Never infer their revision from the parent repository, and never fetch,
+  switch or replace the copied directory.
+- This exception is for comparison only, not for obtaining or updating a
+  checkout.
+
+## Step 3: Compare the two commits
+
+- Compare the previous and requested commits across:
+  - public APIs, defaults, errors and warnings;
+  - behavior;
+  - documentation and tests;
+  - dependencies and licenses;
+  - data.
+- Record every change and the affected test/documentation coverage before
+  porting anything.
+
+## Step 4: Run the related skills
+
+- Follow the README/license skill and the registry skill for the same
+  verified commit.
+- For a registry refresh:
+  - ask the user for a fresh SWIFT IBAN Registry TXT;
+  - verify the rights of every input.
+- Stop the affected updates if a prerequisite, rights review or reproducible
+  procedure is missing.
+
+## Step 5: Port the changes
+
+- Port only approved, legally usable behavior.
+- Update:
+  - the inventory;
+  - the snapshot metadata;
+  - the documentation;
+  - any approved compatibility differences.
+
+## Step 6: Test
+
+- Add and run applicable xUnit and independent differential tests for each
+  changed behavior and failure case.
+- Run the full suite on both target frameworks:
+
+  ```powershell
+  dotnet test SchwiftyNET.slnx
+  ```
+
+## Step 7: Review and dry-run
+
+- Review the registry and license diffs.
+- Exercise the update procedure on a reversible version-change fixture before
+  calling the migration complete.
+
+## Step 8: Report
+
+- Missing inputs.
+- Exclusions.
+- Mismatches.
+- Release blockers.
