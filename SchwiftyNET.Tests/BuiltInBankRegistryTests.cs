@@ -81,6 +81,95 @@ public sealed class BuiltInBankRegistryTests
         }
     }
 
+    /// <summary>Checks supplied IBAN examples against their expected BIC outputs.</summary>
+    /// <param name="value">The IBAN to resolve.</param>
+    /// <param name="expectedBic">The BIC associated with the IBAN.</param>
+    [Theory]
+    [InlineData("BE63523080842808", "TRIOBEBB")]
+    [InlineData("BE31000000005555", "GEBABEBB")]
+    [InlineData("NL33ABNA0497164833", "ABNANL2A")]
+    [InlineData("DE09370205000003287300", "BFSWDE33XXX")]
+    [InlineData("GB33CITI18500818797250", "CITIGB2L")]
+    [InlineData("GB12CITI18500818796270", "CITIGB2L")]
+    [InlineData("BG32UBBS81551065034919", "UBBSBGSF")]
+    [InlineData("ES4414910001262045620719", "TRIOESMMXXX")]
+    [InlineData("AT152011182453640304", "GIBAATWWXXX")]
+    [InlineData("AT396000000006000839", "BAWAATWW")]
+    [InlineData("IT03Y0306909606100000146060", "BCITITMM")]
+    [InlineData("FR7630004028370001057425794", "BNPAFRPPXXX")]
+    [InlineData("LU830019100200506000", "BCEELULL")]
+    [InlineData("LU750030156978660000", "BGLLLULL")]
+    [InlineData("LU770029101467300000", "BILLLULL")]
+    [InlineData("LU091111070600810000", "CCPLLULL")]
+    [InlineData("LU790090000000900001", "CCRALULL")]
+    [InlineData("CZ9407100000350000623101", "CNBACZPP")]
+    [InlineData("CZ4007100100300000623101", "CNBACZPP")]
+    [InlineData("CZ3507100037110000623101", "CNBACZPP")]
+    [InlineData("CZ8507100037540000623101", "CNBACZPP")]
+    [InlineData("DE89370400440532013000", "COBADEFFXXX")]
+    [InlineData("DE07100500006603032331", "BELADEBEXXX")]
+    [InlineData("DE40100101780123456789", "REVODEB2XXX")]
+    [InlineData("AT551200051644156601", "BKAUATWWXXX")]
+    [InlineData("BE32123456789002", "CTBKBEBXXXX")]
+    [InlineData("ES0215761212141010296874", "BUNQESM2XXX")]
+    [InlineData("FI2112345600000785", "NDEAFIHHXXX")]
+    [InlineData("GB79ABBY09012603367219", "ABBYGB2LXXX")]
+    [InlineData("GR2511600000000000001234567", "PRCBGRAAXXX")]
+    [InlineData("HR1210010051863000160", "NBHRHR2XXXX")]
+    [InlineData("HU42117730161111101800000000", "OTPVHUHBXXX")]
+    [InlineData("IE29AIBK93115212345678", "AIBKIE2DXXX")]
+    [InlineData("LT591010000123456789", "LIABLT2XXXX")]
+    [InlineData("LU951111234567890000", "CCPLLULLXXX")]
+    [InlineData("MC2412739000710075018000P14", "CFMOMCMXXXX")]
+    [InlineData("NL91ABNA0417164300", "ABNANL2AXXX")]
+    [InlineData("NO5015032080119", "DNBANOKKXXX")]
+    [InlineData("PL34103011200000000123456789", "CITIPLPXXXX")]
+    [InlineData("SI56191000000123438", "SZKBSI2XXXX")]
+    [InlineData("SK1811000000002629752727", "TATRSKBXXXX")]
+    [InlineData("AT781400039828399259", "BAWAATWWXXX")]
+    [InlineData("BE16897275256574", "VDSPBE91")]
+    [InlineData("DE51500105179975341634", "INGDDEFFXXX")]
+    [InlineData("NL52ABNA9565235778", "ABNANL2A")]
+    [InlineData("ES9121000418450200051332", "CAIXESBB")]
+    [InlineData("FR1420041010050500013M02606", "PSSTFRPPXXX")]
+    [InlineData("DE43100500000920018963", "BELADEBEXXX")]
+    [InlineData("DE30701500001000506517", "SSKMDEMMXXX")]
+    [InlineData("DE98370501980015002223", "COLSDE33XXX")]
+    [InlineData("DE89500502010000180802", "HELADEF1822")]
+    [InlineData("DE36320500000000047803", "SPKRDE33XXX")]
+    [InlineData("DE95500500005000002096", "HELADEFFXXX")]
+    [InlineData("DE15300500000000060624", "WELADEDDXXX")]
+    [InlineData("DE92370601930002130041", "GENODED1PAX")]
+    [InlineData("DE68371600870018128012", "GENODED1CGN")]
+    [InlineData("DE95380601865000500013", "GENODED1BRS")]
+    [InlineData("DE61390601801221864014", "GENODED1AAC")]
+    [InlineData("DE22430609672222200000", "GENODEM1GLS")]
+    [InlineData("DE76265900251000700800", "GENODEF1OSV")]
+    [InlineData("DE21350601900000055111", "GENODED1DKD")]
+    [InlineData("DE23320603620000004444", "GENODED1HTK")]
+    [InlineData("DE69250501800000017095", "SPKHDE2HXXX")]
+    [InlineData("DE02512108000260123456", "SOGEDEFFXXX")]
+    [InlineData("DE41300107000000123456", "BOTKDEDXXXX")]
+    [InlineData("DE46280200501234567490", "OLBODEH2XXX")]
+    [InlineData("DE96500604000000011404", "GENODEFFXXX")]
+    [InlineData("DE51680501010002282022", "FRSPDE66XXX")]
+    [InlineData("DE63201333001234567800", "SCFBDE33XXX")]
+    public void AccountExamplesResolveExpectedBic(string value, string expectedBic)
+    {
+        var specifications = IbanSpecificationRegistry.Default;
+        var iban = specifications.ParseIban(value);
+        var specification = specifications.GetSpecification(iban.CountryCode.Value)!;
+        var canonicalBic = Bic.Parse(expectedBic).CanonicalValue;
+
+        foreach (var account in new AccountNumber[] { iban, iban.Bban })
+        {
+            var candidates = account.GetBicCandidates(specification, BankRegistry.Default);
+            Assert.NotEmpty(candidates);
+            Assert.Equal(canonicalBic, account.FindBic(specification, BankRegistry.Default));
+            Assert.Equal(canonicalBic, candidates[0]);
+        }
+    }
+
     /// <summary>Checks every compiled record and field against the independently captured imported snapshot hash.</summary>
     [Fact]
     public void BuiltInSnapshotPreservesEveryBankFieldAndDuplicate()
