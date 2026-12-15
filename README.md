@@ -992,44 +992,6 @@ Test coverage includes:
 The unregistered Dutch eleven-test and Python-only object mechanics are
 excluded; parsing-option decisions remain open.
 
-### Maintenance
-
-Follow the procedure that applies:
-
-- [Registry update](.github/skills/schwiftynet-registry-update/SKILL.md) —
-  data layout, snapshot interpretation and verification requirements.
-- [README and license update](.github/skills/schwiftynet-readme-license-update/SKILL.md)
-  — documentation, API reference, notices and package metadata.
-- [Upstream version update](.github/skills/schwiftynet-upstream-version-update/SKILL.md)
-  — moving to a new schwifty commit.
-
-Registry updates require a fresh SWIFT TXT supplied by the user and a
-separate rights review for each input. The importer, its development-only
-tests, the development CLI and the input-manifest file have been removed;
-there is currently **no executable registry import/update procedure**. A
-future data update must re-establish one with verified inputs, deterministic
-output, reviewed diffs and the registry-update skill's removal-approval
-procedure. Normal builds, tests and packages need no source inputs, Python,
-network access or runtime JSON.
-
-## Publishing
-
-CI never publishes packages. Before a release:
-
-1. Verify data redistribution rights, required notices, package metadata and
-   documented parity limitations.
-2. Push this README, `LICENSE` and `THIRD-PARTY-NOTICES.md` to the public
-   `main` branch. The package README links to those files and to the API
-   reference in this README.
-3. Sign in to [NuGet.org](https://www.nuget.org/packages/manage/upload) as the
-   package owner and upload the `.nupkg`.
-4. Verify the package ID, ownership and metadata, and preview the package
-   README.
-5. Submit, then check the package page after NuGet's validation.
-
-See Microsoft's
-[publishing instructions](https://learn.microsoft.com/en-us/nuget/nuget-org/publish-a-package).
-
 ## License
 
 - SchwiftyNET is licensed under the [MIT license](LICENSE).
