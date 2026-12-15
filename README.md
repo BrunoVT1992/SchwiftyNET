@@ -69,6 +69,8 @@ Until then, build from this repository (see [Development](#development)).
 
 ## Quick start
 
+Runnable examples: [`QuickStartExamples.cs`](SchwiftyNET.Tests/Examples/QuickStartExamples.cs)
+
 ```csharp
 using SchwiftyNET;
 
@@ -103,6 +105,8 @@ if (Bic.TryParse("COBADEFFXXX", out var parsedBic))
 
 ### Validation levels
 
+Runnable examples: [`ValidationLevelExamples.cs`](SchwiftyNET.Tests/Examples/ValidationLevelExamples.cs)
+
 Each level is opt-in; a lower level never implies a higher one.
 
 | Level | What is checked | APIs |
@@ -121,6 +125,8 @@ Each level is opt-in; a lower level never implies a higher one.
   reachable for payments.**
 
 ### Built-in registries
+
+Runnable examples: [`BuiltInRegistryExamples.cs`](SchwiftyNET.Tests/Examples/BuiltInRegistryExamples.cs)
 
 Every registry has an immutable, lazily created `Default` instance that is
 compiled into the library. The bank, IBAN and SEPA data come from the pinned
@@ -158,6 +164,8 @@ var candidates = iban.GetBicCandidates(specification, banks); // AAAAZZ01
 
 ### Normalization
 
+Runnable examples: [`NormalizationExamples.cs`](SchwiftyNET.Tests/Examples/NormalizationExamples.cs)
+
 Applies to IBAN, BBAN, BIC and country-code inputs:
 
 - The 25 Unicode `White_Space` characters are removed.
@@ -173,6 +181,8 @@ Applies to IBAN, BBAN, BIC and country-code inputs:
 - Leading zeros are always preserved.
 
 ### Equality, ordering and hashing
+
+Runnable examples: [`EqualityAndOrderingExamples.cs`](SchwiftyNET.Tests/Examples/EqualityAndOrderingExamples.cs)
 
 | Type | Equality | Ordering |
 | --- | --- | --- |
@@ -190,6 +200,8 @@ Applies to IBAN, BBAN, BIC and country-code inputs:
   compare them across processes or with Python.
 
 ### Error handling
+
+Runnable examples: [`ErrorHandlingExamples.cs`](SchwiftyNET.Tests/Examples/ErrorHandlingExamples.cs)
 
 | Situation | Exception |
 | --- | --- |
@@ -215,7 +227,14 @@ validate the account number against it and throw `IbanFormatException` or
 All types are in namespace `SchwiftyNET` unless stated otherwise. Optional
 registry parameters default to the built-in registry.
 
+Every section links to a file of runnable examples in
+[SchwiftyNET.Tests/Examples](SchwiftyNET.Tests/Examples). Each example is a
+short unit test for one documented feature, so the examples stay in step with
+the library.
+
 ### `Iban`
+
+Runnable examples: [`IbanExamples.cs`](SchwiftyNET.Tests/Examples/IbanExamples.cs)
 
 `public sealed class Iban : AccountNumber, IEquatable<Iban>, IComparable<Iban>`
 
@@ -271,6 +290,8 @@ bool same = iban == fromBban; // true
 
 ### `Bban`
 
+Runnable examples: [`BbanExamples.cs`](SchwiftyNET.Tests/Examples/BbanExamples.cs)
+
 `public sealed class Bban : AccountNumber, IEquatable<Bban>, IComparable<Bban>`
 
 A normalized BBAN bound to a country.
@@ -290,6 +311,8 @@ A normalized BBAN bound to a country.
 | `NationalChecksumStatus ValidateNationalChecksum(IbanSpecification specification, BankRegistry? bankRegistry = null)` | Explicit national checksum validation. |
 
 ### `AccountNumber` (shared IBAN/BBAN members)
+
+Runnable examples: [`AccountNumberExamples.cs`](SchwiftyNET.Tests/Examples/AccountNumberExamples.cs)
 
 `public abstract class AccountNumber` — the base class of `Iban` and `Bban`.
 
@@ -335,6 +358,8 @@ IReadOnlyList<string> candidates = iban.GetBicCandidates(spec);
 ```
 
 ### `Bic`
+
+Runnable examples: [`BicExamples.cs`](SchwiftyNET.Tests/Examples/BicExamples.cs)
 
 `public sealed class Bic : IEquatable<Bic>, IComparable<Bic>` — decorated with
 `[TypeConverter(typeof(BicTypeConverter))]`.
@@ -400,6 +425,8 @@ var fromCode = Bic.FromBankCode("DE", "37040044"); // COBADEFF
 
 ### `IbanSpecification`, `ComponentRange`, `BbanComponent`
 
+Runnable examples: [`IbanSpecificationExamples.cs`](SchwiftyNET.Tests/Examples/IbanSpecificationExamples.cs)
+
 #### `IbanSpecification`
 
 `public sealed class IbanSpecification` describes a country's IBAN/BBAN layout.
@@ -426,7 +453,7 @@ public IbanSpecification(
 | `bool InSepaZone` | Country-level SEPA-zone flag. |
 | `IReadOnlyDictionary<BbanComponent, ComponentRange> Positions` | BBAN-relative component ranges. |
 | `IReadOnlyList<BbanComponent> BicLookupComponents` | Ordered components forming the bank lookup key. |
-| `IReadOnlyDictionary<string, string> Defaults` | Country defaults (applied only by `FromComponents` and generation). |
+| `IReadOnlyDictionary<string, string> Defaults` | Country defaults (applied only by `FromComponents` and generation). A key is `default_` plus the component name in snake case, for example `default_currency_code`. |
 | `bool Aspirational` | Whether the layout is aspirational (see [Built-in registries](#built-in-registries)). |
 | `bool HasPositions` | Whether any component has a non-empty position. |
 
@@ -468,6 +495,8 @@ Properties: `Start`, `End`, `Length`, and `IsEmpty` (`true` for the `(0, 0)`
 
 ### `IbanSpecificationRegistry`
 
+Runnable examples: [`IbanSpecificationRegistryExamples.cs`](SchwiftyNET.Tests/Examples/IbanSpecificationRegistryExamples.cs)
+
 `public sealed class IbanSpecificationRegistry` — an immutable index of
 specifications by country.
 
@@ -487,6 +516,8 @@ The registry rejects unlisted countries rather than falling back to generic
 validation.
 
 ### `Bank`, `BankStatus`, `BankRegistry`
+
+Runnable examples: [`BankRegistryExamples.cs`](SchwiftyNET.Tests/Examples/BankRegistryExamples.cs)
 
 #### `Bank`
 
@@ -545,6 +576,8 @@ flags, successor/legacy fields, leading zeros and duplicates.
 
 ### SEPA participation
 
+Runnable examples: [`SepaExamples.cs`](SchwiftyNET.Tests/Examples/SepaExamples.cs)
+
 #### `SepaScheme` and `SepaSchemeCodes`
 
 | `SepaScheme` | Code |
@@ -595,6 +628,8 @@ var viaBic = Bic.Parse("COBADEFF").GetSepaSchemes();
 
 ### Countries
 
+Runnable examples: [`CountryExamples.cs`](SchwiftyNET.Tests/Examples/CountryExamples.cs)
+
 #### `CountryCode`
 
 `public sealed record CountryCode` with constructor `CountryCode(string value)`
@@ -639,6 +674,8 @@ var same = Country.GetByNumeric("056");
 ```
 
 ### National checksums
+
+Runnable examples: [`NationalChecksumExamples.cs`](SchwiftyNET.Tests/Examples/NationalChecksumExamples.cs)
 
 #### `NationalChecksumStatus`
 
@@ -707,6 +744,8 @@ Shared numeric helpers used by the algorithms:
 
 ### Checksum-aware construction
 
+Runnable examples: [`ConstructionExamples.cs`](SchwiftyNET.Tests/Examples/ConstructionExamples.cs)
+
 `Bban.FromComponents` and `Iban.FromComponents` build an account number from
 named components.
 
@@ -754,6 +793,8 @@ and without a checksum field are built without claiming verification.
 > schwifty's ordinary construction uses only country defaults.
 
 ### Constrained random generation
+
+Runnable examples: [`RandomGenerationExamples.cs`](SchwiftyNET.Tests/Examples/RandomGenerationExamples.cs)
 
 Both `Bban` and `Iban` have the same five `GenerateRandom` overloads:
 
@@ -817,6 +858,8 @@ Errors:
 
 ### `IbanCheckDigits`
 
+Runnable examples: [`IbanCheckDigitsExamples.cs`](SchwiftyNET.Tests/Examples/IbanCheckDigitsExamples.cs)
+
 `public static class IbanCheckDigits` (namespace `SchwiftyNET`):
 
 | Member | Description |
@@ -830,6 +873,8 @@ var digits = IbanCheckDigits.Calculate("DE", "370400440532013000"); // "89"
 
 ### Type converters
 
+Runnable examples: [`TypeConverterExamples.cs`](SchwiftyNET.Tests/Examples/TypeConverterExamples.cs)
+
 `IbanTypeConverter` and `BicTypeConverter` (`SchwiftyNET.Tools`) convert
 between `string` and `Iban`/`Bic` using generic parsing and the normalized
 `Value`. They are attached to the types through `[TypeConverter]`.
@@ -840,6 +885,8 @@ left to consumer applications; build them on these converters and the
 parsing APIs.
 
 ### Exceptions
+
+Runnable examples: [`ExceptionExamples.cs`](SchwiftyNET.Tests/Examples/ExceptionExamples.cs)
 
 | Type | Base | Notes |
 | --- | --- | --- |
@@ -892,6 +939,7 @@ Snapshot metadata is kept in the data manifests:
 | Task | Command (from the repository root) |
 | --- | --- |
 | Build and test both target frameworks | `dotnet test SchwiftyNET.slnx` |
+| Run only the README examples | `dotnet test SchwiftyNET.slnx --filter "FullyQualifiedName~SchwiftyNET.Tests.Examples"` |
 | Create a local package | `dotnet pack SchwiftyNET\SchwiftyNET.csproj --configuration Release` |
 
 - The [CI workflow](.github/workflows/ci.yml) tests both frameworks and packs
@@ -899,9 +947,38 @@ Snapshot metadata is kept in the data manifests:
 - The local package is **not release-ready** while data rights, required
   notices and parity limitations remain unresolved.
 - When the public API changes, update the [API reference](#api-reference) in
-  this README (see the
+  this README, the matching tests and their examples (see the
   [README and license update](.github/skills/schwiftynet-readme-license-update/SKILL.md)
   procedure).
+
+### Tests
+
+The tests in [SchwiftyNET.Tests](SchwiftyNET.Tests) are grouped in folders
+that follow this README. Each folder is also the last part of the test
+namespace, for example `SchwiftyNET.Tests.Banks`.
+
+| Folder | Covers |
+| --- | --- |
+| [`Examples`](SchwiftyNET.Tests/Examples) | One class per README section, with one short test per documented feature. Start here to see how an API is used. |
+| `AccountNumbers` | IBAN and BBAN parsing, normalization, equality, country-layout validation and IBAN check digits. |
+| `Bics` | BIC parsing, country validation and bank lookups. |
+| `Specifications` | `IbanSpecification`, its registry and every built-in layout. |
+| `Banks` | `Bank`, `BankRegistry`, IBAN-to-BIC lookups and the built-in bank snapshot. |
+| `Sepa` | The SEPA registry, the lookup rules and the built-in SCL snapshot. |
+| `Registries` | Behavior shared by all registries: defaults, concurrent reads and input validation. |
+| `Countries` | `CountryCode`, `Country`, `CountryRegistry` and the built-in snapshot. |
+| `NationalChecksums` | The national checksum algorithms, including every German method. |
+| `Construction` | `Bban.FromComponents` and `Iban.FromComponents`. |
+| `Generation` | `Bban.GenerateRandom` and `Iban.GenerateRandom`. |
+| `TypeConverters` | The IBAN and BIC type converters. |
+| `Fixtures` | Shared test data, such as the pinned source layouts and SCL memberships. |
+
+Conventions:
+
+- Example classes are named `<ReadmeSection>Examples`; all other test classes
+  are named `<Subject>Tests`.
+- Test methods are named as a sentence that starts with the member or subject
+  under test, for example `FromBbanCalculatesTheCheckDigits`.
 
 Test coverage includes:
 

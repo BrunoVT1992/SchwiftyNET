@@ -1,6 +1,6 @@
 ---
 name: schwiftynet-readme-license-update
-description: Update SchwiftyNET's GitHub and NuGet READMEs (including the API reference after any public API change), license notices, and package metadata against a verified schwifty revision and data-source rights.
+description: Update SchwiftyNET's GitHub and NuGet READMEs (including the API reference after any public API change), the matching tests, license notices, and package metadata against a verified schwifty revision and data-source rights.
 ---
 
 # README and license updates
@@ -11,15 +11,42 @@ description: Update SchwiftyNET's GitHub and NuGet READMEs (including the API re
 - Upstream software's MIT license does not establish rights for its data.
 - Never silently change the C# project's license or copy restricted source data.
 - Use the same full upstream commit as the requested update.
+- Always update the tests together with the documentation (see
+  [Tests](#tests)). A change is not complete until the full suite passes on
+  both target frameworks.
 
 ## Files in scope
 
 - `README.md` (GitHub; contains the full API reference)
 - `SchwiftyNET\README.md` (NuGet; compact overview that links to the
   repository for the full API reference and licenses)
+- `SchwiftyNET.Tests\Examples\` (one example test class per README section)
+- `SchwiftyNET.Tests\<Area>\` (the detailed tests for each README area)
 - `LICENSE`
 - `THIRD-PARTY-NOTICES.md`
 - Package metadata in `SchwiftyNET\SchwiftyNET.csproj`
+
+## Tests
+
+Every change made with this skill also updates the tests. Every feature,
+sample value and count that `README.md` states must be checked by a test.
+
+| Change | Tests to update |
+| --- | --- |
+| Public API or behavior | The detailed tests in the matching `SchwiftyNET.Tests\<Area>\` folder, for every applicable country, bank, method and variant, and the example tests. |
+| Documented statement, sample value, count or code example | The example test that checks it, for example the registry counts in `Examples\BuiltInRegistryExamples.cs`. |
+| New README section | A new `Examples\<ReadmeSection>Examples.cs` class, linked from the section with a "Runnable examples" line. |
+| Removed feature or README section | Remove its tests, its example class and the link. |
+| License, notice or package metadata only | Nothing to test; say so in the report. |
+
+Rules:
+
+- Keep one short example test per documented feature, using the same sample
+  values as the README.
+- A documented value and the test that checks it must always change together.
+- Follow the test layout and naming rules in `.github\copilot-instructions.md`.
+- Give every new or changed test an XML summary, and describe every parameter
+  of a data-driven test.
 
 ## When the public API changes
 
@@ -38,7 +65,11 @@ attribution also change.
 4. Update code examples in `README.md`, and the quick start and feature
    summary in `SchwiftyNET\README.md`, so that they match the changed API.
    Keep the NuGet README compact; do not copy the API reference into it.
-5. Continue with Steps 5 and 6.
+5. Update the tests (see [Tests](#tests)):
+   - the detailed tests in the matching `SchwiftyNET.Tests\<Area>\` folder;
+   - one short example test in `SchwiftyNET.Tests\Examples\` for every
+     documented feature that was added, changed or removed.
+6. Continue with Steps 5 and 6.
 
 ## Step 1: Obtain the reference
 
@@ -98,6 +129,7 @@ the requested commit cannot be obtained or selecting it would overwrite files.
 ## Step 4: Update documentation and metadata
 
 - Update both READMEs, notices and package metadata consistently.
+- Update the tests for every statement that changed (see [Tests](#tests)).
 - Use the verified C# repository URL.
 - Use only absolute, publicly resolvable links in the NuGet README (no
   relative paths and no GitHub-only syntax such as `> [!NOTE]` alerts).
@@ -117,18 +149,33 @@ the requested commit cannot be obtained or selecting it would overwrite files.
    - Check that every API reference entry matches the public API in
      `SchwiftyNET\` (names, signatures, defaults, exceptions).
    - Check that changed code examples compile and print the documented values.
-2. Pack locally:
+2. Run the tests:
+   - the full suite on both target frameworks:
+
+     ```powershell
+     dotnet test SchwiftyNET.slnx
+     ```
+
+   - the doc comments of the tests, which a normal build does not check:
+
+     ```powershell
+     dotnet build SchwiftyNET.Tests\SchwiftyNET.Tests.csproj -p:GenerateDocumentationFile=true --no-incremental
+     ```
+
+3. Pack locally:
 
    ```powershell
    dotnet pack SchwiftyNET\SchwiftyNET.csproj --configuration Release
    ```
 
-3. Inspect the package's README, license metadata and notices.
-4. Preview the NuGet README when possible.
-5. Exercise the procedure against a reversible documentation/license change.
+4. Inspect the package's README, license metadata and notices.
+5. Preview the NuGet README when possible.
+6. Exercise the procedure against a reversible documentation/license change.
 
 ## Step 6: Report
 
+- List documented features without a test, and changes that could not be
+  tested.
 - List unverified notice requirements.
 - List unresolved rights.
 - List release blockers.

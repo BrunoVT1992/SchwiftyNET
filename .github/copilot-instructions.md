@@ -5,6 +5,8 @@
 - Add an XML documentation summary to every public method, explain every constructor and method parameter, and document every public property's purpose.
 - Store hardcoded runtime registry data in directly readable C# classes or collections under `SchwiftyNET\Data\`. The library must not read JSON or depend on Python, network services, or external data files at runtime. Do not add a generator project.
 - Test each applicable country, region, bank, version, and variant for the behavior being implemented; do not rely solely on representative examples. Document unsupported or untestable cases.
+- Group tests in `SchwiftyNET.Tests\<Area>\` folders that follow the README areas, with the folder as the last namespace part (for example `SchwiftyNET.Tests.Banks`); keep shared test data in `Fixtures\`. Name test classes `<Subject>Tests` and test methods as a sentence that starts with the member or subject under test, without underscores.
+- Keep one short example test per documented README feature in `SchwiftyNET.Tests\Examples\<ReadmeSection>Examples.cs`, linked from that README section; update it together with the README when the public API changes.
 - Maintain nullable support and both target frameworks. From the repository root, run `dotnet test SchwiftyNET.slnx` for changes to library behavior, testing both target frameworks.
 - Run `dotnet pack SchwiftyNET\SchwiftyNET.csproj --configuration Release` for a local package; never publish automatically or commit credentials.
 - Review both READMEs, package metadata and `THIRD-PARTY-NOTICES.md` together. Preserve the complete upstream MIT notice; that software license does not clear registry-data redistribution rights. Keep unresolved attribution, rights and release blockers explicit.

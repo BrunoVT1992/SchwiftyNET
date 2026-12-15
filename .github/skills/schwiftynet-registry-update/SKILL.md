@@ -1,6 +1,6 @@
 ---
 name: schwiftynet-registry-update
-description: Update and verify SchwiftyNET registry data against a pinned schwifty reference.
+description: Update and verify SchwiftyNET registry data and its tests against a pinned schwifty reference.
 ---
 
 # Registry updates
@@ -17,6 +17,9 @@ description: Update and verify SchwiftyNET registry data against a pinned schwif
   Approval cannot override malformed or incomplete inputs.
 - Snapshot metadata does not establish redistribution rights or public release
   readiness.
+- Always update the tests together with the data (see
+  [Tests to update](#tests-to-update)). A refresh is not complete until the
+  full suite passes on both target frameworks.
 - Never publish automatically.
 
 ## Current blocker: no offline update procedure
@@ -88,8 +91,10 @@ description: Update and verify SchwiftyNET registry data against a pinned schwif
    - Compare all fields, counts and records with the verified inputs.
    - Report additions, changes, duplicates and removals.
    - Block every removal pending explicit, recorded owner approval.
-5. **Test**
-   - Test every applicable country and variant (see the per-area
+5. **Update and run the tests**
+   - Update the fixtures, snapshot tests and per-country tests listed under
+     [Tests to update](#tests-to-update).
+   - Test every applicable country and variant (see also the per-area
      **Tests** sections below).
    - Run `dotnet test SchwiftyNET.slnx`.
    - Document unsupported cases.
@@ -100,6 +105,39 @@ description: Update and verify SchwiftyNET registry data against a pinned schwif
 7. **Report**
    - List blockers, unresolved rights, unsupported cases and any removals
      still awaiting approval.
+   - List added or changed data that has no test.
+
+## Tests to update
+
+Every registry refresh also updates the tests in `SchwiftyNET.Tests\`.
+
+| Data | Fixtures | Tests |
+| --- | --- | --- |
+| Banks | None | `Banks\BuiltInBankRegistryTests.cs` (country count, snapshot hash, upstream IBAN-to-BIC vectors) and `Banks\BuiltInBankLookupTests.cs` (IBAN-to-BIC rows for every country with BIC data) |
+| IBAN specifications | `Fixtures\IbanSpecificationFixtures.cs` (one entry per layout) | `Specifications\BuiltInIbanSpecificationRegistryTests.cs`, and the tests that assert a layout count or loop over every layout in `Banks`, `Sepa`, `Construction`, `Generation` and `NationalChecksums` |
+| SEPA participation | `Fixtures\SclFixtures.cs` | `Sepa\BuiltInSepaRegistryTests.cs` (BIC, country, membership and per-scheme counts) |
+| Countries | None | `Countries\CountrySnapshotTests.cs` (one row per country, code hash) and `Countries\CountryTests.cs` (code and name hashes, counts) |
+| German checksum methods | `Fixtures\GermanNationalChecksumFixtures.cs` | `NationalChecksums\GermanNationalChecksumTests.cs` (method inventory) and `NationalChecksums\GermanNationalChecksumSolveTests.cs` |
+| Documented counts | None | `Examples\BuiltInRegistryExamples.cs`, which must match both READMEs, the manifests and `THIRD-PARTY-NOTICES.md` |
+
+Rules:
+
+- Derive fixtures, hashes and expected counts independently from the verified
+  inputs, never from the generated C# output.
+- Add tests for every added country, layout, bank-code format, scheme and
+  checksum method, and update the expected values of changed records.
+- Remove a test only when the record or behavior it covers was removed with
+  owner approval.
+- Normal tests must not read the source JSON, the reference checkout or the
+  network.
+- Follow the test layout and naming rules in `.github\copilot-instructions.md`.
+- Give every new or changed test an XML summary, and describe every parameter
+  of a data-driven test. A normal build does not check these comments; check
+  them with:
+
+  ```powershell
+  dotnet build SchwiftyNET.Tests\SchwiftyNET.Tests.csproj -p:GenerateDocumentationFile=true --no-incremental
+  ```
 
 ## Snapshot manifests
 
@@ -329,8 +367,8 @@ description: Update and verify SchwiftyNET registry data against a pinned schwif
 ### Tests
 
 - Independently decode the verified input into readable C# fixtures in
-  `SchwiftyNET.Tests\SclFixtures.cs`. Do not call the C# source generator to
-  derive expected memberships.
+  `SchwiftyNET.Tests\Fixtures\SclFixtures.cs`. Do not call the C# source
+  generator to derive expected memberships.
 - The fixture uses `BIC|scheme,scheme` lines with ordinal BIC and scheme
   ordering.
 - Compare every BIC, membership and country, plus all canonical primary

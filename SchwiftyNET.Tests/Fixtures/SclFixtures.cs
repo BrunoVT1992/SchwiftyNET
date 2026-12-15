@@ -1,4 +1,4 @@
-namespace SchwiftyNET.Tests;
+namespace SchwiftyNET.Tests.Fixtures;
 
 internal static class SclFixtures
 {

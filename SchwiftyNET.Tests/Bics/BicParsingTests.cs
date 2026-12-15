@@ -1,0 +1,128 @@
+using Xunit;
+
+namespace SchwiftyNET.Tests.Bics;
+
+/// <summary>Checks BIC parsing, components, the strict SWIFT prefix option and the BIC type (README: Bic, Properties and Parsing).</summary>
+public sealed class BicParsingTests
+{
+    /// <summary>Checks that <c>Bic.Parse</c> normalizes its input and exposes each component, the canonical value and the formatted value.</summary>
+    /// <param name="input">The BIC text to parse.</param>
+    /// <param name="value">The expected normalized value.</param>
+    /// <param name="canonical">The expected canonical value.</param>
+    /// <param name="bank">The expected party prefix.</param>
+    /// <param name="country">The expected country code.</param>
+    /// <param name="location">The expected location code.</param>
+    /// <param name="branch">The expected branch code, or an empty string.</param>
+    /// <param name="formatted">The expected formatted value.</param>
+    [Theory]
+    [InlineData("aaaa zz 01", "AAAAZZ01", "AAAAZZ01", "AAAA", "ZZ", "01", "", "AAAA ZZ 01")]
+    [InlineData("aaaazz01xxx", "AAAAZZ01XXX", "AAAAZZ01", "AAAA", "ZZ", "01", "XXX", "AAAA ZZ 01 XXX")]
+    [InlineData("1a2byy02a3b", "1A2BYY02A3B", "1A2BYY02A3B", "1A2B", "YY", "02", "A3B", "1A2B YY 02 A3B")]
+    public void ParseNormalizesAndExposesComponents(
+        string input, string value, string canonical, string bank, string country,
+        string location, string branch, string formatted)
+    {
+        var bic = Bic.Parse(input);
+
+        Assert.Equal(value, bic.Value);
+        Assert.Equal(canonical, bic.CanonicalValue);
+        Assert.Equal(bank, bic.BankCode);
+        Assert.Equal(new CountryCode(country), bic.CountryCode);
+        Assert.Equal(location, bic.LocationCode);
+        Assert.Equal(branch, bic.BranchCode);
+        Assert.Equal(formatted, bic.Formatted);
+        Assert.Equal(value.Length, bic.Length);
+        Assert.Equal(value, bic.ToString());
+        Assert.True(Bic.TryParse(input, out var parsed));
+        Assert.Equal(bic, parsed);
+    }
+
+    /// <summary>Checks that BIC parsing rejects a wrong length, a malformed country code and non-ASCII or non-alphanumeric characters.</summary>
+    /// <param name="value">The malformed BIC.</param>
+    [Theory]
+    [InlineData("")]
+    [InlineData("AAAAZZ0")]
+    [InlineData("AAAAZZ011")]
+    [InlineData("AAAAZZ0112")]
+    [InlineData("AAAAZZ011234")]
+    [InlineData("AAAAZ101")]
+    [InlineData("AAAAZZ0!")]
+    [InlineData("AAAAZZ01AB!")]
+    [InlineData("\u00c9AAAZZ01")]
+    public void ParsingRejectsInvalidStructure(string value)
+    {
+        Assert.Throws<FormatException>(() => Bic.Parse(value));
+        Assert.False(Bic.TryParse(value, out var parsed));
+        Assert.Null(parsed);
+    }
+
+    /// <summary>Checks that <c>Bic.Parse</c> throws for null input and <c>Bic.TryParse</c> returns false.</summary>
+    [Fact]
+    public void ParsingHandlesNullInput()
+    {
+        Assert.Throws<ArgumentNullException>(() => Bic.Parse(null!));
+        Assert.False(Bic.TryParse(null, out var parsed));
+        Assert.Null(parsed);
+    }
+
+    /// <summary>Checks that enforcing the SWIFT structure rejects a digit in each of the four party-prefix positions.</summary>
+    /// <param name="value">A BIC with a digit in its party prefix.</param>
+    [Theory]
+    [InlineData("1AAAZZ01")]
+    [InlineData("A1AAZZ01")]
+    [InlineData("AA1AZZ01")]
+    [InlineData("AAA1ZZ01")]
+    [InlineData("1AAA ZZ 01 ABC")]
+    public void StrictSwiftStructureRejectsDigitsInEachPartyPrefixPosition(string value)
+    {
+        Assert.True(Bic.TryParse(value, out _));
+        Assert.Throws<FormatException>(() => new Bic(value, true));
+        Assert.Throws<FormatException>(() => Bic.Parse(value, true));
+        Assert.False(Bic.TryParse(value, true, out var parsed));
+        Assert.Null(parsed);
+    }
+
+    /// <summary>Checks that enforcing the SWIFT structure accepts BICs with an all-letter party prefix.</summary>
+    /// <param name="value">A BIC with an all-letter party prefix.</param>
+    [Theory]
+    [InlineData("aaaa zz 01")]
+    [InlineData("bbbb yy 12 abc")]
+    public void StrictSwiftStructureAcceptsAlphabeticPrefixes(string value)
+    {
+        var parsed = Bic.Parse(value, true);
+
+        Assert.Equal(new Bic(value, true), parsed);
+        Assert.True(Bic.TryParse(value, true, out var result));
+        Assert.Equal(parsed, result);
+    }
+
+    /// <summary>Checks that enforcing the SWIFT structure still rejects a malformed BIC and null input.</summary>
+    [Fact]
+    public void StrictSwiftStructureStillRejectsMalformedAndNullInput()
+    {
+        Assert.Throws<FormatException>(() => Bic.Parse("AAAAZ101", true));
+        Assert.False(Bic.TryParse("AAAAZ101", true, out _));
+        Assert.Throws<ArgumentNullException>(() => Bic.Parse(null!, true));
+        Assert.False(Bic.TryParse(null, true, out var parsed));
+        Assert.Null(parsed);
+    }
+
+    /// <summary>Checks the BIC type for every possible second character of the location code.</summary>
+    [Fact]
+    public void TypeUsesEveryPossibleSecondLocationCharacter()
+    {
+        const string characters = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        foreach (var character in characters)
+        {
+            var expected = character switch
+            {
+                '0' => BicType.Testing,
+                '1' => BicType.Passive,
+                '2' => BicType.ReverseBilling,
+                _ => BicType.Default
+            };
+
+            Assert.Equal(expected, Bic.Parse("AAAAZZ0" + character).Type);
+        }
+    }
+}

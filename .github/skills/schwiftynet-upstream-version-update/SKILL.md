@@ -12,6 +12,9 @@ description: Update SchwiftyNET against a requested schwifty revision, including
 - Never claim parity without evidence.
 - Never discard changes in an existing checkout.
 - Do not introduce runtime Python, network, JSON or data-file dependencies.
+- Always update the tests together with every ported change (see
+  [Step 6](#step-6-update-and-run-the-tests)). An update is not complete until
+  the full suite passes on both target frameworks.
 - Use the same verified full commit for this skill and both related skills:
   - `.github\skills\schwiftynet-readme-license-update\SKILL.md`
   - `.github\skills\schwiftynet-registry-update\SKILL.md`
@@ -77,6 +80,8 @@ rather than overwrite files or use an unverified snapshot.
   - data.
 - Record every change and the affected test/documentation coverage before
   porting anything.
+- List the upstream test files that changed in `schwifty-python\tests\` and
+  the C# tests that correspond to them.
 
 ## Step 4: Run the related skills
 
@@ -95,16 +100,38 @@ rather than overwrite files or use an unverified snapshot.
   - the inventory;
   - the snapshot metadata;
   - the documentation;
+  - the tests (see Step 6);
   - any approved compatibility differences.
 
-## Step 6: Test
+## Step 6: Update and run the tests
 
-- Add and run applicable xUnit and independent differential tests for each
-  changed behavior and failure case.
+Every ported change also updates the tests in `SchwiftyNET.Tests\`.
+
+- Port every added or changed upstream test vector from the pinned
+  `schwifty-python\tests\` files into the matching area folder or into
+  `Fixtures\`. Record each vector that cannot be ported, and why.
+- Add tests for each changed behavior and failure case, for every applicable
+  country, bank, method and variant. Add independent differential tests where
+  the behavior can be checked against the reference.
+- Update the expected values of tests whose upstream behavior changed. Remove
+  a test only when the behavior it covers was removed upstream and the removal
+  was approved.
+- Update the pinned revision in test and fixture comments that name it.
+- Update the example tests through the README/license skill, and the fixtures
+  and snapshot tests through the registry skill.
+- Follow the test layout and naming rules in `.github\copilot-instructions.md`.
+  Give every new or changed test an XML summary, and describe every parameter
+  of a data-driven test.
 - Run the full suite on both target frameworks:
 
   ```powershell
   dotnet test SchwiftyNET.slnx
+  ```
+
+- Check the doc comments of the tests, which a normal build does not check:
+
+  ```powershell
+  dotnet build SchwiftyNET.Tests\SchwiftyNET.Tests.csproj -p:GenerateDocumentationFile=true --no-incremental
   ```
 
 ## Step 7: Review and dry-run
@@ -118,4 +145,5 @@ rather than overwrite files or use an unverified snapshot.
 - Missing inputs.
 - Exclusions.
 - Mismatches.
+- Upstream tests that were not ported, and changed behavior without a test.
 - Release blockers.

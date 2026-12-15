@@ -1,4 +1,4 @@
-﻿namespace SchwiftyNET.Tests;
+namespace SchwiftyNET.Tests.Fixtures;
 
 internal readonly record struct IbanSpecificationFixture(
     string CountryCode,
