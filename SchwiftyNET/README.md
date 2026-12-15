@@ -7,14 +7,13 @@ SchwiftyNET is a .NET port of the Python library
 [schwifty](https://github.com/mdomke/schwifty) by Martin Domke, based on
 commit [`20ea643e`](https://github.com/mdomke/schwifty/tree/20ea643e4c1c9f0adec4d5529977a47df13f3af1).
 
-> **Work in progress:** this package is not yet approved for public release.
-> Redistribution rights for the bundled bank, IBAN and SEPA data are still
-> under review.
-
 **Full API reference, documentation and source:**
 <https://github.com/BrunoVT1992/SchwiftyNET>
 
 ## Installation
+
+SchwiftyNET is publicly available on [NuGet](https://www.nuget.org/packages/SchwiftyNET).
+Install the package with:
 
 ```powershell
 dotnet add package SchwiftyNET

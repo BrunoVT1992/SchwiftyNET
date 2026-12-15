@@ -14,11 +14,6 @@
 A .NET library for IBAN, BBAN and BIC parsing and validation, national
 checksums, IBAN-to-BIC lookup and SEPA participation lookup.
 
-> [!WARNING]
-> SchwiftyNET is a work in progress and is **not yet approved for public
-> release**. Redistribution rights for the bundled bank, IBAN and SEPA data
-> are still under review; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
-
 ## Contents
 
 - [Requirements and installation](#requirements-and-installation)
@@ -59,13 +54,14 @@ checksums, IBAN-to-BIC lookup and SEPA participation lookup.
 - No runtime dependencies: no Python, network access, JSON or external data
   files. All registry data is compiled into the assembly.
 
-The package is not yet published. Once the owner publishes it:
+SchwiftyNET is publicly available on [NuGet](https://www.nuget.org/packages/SchwiftyNET).
+Install the package with:
 
 ```powershell
 dotnet add package SchwiftyNET
 ```
 
-Until then, build from this repository (see [Development](#development)).
+To build from source instead, see [Development](#development).
 
 SchwiftyNET follows [schwifty's release version numbers](https://github.com/mdomke/schwifty/#versioning).
 
@@ -946,10 +942,11 @@ Snapshot metadata is kept in the data manifests:
 | Run only the README examples | `dotnet test SchwiftyNET.slnx --filter "FullyQualifiedName~SchwiftyNET.Tests.Examples"` |
 | Create a local package | `dotnet pack SchwiftyNET\SchwiftyNET.csproj --configuration Release` |
 
-- The [CI workflow](.github/workflows/ci.yml) tests both frameworks and packs
-  the library without publishing it.
-- The local package is **not release-ready** while data rights, required
-  notices and parity limitations remain unresolved.
+- The [build and publish workflow](.github/workflows/build-and-publish.yml)
+  tests both frameworks and publishes the NuGet package and a GitHub release
+  for successful builds on `main`.
+- Public releases retain the documented [limitations](#limitations-and-caveats)
+  and unresolved [data-rights questions](#data-sources).
 - When the public API changes, update the [API reference](#api-reference) in
   this README, the matching tests and their examples (see the
   [README and license update](.github/skills/schwiftynet-readme-license-update/SKILL.md)
