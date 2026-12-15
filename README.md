@@ -67,6 +67,8 @@ dotnet add package SchwiftyNET
 
 Until then, build from this repository (see [Development](#development)).
 
+SchwiftyNET follows [schwifty's release version numbers](https://github.com/mdomke/schwifty/#versioning).
+
 ## Quick start
 
 Runnable examples: [`QuickStartExamples.cs`](SchwiftyNET.Tests/Examples/QuickStartExamples.cs)
