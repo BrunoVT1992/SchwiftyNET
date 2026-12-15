@@ -2,9 +2,9 @@ name: Build, Test and Publish NuGet
 
 on:
   push:
-    branches: [master]
+    branches: [main]
   pull_request:
-    branches: [master, develop]
+    branches: [main, develop]
 
 jobs:
   build-and-test:
