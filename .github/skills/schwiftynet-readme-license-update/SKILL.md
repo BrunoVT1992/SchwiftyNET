@@ -120,6 +120,12 @@ the requested commit cannot be obtained or selecting it would overwrite files.
 ## Step 3: Update documentation and metadata
 
 - Update both READMEs, notices and package metadata consistently.
+- Keep upstream links in both public READMEs on `main` and state that
+  SchwiftyNET follows schwifty's release version numbers.
+- For a reference-version update, update the current full commit and
+  commit-pinned links in `THIRD-PARTY-NOTICES.md` to the verified revision;
+  follow the upstream-version skill's commit-reference checklist for the
+  repository-wide sweep. Preserve historical references.
 - Update the tests for every statement that changed (see [Tests](#tests)).
 - Use the verified C# repository URL.
 - Use only absolute, publicly resolvable links in the NuGet README (no

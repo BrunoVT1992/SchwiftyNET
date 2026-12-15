@@ -43,6 +43,8 @@
 - Documentation and license changes: use `.github\skills\schwiftynet-readme-license-update\SKILL.md`.
 - Registry updates: use `.github\skills\schwiftynet-registry-update\SKILL.md`.
 - Reference-version changes: use `.github\skills\schwiftynet-upstream-version-update\SKILL.md` and both other procedures.
+- When updating to a newer schwifty version, update all current upstream commit hashes and commit-pinned links to the verified full commit, including notices, snapshot manifests, source comments and test fixtures. Change provenance only after verifying the corresponding code or data; preserve historical references and report any intentionally retained older snapshots.
+- Keep upstream links in both public READMEs on `main` and state that SchwiftyNET follows schwifty's release version numbers; retain exact commit provenance in the notices and manifests.
 
 ## Upstream reference
 

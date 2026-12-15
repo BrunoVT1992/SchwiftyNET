@@ -142,6 +142,10 @@ Rules:
   - `SchwiftyNET\Data\Sepa\manifest.md`
 - Keep each manifest limited to snapshot metadata and a link to the original
   registry directory at the pinned upstream revision.
+- When advancing the upstream version, update both the manifest's full revision
+  hash and its commit-pinned source link after verifying the corresponding
+  snapshot. Follow the upstream-version skill's commit-reference checklist,
+  keep notices consistent, and report any intentionally retained older snapshot.
 - Each manifest records:
   - the upstream revision;
   - the snapshot date;

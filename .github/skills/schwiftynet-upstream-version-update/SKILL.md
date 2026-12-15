@@ -100,6 +100,25 @@ rather than overwrite files or use an unverified snapshot.
   - the tests (see Step 6);
   - any approved compatibility differences.
 
+### Synchronize upstream commit references
+
+- Search the repository for the previous full commit, abbreviated forms and
+  commit-pinned upstream URLs.
+- Update all references describing the current implementation or snapshot to
+  the verified full commit, including `THIRD-PARTY-NOTICES.md`, all registry
+  manifests, source comments, test comments and fixtures. Update both displayed
+  hashes and link targets.
+- Advance provenance only after verifying the corresponding code or data
+  against the new commit. Do not relabel an unverified or retained older
+  snapshot as updated.
+- Preserve historical references, such as earlier release notes and comparison
+  baselines; report intentionally retained older snapshots.
+- Keep upstream links in both public READMEs on `main`, without commit hashes,
+  and keep the statement that SchwiftyNET follows schwifty's release version
+  numbers.
+- Search again before completion to ensure no stale current-version references
+  remain. Do not blindly replace content checksums or unrelated Git hashes.
+
 ## Step 6: Update and run the tests
 
 Every ported change also updates the tests in `SchwiftyNET.Tests\`.
