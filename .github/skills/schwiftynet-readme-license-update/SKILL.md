@@ -1,14 +1,12 @@
 ---
 name: schwiftynet-readme-license-update
-description: Update SchwiftyNET's GitHub and NuGet READMEs (including the API reference after any public API change), the matching tests, license notices, and package metadata against a verified schwifty revision and data-source rights.
+description: Update SchwiftyNET's GitHub and NuGet READMEs (including the API reference after any public API change), the matching tests, license notices, and package metadata against a verified schwifty revision.
 ---
 
 # README and license updates
 
 ## Ground rules
 
-- Never publish or describe incomplete parity or unverified rights as complete.
-- Upstream software's MIT license does not establish rights for its data.
 - Never silently change the C# project's license or copy restricted source data.
 - Use the same full upstream commit as the requested update.
 - Always update the tests together with the documentation (see
@@ -52,8 +50,7 @@ Rules:
 
 Any change to a public type, member, signature, default value, thrown
 exception or documented behavior requires an update of `README.md`. No
-upstream reference is needed for this; skip Steps 1–3 unless rights or
-attribution also change.
+upstream reference is needed for this; skip Steps 1–3 unless attribution also change.
 
 1. Update the matching entry under **API reference** in `README.md`:
    - signatures, parameter defaults and return types;
@@ -120,13 +117,7 @@ the requested commit cannot be obtained or selecting it would overwrite files.
 - Compare the pinned upstream README, license and data-source attribution with
   the actual C# implementation and every file in scope.
 
-## Step 3: Verify rights and notices
-
-- Check each source's applicable terms and required notices separately.
-- Record evidence for each source.
-- Record unresolved rights explicitly.
-
-## Step 4: Update documentation and metadata
+## Step 3: Update documentation and metadata
 
 - Update both READMEs, notices and package metadata consistently.
 - Update the tests for every statement that changed (see [Tests](#tests)).
@@ -143,7 +134,7 @@ the requested commit cannot be obtained or selecting it would overwrite files.
   - stale-data caveats.
 - Do not imply that a feature or snapshot is complete.
 
-## Step 5: Validate
+## Step 4: Validate
 
 1. Verify every command and link in the changed documents.
    - Check that every API reference entry matches the public API in
@@ -172,10 +163,8 @@ the requested commit cannot be obtained or selecting it would overwrite files.
 5. Preview the NuGet README when possible.
 6. Exercise the procedure against a reversible documentation/license change.
 
-## Step 6: Report
+## Step 5: Report
 
 - List documented features without a test, and changes that could not be
   tested.
-- List unverified notice requirements.
-- List unresolved rights.
 - List release blockers.

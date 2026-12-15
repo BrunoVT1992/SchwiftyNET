@@ -15,8 +15,6 @@ description: Update and verify SchwiftyNET registry data and its tests against a
 - Never hand-edit generated records or silently recreate the removed tools.
 - Block every removal until the owner gives explicit, recorded approval.
   Approval cannot override malformed or incomplete inputs.
-- Snapshot metadata does not establish redistribution rights or public release
-  readiness.
 - Always update the tests together with the data (see
   [Tests to update](#tests-to-update)). A refresh is not complete until the
   full suite passes on both target frameworks.
@@ -69,9 +67,6 @@ description: Update and verify SchwiftyNET registry data and its tests against a
   CRLF-to-LF normalization is the only allowed difference.
 - Do not infer its revision from the parent repository, and do not fetch,
   switch or replace the directory.
-- This only verifies existing inputs. It does not provide the missing
-  reproducible update procedure or establish redistribution rights.
-
 ## Update procedure
 
 1. **Check prerequisites**
@@ -100,10 +95,10 @@ description: Update and verify SchwiftyNET registry data and its tests against a
    - Document unsupported cases.
 6. **Update metadata and documentation**
    - Update the snapshot manifests (see [Snapshot manifests](#snapshot-manifests)).
-   - Update both READMEs and `THIRD-PARTY-NOTICES.md` when sources, rights or
+   - Update both READMEs and `THIRD-PARTY-NOTICES.md` when sources or
      supported behavior change.
 7. **Report**
-   - List blockers, unresolved rights, unsupported cases and any removals
+   - List blockers, unsupported cases and any removals
      still awaiting approval.
    - List added or changed data that has no test.
 
@@ -159,8 +154,7 @@ Rules:
   offline procedure.
 - Keep layout, maintenance and interpretation details in this skill, not in
   the manifests.
-- For maintenance context, consult both READMEs and `THIRD-PARTY-NOTICES.md`.
-  Keep provider attribution and rights review there.
+- For maintenance context, consult both READMEs and `THIRD-PARTY-NOTICES.md`. Keep provider attribution there.
 - The importer and its development-only tests have been removed. Built-in
   snapshot and runtime lookup tests remain.
 

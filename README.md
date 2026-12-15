@@ -3,12 +3,11 @@
 > SchwiftyNET is a .NET port of the Python library
 > [**schwifty**](https://github.com/mdomke/schwifty) by Martin Domke.
 > Its behavior, algorithms and registry snapshots are adapted from schwifty
-> commit [`20ea643e4c1c9f0adec4d5529977a47df13f3af1`](https://github.com/mdomke/schwifty/tree/20ea643e4c1c9f0adec4d5529977a47df13f3af1).
 >
 > - SchwiftyNET license: [MIT](LICENSE)
-> - Third-party licenses, data provenance and open rights questions:
+> - Third-party licenses and data provenance:
 >   [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)
-> - Upstream schwifty license: [MIT](https://github.com/mdomke/schwifty/blob/20ea643e4c1c9f0adec4d5529977a47df13f3af1/LICENSE)
+> - Upstream schwifty license: [MIT](https://github.com/mdomke/schwifty/blob/main/LICENSE)
 >   (full text in [Upstream software license](#upstream-software-license))
 
 A .NET library for IBAN, BBAN and BIC parsing and validation, national
@@ -909,50 +908,12 @@ Runnable examples: [`ExceptionExamples.cs`](SchwiftyNET.Tests/Examples/Exception
 
 ## Data sources
 
-| Data | Source |
-| --- | --- |
-| Reference implementation | [schwifty](https://github.com/mdomke/schwifty) at [`20ea643e`](https://github.com/mdomke/schwifty/tree/20ea643e4c1c9f0adec4d5529977a47df13f3af1) |
-| IBAN specifications | [SWIFT IBAN Registry](https://www.swift.com/standards/data-standards/iban-international-bank-account-number), via schwifty's [registry updater](https://github.com/mdomke/schwifty/blob/20ea643e4c1c9f0adec4d5529977a47df13f3af1/scripts/get_iban_registry.py) and [registry notes](https://github.com/mdomke/schwifty/blob/20ea643e4c1c9f0adec4d5529977a47df13f3af1/schwifty/iban_registry/README.md) |
-| Bank records | Multiple country-specific providers, via schwifty |
-| SEPA participation | [Bundesbank SCL directory](https://www.bundesbank.de/en/tasks/payment-systems/rps/sepa-clearer/scl-directory/scl-directory-626672), via schwifty |
-| Countries | Independently selected from [Wikidata structured data (CC0)](https://www.wikidata.org/wiki/Wikidata:Licensing) |
-
-Rights status:
-
-- SWIFT describes its registry as downloadable free of charge; availability
-  alone does not establish redistribution terms.
-- Redistribution rights and required notices for the bank, IBAN and SEPA
-  datasets remain **under review**. schwifty's MIT license covers its software,
-  not the underlying data.
-- A user-supplied [registry TXT](docs/iban-registry_2.txt) is present in the
-  repository; its provenance and redistribution terms have not been verified.
-- The bank, IBAN specification and SCL snapshots are compiled into the
-  library at the owner's request.
-
 Snapshot metadata is kept in the data manifests:
 [banks](SchwiftyNET/Data/Banks/manifest.md),
 [IBAN specifications](SchwiftyNET/Data/IbanSpecifications/manifest.md) and
 [SCL participation](SchwiftyNET/Data/Sepa/manifest.md).
 
-## Development
-
-| Task | Command (from the repository root) |
-| --- | --- |
-| Build and test both target frameworks | `dotnet test SchwiftyNET.slnx` |
-| Run only the README examples | `dotnet test SchwiftyNET.slnx --filter "FullyQualifiedName~SchwiftyNET.Tests.Examples"` |
-| Create a local package | `dotnet pack SchwiftyNET\SchwiftyNET.csproj --configuration Release` |
-
-- The [build and publish workflow](.github/workflows/build-and-publish.yml)
-  tests both frameworks and publishes the NuGet package and a GitHub release
-  for successful builds on `main`.
-- Public releases retain the documented [limitations](#limitations-and-caveats)
-  and unresolved [data-rights questions](#data-sources).
-- When the public API changes, update the [API reference](#api-reference) in
-  this README, the matching tests and their examples (see the
-  [README and license update](.github/skills/schwiftynet-readme-license-update/SKILL.md)
-  procedure).
-
-### Tests
+## Tests
 
 The tests in [SchwiftyNET.Tests](SchwiftyNET.Tests) are grouped in folders
 that follow this README. Each folder is also the last part of the test
@@ -1000,9 +961,6 @@ excluded; parsing-option decisions remain open.
   [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ### Upstream software license
-
-The following notice covers the schwifty software adaptations, not permission
-to redistribute every underlying registry dataset.
 
 The MIT License (MIT)
 

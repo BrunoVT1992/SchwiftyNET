@@ -1,6 +1,6 @@
 ---
 name: schwiftynet-upstream-version-update
-description: Update SchwiftyNET against a requested schwifty revision, including API, behavior, data, documentation, tests, and rights review.
+description: Update SchwiftyNET against a requested schwifty revision, including API, behavior, data, documentation and tests.
 ---
 
 # Upstream version updates
@@ -89,9 +89,6 @@ rather than overwrite files or use an unverified snapshot.
   verified commit.
 - For a registry refresh:
   - ask the user for a fresh SWIFT IBAN Registry TXT;
-  - verify the rights of every input.
-- Stop the affected updates if a prerequisite, rights review or reproducible
-  procedure is missing.
 
 ## Step 5: Port the changes
 

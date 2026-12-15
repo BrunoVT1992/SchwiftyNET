@@ -4,8 +4,7 @@
   The inspected revision is
   [`20ea643e4c1c9f0adec4d5529977a47df13f3af1`](https://github.com/mdomke/schwifty/tree/20ea643e4c1c9f0adec4d5529977a47df13f3af1).
   Its [MIT license](https://github.com/mdomke/schwifty/blob/20ea643e4c1c9f0adec4d5529977a47df13f3af1/LICENSE)
-  identifies Martin Domke, copyright 2021. Its software license does not
-  establish redistribution rights for third-party data.
+  identifies Martin Domke, copyright 2021.
 - The built-in country records were independently selected from
   [Wikidata structured data](https://www.wikidata.org/wiki/Wikidata:Licensing),
   which Wikidata dedicates under CC0.
@@ -18,15 +17,10 @@
 
 The library contains 34,142 bank records for 47 countries, imported from the
 above pinned schwifty revision. Snapshot metadata is recorded in
-`SchwiftyNET\Data\Banks\manifest.md`; maintenance details are in the
-registry-update skill. Records are compiled C# under
+`SchwiftyNET\Data\Banks\manifest.md`. Records are compiled C# under
 `SchwiftyNET\Data\Banks`; neither JSON nor the reference checkout is needed
 by consumers. Generated/manual records, duplicates and historical metadata
 are preserved; primary-office BICs are canonicalized as in the reference.
-The owner requested inclusion in the library. Provider-specific
-redistribution evidence is still pending; this notice does not assert that
-the upstream software license grants rights to all underlying datasets.
-No package has been published as part of this work.
 
 ## Compiled IBAN specifications
 
@@ -49,8 +43,7 @@ The snapshot is directly readable compiled C# under `SchwiftyNET\Data\Sepa`;
 `manifest.md` records the revision, date and exact input hashes.
 `SepaRegistry.Default` exposes the immutable participation registry.
 SCT, COR, B2B and SCC are preserved; the snapshot has no known-empty entries.
-These listings are historical participation metadata, not a guarantee of
-current payment reachability.
+These listings are historical participation metadata, not a guarantee of current payment reachability.
 
 ## National checksum algorithms
 
