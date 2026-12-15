@@ -1,4 +1,3 @@
-using SchwiftyNET.Tools;
 using Xunit;
 
 namespace SchwiftyNET.Tests.Banks;
@@ -10,11 +9,13 @@ public sealed class BuiltInBankLookupTests
     /// <param name="value">The synthetic IBAN to resolve.</param>
     /// <param name="expectedBic">The expected BIC for the IBAN.</param>
     [Theory]
+    [InlineData("CH6899999123456789012", null)]
+    [InlineData("BE02999123456700", null)]
     [InlineData("BE34523451032190", "TRIOBEBB")]
     [InlineData("NL84ABNA6395922386", "ABNANL2A")]
     [InlineData("DE96370205008425590385", "BFSWDE33XXX")]
     [InlineData("GB16CITI18500851208554", "CITIGB2L")]
-    [InlineData("CH4200240634931594494", null)]
+    [InlineData("CH4200240634931594494", "UBSWCHZH12A")]
     [InlineData("BG27UBBS81551065962717", "UBBSBGSF")]
     [InlineData("ES4314910001263044622476", "TRIOESMMXXX")]
     [InlineData("AT066000099949445966", "BAWAATWW")]
@@ -26,7 +27,7 @@ public sealed class BuiltInBankLookupTests
     [InlineData("NL32ABNA0143985426", "ABNANL2A")]
     [InlineData("DE89370205004147879259", "BFSWDE33XXX")]
     [InlineData("GB84CITI18500815136134", "CITIGB2L")]
-    [InlineData("CH2500240491754544301", null)]
+    [InlineData("CH2500240491754544301", "UBSWCHZH12A")]
     [InlineData("BG55UBBS81551065551806", "UBBSBGSF")]
     [InlineData("ES3914910001269943273509", "TRIOESMMXXX")]
     [InlineData("AT832011101090493040", "GIBAATWWXXX")]
@@ -38,7 +39,7 @@ public sealed class BuiltInBankLookupTests
     [InlineData("NL02ABNA5203522650", "ABNANL2A")]
     [InlineData("DE76370205001529129171", "BFSWDE33XXX")]
     [InlineData("GB05CITI18500851694528", "CITIGB2L")]
-    [InlineData("CH1400240139086016462", null)]
+    [InlineData("CH1400240139086016462", "UBSWCHZH12A")]
     [InlineData("BG33UBBS81551065928271", "UBBSBGSF")]
     [InlineData("ES9014910001262698517967", "TRIOESMMXXX")]
     [InlineData("AT072011159347615283", "GIBAATWWXXX")]
@@ -50,7 +51,7 @@ public sealed class BuiltInBankLookupTests
     [InlineData("NL96ABNA8523355561", "ABNANL2A")]
     [InlineData("DE54370205004545031839", "BFSWDE33XXX")]
     [InlineData("GB23CITI18500853715878", "CITIGB2L")]
-    [InlineData("CH3200240847341184516", null)]
+    [InlineData("CH3200240847341184516", "UBSWCHZH12A")]
     [InlineData("BG32UBBS81551065423889", "UBBSBGSF")]
     [InlineData("ES6614910001265666993103", "TRIOESMMXXX")]
     [InlineData("AT296000049894208565", "BAWAATWW")]
@@ -62,7 +63,7 @@ public sealed class BuiltInBankLookupTests
     [InlineData("NL63ABNA8738337061", "ABNANL2A")]
     [InlineData("DE71370205003669255684", "BFSWDE33XXX")]
     [InlineData("GB75CITI18500894927235", "CITIGB2L")]
-    [InlineData("CH7400240400973217687", null)]
+    [InlineData("CH7400240400973217687", "UBSWCHZH12A")]
     [InlineData("BG64UBBS81551065629826", "UBBSBGSF")]
     [InlineData("ES5714910001260149741614", "TRIOESMMXXX")]
     [InlineData("AT796000089175614882", "BAWAATWW")]
@@ -74,7 +75,7 @@ public sealed class BuiltInBankLookupTests
     [InlineData("NL42ABNA2865887502", "ABNANL2A")]
     [InlineData("DE82370205000463843053", "BFSWDE33XXX")]
     [InlineData("GB36CITI18500878502539", "CITIGB2L")]
-    [InlineData("CH7400240983716885938", null)]
+    [InlineData("CH7400240983716885938", "UBSWCHZH12A")]
     [InlineData("BG30UBBS81551065676416", "UBBSBGSF")]
     [InlineData("ES2714910001267249218908", "TRIOESMMXXX")]
     [InlineData("AT312011172094927566", "GIBAATWWXXX")]
@@ -86,7 +87,7 @@ public sealed class BuiltInBankLookupTests
     [InlineData("NL22ABNA2270627768", "ABNANL2A")]
     [InlineData("DE06370205004462483084", "BFSWDE33XXX")]
     [InlineData("GB70CITI18500858651653", "CITIGB2L")]
-    [InlineData("CH9200240413674609696", null)]
+    [InlineData("CH9200240413674609696", "UBSWCHZH12A")]
     [InlineData("BG43UBBS81551065522049", "UBBSBGSF")]
     [InlineData("ES0914910001268859409920", "TRIOESMMXXX")]
     [InlineData("AT132011177359211786", "GIBAATWWXXX")]
@@ -94,11 +95,11 @@ public sealed class BuiltInBankLookupTests
     [InlineData("FR5030004028377142944088418", "BNPAFRPPXXX")]
     [InlineData("LU490023488303741475", "BILLLULL")]
     [InlineData("CZ6507100100307845739569", "CNBACZPP")]
-    [InlineData("BE19000448286712", null)]
+    [InlineData("BE19000448286712", "GEBABEBB")]
     [InlineData("NL18ABNA4590411067", "ABNANL2A")]
     [InlineData("DE06370205008908554132", "BFSWDE33XXX")]
     [InlineData("GB17CITI18500897015137", "CITIGB2L")]
-    [InlineData("CH8000240176022130010", null)]
+    [InlineData("CH8000240176022130010", "UBSWCHZH12A")]
     [InlineData("BG65UBBS81551065821383", "UBBSBGSF")]
     [InlineData("ES0814910001266672102521", "TRIOESMMXXX")]
     [InlineData("AT592011148267703211", "GIBAATWWXXX")]
@@ -106,11 +107,11 @@ public sealed class BuiltInBankLookupTests
     [InlineData("FR1030004028375229234922481", "BNPAFRPPXXX")]
     [InlineData("LU201116284559699108", "CCPLLULL")]
     [InlineData("CZ2407100100307822133514", "CNBACZPP")]
-    [InlineData("BE77000601792242", null)]
+    [InlineData("BE77000601792242", "GEBABEBB")]
     [InlineData("NL57ABNA6993849496", "ABNANL2A")]
     [InlineData("DE71370205005698246588", "BFSWDE33XXX")]
     [InlineData("GB18CITI18500823764502", "CITIGB2L")]
-    [InlineData("CH3600240087111334058", null)]
+    [InlineData("CH3600240087111334058", "UBSWCHZH12A")]
     [InlineData("BG66UBBS81551065152841", "UBBSBGSF")]
     [InlineData("ES6614910001262553845227", "TRIOESMMXXX")]
     [InlineData("AT126000017248340697", "BAWAATWW")]
@@ -122,7 +123,7 @@ public sealed class BuiltInBankLookupTests
     [InlineData("NL11ABNA8386237988", "ABNANL2A")]
     [InlineData("DE63370205003891514450", "BFSWDE33XXX")]
     [InlineData("GB92CITI18500893464072", "CITIGB2L")]
-    [InlineData("CH0300240602126608028", null)]
+    [InlineData("CH0300240602126608028", "UBSWCHZH12A")]
     [InlineData("BG90UBBS81551065616748", "UBBSBGSF")]
     [InlineData("ES8114910001260932219909", "TRIOESMMXXX")]
     [InlineData("AT896000001369566575", "BAWAATWW")]
@@ -130,11 +131,11 @@ public sealed class BuiltInBankLookupTests
     [InlineData("FR7630004028374595454104552", "BNPAFRPPXXX")]
     [InlineData("LU900027498273812011", "BILLLULL")]
     [InlineData("CZ0607100000357703495371", "CNBACZPP")]
-    [InlineData("BE68000484120734", null)]
+    [InlineData("BE68000484120734", "GEBABEBB")]
     [InlineData("NL96ABNA1860347088", "ABNANL2A")]
     [InlineData("DE28370205005722934638", "BFSWDE33XXX")]
     [InlineData("GB10CITI18500851035226", "CITIGB2L")]
-    [InlineData("CH8600240778628470984", null)]
+    [InlineData("CH8600240778628470984", "UBSWCHZH12A")]
     [InlineData("BG54UBBS81551065912761", "UBBSBGSF")]
     [InlineData("ES9714910001269823789999", "TRIOESMMXXX")]
     [InlineData("AT762011123025125670", "GIBAATWWXXX")]
@@ -146,7 +147,7 @@ public sealed class BuiltInBankLookupTests
     [InlineData("NL89ABNA6516615225", "ABNANL2A")]
     [InlineData("DE34370205003943865290", "BFSWDE33XXX")]
     [InlineData("GB38CITI18500876204282", "CITIGB2L")]
-    [InlineData("CH0800240707471582734", null)]
+    [InlineData("CH0800240707471582734", "UBSWCHZH12A")]
     [InlineData("BG44UBBS81551065809054", "UBBSBGSF")]
     [InlineData("ES3314910001267661720612", "TRIOESMMXXX")]
     [InlineData("AT142011176151064740", "GIBAATWWXXX")]
@@ -158,7 +159,7 @@ public sealed class BuiltInBankLookupTests
     [InlineData("NL28ABNA0431207542", "ABNANL2A")]
     [InlineData("DE66370205005545669655", "BFSWDE33XXX")]
     [InlineData("GB11CITI18500887437368", "CITIGB2L")]
-    [InlineData("CH8300240796760816644", null)]
+    [InlineData("CH8300240796760816644", "UBSWCHZH12A")]
     [InlineData("BG45UBBS81551065379811", "UBBSBGSF")]
     [InlineData("ES3314910001262386766037", "TRIOESMMXXX")]
     [InlineData("AT582011112196869136", "GIBAATWWXXX")]
@@ -170,7 +171,7 @@ public sealed class BuiltInBankLookupTests
     [InlineData("NL93ABNA8358369867", "ABNANL2A")]
     [InlineData("DE12370205003630057688", "BFSWDE33XXX")]
     [InlineData("GB63CITI18500861479232", "CITIGB2L")]
-    [InlineData("CH4300240466000783532", null)]
+    [InlineData("CH4300240466000783532", "UBSWCHZH12A")]
     [InlineData("BG42UBBS81551065055109", "UBBSBGSF")]
     [InlineData("ES1114910001267358795828", "TRIOESMMXXX")]
     [InlineData("AT282011136383324297", "GIBAATWWXXX")]
@@ -182,7 +183,7 @@ public sealed class BuiltInBankLookupTests
     [InlineData("NL17ABNA7382019675", "ABNANL2A")]
     [InlineData("DE23370205002938875842", "BFSWDE33XXX")]
     [InlineData("GB66CITI18500848853464", "CITIGB2L")]
-    [InlineData("CH4100240509443072327", null)]
+    [InlineData("CH4100240509443072327", "UBSWCHZH12A")]
     [InlineData("BG34UBBS81551065827858", "UBBSBGSF")]
     [InlineData("ES8614910001266376557637", "TRIOESMMXXX")]
     [InlineData("AT506000097199411851", "BAWAATWW")]
@@ -194,7 +195,7 @@ public sealed class BuiltInBankLookupTests
     [InlineData("NL43ABNA1882139674", "ABNANL2A")]
     [InlineData("DE85370205003339373564", "BFSWDE33XXX")]
     [InlineData("GB22CITI18500812339091", "CITIGB2L")]
-    [InlineData("CH1100240896632352493", null)]
+    [InlineData("CH1100240896632352493", "UBSWCHZH12A")]
     [InlineData("BG72UBBS81551065457410", "UBBSBGSF")]
     [InlineData("ES7514910001261492557104", "TRIOESMMXXX")]
     [InlineData("AT722011199557827564", "GIBAATWWXXX")]
@@ -206,7 +207,7 @@ public sealed class BuiltInBankLookupTests
     [InlineData("NL68ABNA0713885386", "ABNANL2A")]
     [InlineData("DE09370205007808303642", "BFSWDE33XXX")]
     [InlineData("GB36CITI18500849471700", "CITIGB2L")]
-    [InlineData("CH9200240589914988530", null)]
+    [InlineData("CH9200240589914988530", "UBSWCHZH12A")]
     [InlineData("BG82UBBS81551065002688", "UBBSBGSF")]
     [InlineData("ES5814910001268249292133", "TRIOESMMXXX")]
     [InlineData("AT952011157894950526", "GIBAATWWXXX")]
@@ -218,7 +219,7 @@ public sealed class BuiltInBankLookupTests
     [InlineData("NL31ABNA6350576810", "ABNANL2A")]
     [InlineData("DE68370205007692032269", "BFSWDE33XXX")]
     [InlineData("GB41CITI18500844937636", "CITIGB2L")]
-    [InlineData("CH3200240192449846786", null)]
+    [InlineData("CH3200240192449846786", "UBSWCHZH12A")]
     [InlineData("BG80UBBS81551065498782", "UBBSBGSF")]
     [InlineData("ES0314910001261699276943", "TRIOESMMXXX")]
     [InlineData("AT262011101156810735", "GIBAATWWXXX")]
@@ -226,11 +227,11 @@ public sealed class BuiltInBankLookupTests
     [InlineData("FR3930004028377988922055596", "BNPAFRPPXXX")]
     [InlineData("LU431112903078145016", "CCPLLULL")]
     [InlineData("CZ0607100000352827615674", "CNBACZPP")]
-    [InlineData("BE15000902093330", null)]
+    [InlineData("BE15000902093330", "GEBABEBB")]
     [InlineData("NL93ABNA2291225022", "ABNANL2A")]
     [InlineData("DE31370205009379432228", "BFSWDE33XXX")]
     [InlineData("GB60CITI18500876956994", "CITIGB2L")]
-    [InlineData("CH4300240174635571451", null)]
+    [InlineData("CH4300240174635571451", "UBSWCHZH12A")]
     [InlineData("BG55UBBS81551065626884", "UBBSBGSF")]
     [InlineData("ES5714910001267782312714", "TRIOESMMXXX")]
     [InlineData("AT396000053202697383", "BAWAATWW")]
@@ -242,7 +243,7 @@ public sealed class BuiltInBankLookupTests
     [InlineData("NL66ABNA5720722297", "ABNANL2A")]
     [InlineData("DE79370205005056074725", "BFSWDE33XXX")]
     [InlineData("GB41CITI18500818923012", "CITIGB2L")]
-    [InlineData("CH4300240269633649852", null)]
+    [InlineData("CH4300240269633649852", "UBSWCHZH12A")]
     [InlineData("BG54UBBS81551065744563", "UBBSBGSF")]
     [InlineData("ES3114910001267309272797", "TRIOESMMXXX")]
     [InlineData("AT906000010173335057", "BAWAATWW")]
@@ -254,7 +255,7 @@ public sealed class BuiltInBankLookupTests
     [InlineData("NL45ABNA4190162779", "ABNANL2A")]
     [InlineData("DE66370205008303154421", "BFSWDE33XXX")]
     [InlineData("GB10CITI18500836390069", "CITIGB2L")]
-    [InlineData("CH5600240169122565450", null)]
+    [InlineData("CH5600240169122565450", "UBSWCHZH12A")]
     [InlineData("BG47UBBS81551065708314", "UBBSBGSF")]
     [InlineData("ES5914910001265157011170", "TRIOESMMXXX")]
     [InlineData("AT542011191729961838", "GIBAATWWXXX")]
@@ -264,20 +265,24 @@ public sealed class BuiltInBankLookupTests
     {
         var specificationRegistry = IbanSpecificationRegistry.Default;
         var iban = specificationRegistry.ParseIban(value);
-        if (expectedBic is null)
-        {
-            return;
-        }
 
         var specification = specificationRegistry.GetSpecification(iban.CountryCode.Value)!;
-        var canonicalBic = Bic.Parse(expectedBic).CanonicalValue;
+        var canonicalBic = expectedBic is null ? null : Bic.Parse(expectedBic).CanonicalValue;
 
         foreach (var account in new AccountNumber[] { iban, iban.Bban })
         {
             var candidates = account.GetBicCandidates(specification);
-            Assert.NotEmpty(candidates);
-            Assert.Equal(canonicalBic, account.FindBic(specification));
-            Assert.Equal(canonicalBic, candidates[0]);
+            if (canonicalBic is null)
+            {
+                Assert.Null(account.FindBic(specification));
+                Assert.Empty(candidates);
+            }
+            else
+            {
+                Assert.NotEmpty(candidates);
+                Assert.Equal(canonicalBic, account.FindBic(specification));
+                Assert.Equal(canonicalBic, candidates[0]);
+            }
         }
     }
 
