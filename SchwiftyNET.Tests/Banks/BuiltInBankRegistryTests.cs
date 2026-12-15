@@ -171,12 +171,12 @@ public sealed class BuiltInBankRegistryTests
         }
     }
 
-    /// <summary>Checks every compiled record and field against the independently captured imported snapshot hash.</summary>
+    /// <summary>Checks every compiled record and field against the independently captured imported snapshot hash using its CRLF JSON formatting on every platform.</summary>
     [Fact]
     public void BuiltInSnapshotPreservesEveryBankFieldAndDuplicate()
     {
         var snapshot = JsonSerializer.Serialize(BankRegistry.Default.Banks.ToArray(),
-            new JsonSerializerOptions { WriteIndented = true }) + "\n";
+            new JsonSerializerOptions { WriteIndented = true, NewLine = "\r\n" }) + "\n";
         Assert.Equal("26d226b234641066b402f72d7bf76dcb366829573566fd54ecb6968eb3bfd66e",
             Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(snapshot))));
         Assert.Same(BankRegistry.Default, BankRegistry.Default);
