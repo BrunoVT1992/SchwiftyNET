@@ -50,9 +50,7 @@ The snapshot is directly readable compiled C# under `SchwiftyNET\Data\Sepa`;
 `SepaRegistry.Default` exposes the immutable participation registry.
 SCT, COR, B2B and SCC are preserved; the snapshot has no known-empty entries.
 These listings are historical participation metadata, not a guarantee of
-current payment reachability. Provider-specific redistribution evidence
-remains unresolved; upstream's MIT software license alone does not establish
-data redistribution rights. No public package was published.
+current payment reachability.
 
 ## National checksum algorithms
 
@@ -65,8 +63,6 @@ test vectors were compared with their Git blob hashes, permitting only
 CRLF-to-LF normalization. The upstream software MIT notice below applies to
 these adaptations. German bank-specific methods reference the Bundesbank's
 checksum-method documentation through the upstream implementation.
-This software attribution does not resolve the separate registry-data rights
-questions above.
 
 ## Upstream software license
 
