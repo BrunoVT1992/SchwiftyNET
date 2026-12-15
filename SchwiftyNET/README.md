@@ -25,6 +25,8 @@ compiled into the assembly (no Python, network access or JSON files).
 
 SchwiftyNET follows [schwifty's release version numbers](https://github.com/mdomke/schwifty/#versioning).
 
+See [GitHub Releases](https://github.com/BrunoVT1992/SchwiftyNET/releases) for release notes and version history.
+
 ## Quick start
 
 ```csharp

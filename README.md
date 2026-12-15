@@ -69,6 +69,8 @@ Until then, build from this repository (see [Development](#development)).
 
 SchwiftyNET follows [schwifty's release version numbers](https://github.com/mdomke/schwifty/#versioning).
 
+See [GitHub Releases](https://github.com/BrunoVT1992/SchwiftyNET/releases) for release notes and version history.
+
 ## Quick start
 
 Runnable examples: [`QuickStartExamples.cs`](SchwiftyNET.Tests/Examples/QuickStartExamples.cs)
