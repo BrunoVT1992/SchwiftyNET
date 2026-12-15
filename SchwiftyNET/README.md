@@ -4,8 +4,8 @@ IBAN, BBAN and BIC parsing and validation for .NET, with national checksums,
 IBAN-to-BIC lookup and SEPA participation lookup.
 
 SchwiftyNET is a .NET port of the Python library
-[schwifty](https://github.com/mdomke/schwifty) by Martin Domke, based on
-commit [`20ea643e`](https://github.com/mdomke/schwifty/tree/20ea643e4c1c9f0adec4d5529977a47df13f3af1).
+[schwifty](https://github.com/mdomke/schwifty/) by Martin Domke.
+Its behavior, algorithms and registry snapshots are adapted from schwifty.
 
 **Full API reference, documentation and source:**
 <https://github.com/BrunoVT1992/SchwiftyNET>
@@ -23,6 +23,8 @@ Targets .NET 10 and .NET 11. No runtime dependencies: all registry data is
 compiled into the assembly (no Python, network access or JSON files).
 
 SchwiftyNET follows [schwifty's release version numbers](https://github.com/mdomke/schwifty/#versioning).
+Matching versions identify the upstream release line being ported, not
+identical APIs or automatic updates from upstream `main`.
 
 See [GitHub Releases](https://github.com/BrunoVT1992/SchwiftyNET/releases) for release notes and version history.
 

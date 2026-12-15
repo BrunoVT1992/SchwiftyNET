@@ -1,8 +1,8 @@
 # SchwiftyNET
 
 > SchwiftyNET is a .NET port of the Python library
-> [**schwifty**](https://github.com/mdomke/schwifty) by Martin Domke.
-> Its behavior, algorithms and registry snapshots are adapted from schwifty
+> [**schwifty**](https://github.com/mdomke/schwifty/) by Martin Domke.
+> Its behavior, algorithms and registry snapshots are adapted from schwifty.
 >
 > - SchwiftyNET license: [MIT](LICENSE)
 > - Third-party licenses and data provenance:
@@ -62,7 +62,9 @@ dotnet add package SchwiftyNET
 
 To build from source instead, see [Development](#development).
 
-SchwiftyNET follows [schwifty's release version numbers](https://github.com/mdomke/schwifty/#versioning).
+SchwiftyNET follows [schwifty's release version numbers](https://github.com/mdomke/schwifty/tree/main#versioning).
+Matching versions identify the upstream release line being ported, not
+identical APIs or automatic updates from upstream `main`.
 
 See [GitHub Releases](https://github.com/BrunoVT1992/SchwiftyNET/releases) for release notes and version history.
 
