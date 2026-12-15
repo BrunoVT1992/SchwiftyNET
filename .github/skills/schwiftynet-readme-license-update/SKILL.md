@@ -11,7 +11,7 @@ description: Update SchwiftyNET's GitHub and NuGet READMEs (including the API re
 - Use the same full upstream commit as the requested update.
 - Always update the tests together with the documentation (see
   [Tests](#tests)). A change is not complete until the full suite passes on
-  both target frameworks.
+  all target frameworks.
 
 ## Files in scope
 
@@ -147,7 +147,7 @@ the requested commit cannot be obtained or selecting it would overwrite files.
      `SchwiftyNET\` (names, signatures, defaults, exceptions).
    - Check that changed code examples compile and print the documented values.
 2. Run the tests:
-   - the full suite on both target frameworks:
+   - the full suite on all target frameworks:
 
      ```powershell
      dotnet test SchwiftyNET.slnx

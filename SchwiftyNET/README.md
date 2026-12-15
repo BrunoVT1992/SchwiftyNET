@@ -19,8 +19,9 @@ Install the package with:
 dotnet add package SchwiftyNET
 ```
 
-Targets .NET 10 and .NET 11. No runtime dependencies: all registry data is
-compiled into the assembly (no Python, network access or JSON files).
+Targets .NET 8, .NET 9, .NET 10 and .NET 11. No runtime dependencies: all
+registry data is compiled into the assembly (no Python, network access or JSON
+files).
 
 SchwiftyNET follows [schwifty's release version numbers](https://github.com/mdomke/schwifty/#versioning).
 Matching versions identify the upstream release line being ported, not

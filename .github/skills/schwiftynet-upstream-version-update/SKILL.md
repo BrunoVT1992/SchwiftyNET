@@ -14,7 +14,7 @@ description: Update SchwiftyNET against a requested schwifty revision, including
 - Do not introduce runtime Python, network, JSON or data-file dependencies.
 - Always update the tests together with every ported change (see
   [Step 6](#step-6-update-and-run-the-tests)). An update is not complete until
-  the full suite passes on both target frameworks.
+  the full suite passes on all target frameworks.
 - Use the same verified full commit for this skill and both related skills:
   - `.github\skills\schwiftynet-readme-license-update\SKILL.md`
   - `.github\skills\schwiftynet-registry-update\SKILL.md`
@@ -138,7 +138,7 @@ Every ported change also updates the tests in `SchwiftyNET.Tests\`.
 - Follow the test layout and naming rules in `.github\copilot-instructions.md`.
   Give every new or changed test an XML summary, and describe every parameter
   of a data-driven test.
-- Run the full suite on both target frameworks:
+- Run the full suite on all target frameworks:
 
   ```powershell
   dotnet test SchwiftyNET.slnx

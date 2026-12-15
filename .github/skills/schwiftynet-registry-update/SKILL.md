@@ -17,7 +17,7 @@ description: Update and verify SchwiftyNET registry data and its tests against a
   Approval cannot override malformed or incomplete inputs.
 - Always update the tests together with the data (see
   [Tests to update](#tests-to-update)). A refresh is not complete until the
-  full suite passes on both target frameworks.
+  full suite passes on all target frameworks.
 - Never publish automatically.
 
 ## Current blocker: no offline update procedure

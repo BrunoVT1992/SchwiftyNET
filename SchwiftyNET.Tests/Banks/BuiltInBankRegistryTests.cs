@@ -176,9 +176,11 @@ public sealed class BuiltInBankRegistryTests
     public void BuiltInSnapshotPreservesEveryBankFieldAndDuplicate()
     {
         var snapshot = JsonSerializer.Serialize(BankRegistry.Default.Banks.ToArray(),
-            new JsonSerializerOptions { WriteIndented = true, NewLine = "\r\n" }) + "\n";
+            new JsonSerializerOptions { WriteIndented = true })
+            .Replace("\r\n", "\n", StringComparison.Ordinal)
+            .Replace("\n", "\r\n", StringComparison.Ordinal) + "\n";
         Assert.Equal("26d226b234641066b402f72d7bf76dcb366829573566fd54ecb6968eb3bfd66e",
-            Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(snapshot))));
+            Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(snapshot))).ToLowerInvariant());
         Assert.Same(BankRegistry.Default, BankRegistry.Default);
         var copy = new BankRegistry([]);
         Assert.Empty(copy.Banks);

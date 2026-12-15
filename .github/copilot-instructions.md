@@ -33,9 +33,11 @@
 
 ## Compatibility, validation and packaging
 
-- Maintain nullable support and both target frameworks.
-- From the repository root, run `dotnet test SchwiftyNET.slnx` for changes to library behavior, testing both target frameworks.
+- Maintain nullable support and all target frameworks.
+- From the repository root, run `dotnet test SchwiftyNET.slnx` for changes to library behavior, testing all target frameworks.
 - Run `dotnet pack SchwiftyNET\SchwiftyNET.csproj --configuration Release` for a local package.
+- Whenever the NuGet package version in `SchwiftyNET\SchwiftyNET.csproj` changes, add a matching `ChangeLogs\<version>-ChangeLog.md` file with a `# V<version>` heading.
+- Every changelog must end with a `## License and data sources` section, following the attribution format in the existing changelogs.
 - Never publish automatically or commit credentials.
 
 ## Change-specific procedures

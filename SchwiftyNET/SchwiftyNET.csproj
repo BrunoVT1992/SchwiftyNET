@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <PackageId>SchwiftyNET</PackageId>
-    <Version>2026.11.4</Version>
+    <Version>2026.11.4.1</Version>
     <Description>SchwiftyNet is a .NET port of schwifty, the Python library for IBANs (ISO 13616), BICs (ISO 9362) and the national account numbers they're built from. It has the same data as schwifty: account number formats for 127 countries and national check digit algorithms for 24 of them. It also includes bank registries for 47 countries, generated from official sources, and the SEPA schemes each bank takes part in.</Description>
     <PackageTags>iban;bic;swift;banking;finance;transaction</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>

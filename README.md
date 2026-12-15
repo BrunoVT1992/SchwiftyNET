@@ -48,7 +48,7 @@ checksums, IBAN-to-BIC lookup and SEPA participation lookup.
 
 ## Requirements and installation
 
-- Target frameworks: **.NET 10** and **.NET 11** (`net10.0`, `net11.0`).
+- Target frameworks: **.NET 8**, **.NET 9**, **.NET 10**, and **.NET 11** (`net8.0`, `net9.0`, `net10.0`, `net11.0`).
 - Nullable reference types are enabled throughout the public API.
 - No runtime dependencies: no Python, network access, JSON or external data
   files. All registry data is compiled into the assembly.
