@@ -87,6 +87,8 @@ var schemes = iban.GetSepaSchemes(specification); // SCT, COR, B2B, SCC
 
 // Explicitly verify the national checksum.
 var status = iban.ValidateNationalChecksum(specification); // Valid
+// Or dit it like this directly
+bool verified = IbanSpecificationRegistry.Default.IsValidIbanWithNationalChecksum(iban.Value); // true
 
 // Parse a BIC.
 if (Bic.TryParse("COBADEFFXXX", out var parsedBic))
@@ -114,10 +116,10 @@ Each level is opt-in; a lower level never implies a higher one.
 | --- | --- | --- |
 | 1. Generic | IBAN: ASCII letters/digits, length 15–34, two-letter country and ISO 7064 check digits. BBAN: two-letter country and ASCII letters/digits only | `Iban.Parse(value)`, `Iban.TryParse(value, out …)`, `Bban.Parse(country, value)` |
 | 2. Country layout | Level 1 plus country, exact length and BBAN character format | `IbanSpecificationRegistry.ParseIban`, `Iban.Parse(value, specification)`, `Validate(specification)` |
-| 3. National checksum | Country- or bank-specific domestic check digits | `Iban.ValidateNationalChecksum`, `Bban.ValidateNationalChecksum`, `NationalChecksum` |
+| 3. National checksum | Country- or bank-specific domestic check digits | `Iban.ValidateNationalChecksum`, `Bban.ValidateNationalChecksum`, `NationalChecksum`, `IbanSpecificationRegistry.IsValidIbanWithNationalChecksum` |
 
 - Parsing never applies national checksums; call `ValidateNationalChecksum`
-  explicitly.
+  explicitly, or use `IsValidIbanWithNationalChecksum` to require verification.
 - Invalid IBANs cannot be represented as `Iban` values. There is no unchecked
   `allow_invalid` mode as in schwifty.
 - BIC parsing checks structure only. Country assignment and the strict SWIFT
@@ -512,11 +514,14 @@ specifications by country.
 | `IbanSpecification? GetSpecification(string countryCode)` | Specification, or `null`. |
 | `Iban ParseIban(string value)` | Generic parse plus layout validation; unlisted countries throw `IbanFormatException`. |
 | `bool TryParseIban(string? value, out Iban? iban)` | Non-throwing variant. |
+| `bool IsValidIbanWithNationalChecksum(string? value, BankRegistry? bankRegistry = null)` | Checks the IBAN and country layout, returning `true` only for a verified national checksum. Null, malformed, unlisted, invalid, unsupported, unknown-bank and not-applicable cases return `false`; an omitted or null bank registry uses the built-in one. |
 | `Bban ParseBban(string countryCode, string value)` | Layout-validated BBAN; unlisted countries throw `BbanFormatException`. |
 | `bool TryParseBban(string? countryCode, string? value, out Bban? bban)` | Non-throwing variant. |
 
 The registry rejects unlisted countries rather than falling back to generic
-validation.
+validation. To distinguish an invalid checksum from an unavailable or
+inapplicable one, parse the IBAN and inspect `ValidateNationalChecksum`'s
+status instead of using the strict boolean method.
 
 ### `Bank`, `BankStatus`, `BankRegistry`
 

@@ -90,6 +90,21 @@ public sealed class IbanSpecificationRegistry
         }
     }
 
+    /// <summary>Checks an IBAN's country layout and requires its national checksum to be verified.</summary>
+    /// <param name="value">The IBAN to validate, or null.</param>
+    /// <param name="bankRegistry">The registry used to select bank-specific checksum methods, or null to use the built-in registry.</param>
+    /// <returns>True only when parsing succeeds and the national checksum status is <see cref="NationalChecksumStatus.Valid"/>; otherwise, false.</returns>
+    public bool IsValidIbanWithNationalChecksum(string? value, BankRegistry? bankRegistry = null)
+    {
+        if (!TryParseIban(value, out var iban) || iban is null)
+        {
+            return false;
+        }
+
+        var specification = _byCountry[iban.CountryCode.Value];
+        return iban.ValidateNationalChecksum(specification, bankRegistry) == NationalChecksumStatus.Valid;
+    }
+
     /// <summary>Parses a BBAN and validates it using the specification for its country.</summary>
     /// <param name="countryCode">The BBAN's two-letter country code.</param>
     /// <param name="value">The BBAN to parse.</param>

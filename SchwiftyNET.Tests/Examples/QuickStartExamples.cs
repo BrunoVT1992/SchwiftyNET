@@ -45,8 +45,10 @@ public sealed class QuickStartExamples
         var specification = IbanSpecificationRegistry.Default.GetSpecification(iban.CountryCode.Value)!;
 
         var status = iban.ValidateNationalChecksum(specification);
+        var verified = IbanSpecificationRegistry.Default.IsValidIbanWithNationalChecksum(iban.Value);
 
         Assert.Equal(NationalChecksumStatus.Valid, status);
+        Assert.True(verified);
     }
 
     /// <summary>Parses a BIC and reads its canonical value without the primary-office suffix.</summary>

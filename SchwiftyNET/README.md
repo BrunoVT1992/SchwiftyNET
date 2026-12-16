@@ -45,6 +45,8 @@ var schemes = iban.GetSepaSchemes(specification); // SCT, COR, B2B, SCC
 
 // National checksums are only checked when you ask for them.
 var status = iban.ValidateNationalChecksum(specification); // Valid
+// Or dit it like this directly
+bool verified = IbanSpecificationRegistry.Default.IsValidIbanWithNationalChecksum(iban.Value); // true
 
 // Parse a BIC.
 if (Bic.TryParse("COBADEFFXXX", out var parsedBic))
@@ -61,7 +63,8 @@ if (Bic.TryParse("COBADEFFXXX", out var parsedBic))
 - **BIC:** structural parsing, country-code extraction, optional ISO-country
   and SWIFT-prefix checks, and bank lookups.
 - **National checksums:** 23 countries plus Germany's bank-specific methods,
-  reported through an explicit `NationalChecksumStatus`.
+  reported through an explicit `NationalChecksumStatus` or checked with a
+  strict boolean convenience method.
 - **Built-in registries** (replaceable with your own data):
   - 127 IBAN country/territory layouts (22 aspirational);
   - 34,142 bank records across 47 countries;
@@ -70,8 +73,10 @@ if (Bic.TryParse("COBADEFFXXX", out var parsedBic))
 
 ## Things to know
 
-- Parsing never verifies national checksums; call `ValidateNationalChecksum`.
-  Only `NationalChecksumStatus.Valid` means a checksum was verified.
+- Parsing never verifies national checksums; call `ValidateNationalChecksum`
+  or `IsValidIbanWithNationalChecksum`. The boolean method returns `false`
+  for invalid, unavailable and inapplicable checksums; use the status to
+  distinguish them. Only `NationalChecksumStatus.Valid` means a checksum was verified.
 - Invalid input throws `IbanFormatException`, `BbanFormatException` or
   `FormatException`; the `TryParse` methods return `false` instead.
 - No API proves that an account or BIC exists, is owned by anyone or is

@@ -45,6 +45,7 @@ public sealed class NationalChecksumTests
         var original = components.OrderBy(pair => pair.Key).ToArray();
         var banks = new BankRegistry([]);
         Assert.Equal(NationalChecksumStatus.Valid, iban.ValidateNationalChecksum(specification, banks));
+        Assert.True(IbanSpecificationRegistry.Default.IsValidIbanWithNationalChecksum(reference, banks));
         Assert.Equal(NationalChecksumStatus.Valid, iban.Bban.ValidateNationalChecksum(specification, banks));
         Assert.True(NationalChecksum.TrySolve(iban.CountryCode.Value, components, out var solution));
         Assert.Equal(original, solution!.OrderBy(pair => pair.Key));
@@ -57,6 +58,60 @@ public sealed class NationalChecksumTests
             components, useRegistry: false, maxAttempts: 1).Value);
         Assert.Equal(NationalChecksumStatus.Valid, ibanStatus);
         Assert.Equal(original, components.OrderBy(pair => pair.Key));
+    }
+
+    /// <summary>Checks strict IBAN validation accepts only an explicitly verified national checksum.</summary>
+    /// <param name="value">The IBAN to validate, or null.</param>
+    /// <param name="expected">Whether the national checksum can be verified as valid.</param>
+    [Theory]
+    [InlineData("BE68 5390 0754 7034", true)]
+    [InlineData("DE89370400440532013000", true)]
+    [InlineData("BE41539007547035", false)]
+    [InlineData("AL47212110090000000235698741", false)]
+    [InlineData("NL91ABNA0417164300", false)]
+    [InlineData("DE00370400440532013000", false)]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    public void IsValidIbanWithNationalChecksumRequiresVerifiedStatus(string? value, bool expected)
+    {
+        Assert.Equal(expected, IbanSpecificationRegistry.Default.IsValidIbanWithNationalChecksum(value));
+    }
+
+    /// <summary>Checks that valid generic IBANs with an unknown bank, missing country or invalid layout are rejected.</summary>
+    [Fact]
+    public void IsValidIbanWithNationalChecksumRejectsUnknownBanksAndLayouts()
+    {
+        var registry = IbanSpecificationRegistry.Default;
+        var unknownBank = Iban.FromBban("DE", new Bban("DE", "000000000532013000"));
+        var unlistedCountry = Iban.FromBban("US", new Bban("US", "12345678901234"));
+        var wrongLayout = Iban.FromBban("DE", new Bban("DE", "37040044053201300"));
+
+        Assert.False(registry.IsValidIbanWithNationalChecksum(unknownBank.Value));
+        Assert.False(registry.IsValidIbanWithNationalChecksum(unlistedCountry.Value));
+        Assert.False(registry.IsValidIbanWithNationalChecksum(wrongLayout.Value));
+    }
+
+    /// <summary>Checks that supplied specification and bank registries replace the built-in data.</summary>
+    [Fact]
+    public void IsValidIbanWithNationalChecksumUsesSuppliedRegistries()
+    {
+        const string germanIban = "DE89370400440532013000";
+        var registry = IbanSpecificationRegistry.Default;
+        var german = registry.GetSpecification("DE")!;
+        var germanOnly = new IbanSpecificationRegistry([german]);
+        var differentLayout = new IbanSpecification("DE", "17!n", 17, "DE2!n17!n", 21, false);
+        var customSpecifications = new IbanSpecificationRegistry([differentLayout]);
+        var noBanks = new BankRegistry([]);
+        var unsupportedBank = new BankRegistry(
+            [new Bank("DE", "37040044", "COBADEFF", "Example Bank", checksumAlgorithm: "ZZ")]);
+
+        Assert.True(germanOnly.IsValidIbanWithNationalChecksum(germanIban));
+        Assert.True(germanOnly.IsValidIbanWithNationalChecksum(germanIban, null));
+        Assert.True(germanOnly.IsValidIbanWithNationalChecksum(germanIban, BankRegistry.Default));
+        Assert.False(germanOnly.IsValidIbanWithNationalChecksum(germanIban, noBanks));
+        Assert.False(germanOnly.IsValidIbanWithNationalChecksum(germanIban, unsupportedBank));
+        Assert.False(germanOnly.IsValidIbanWithNationalChecksum("BE68539007547034"));
+        Assert.False(customSpecifications.IsValidIbanWithNationalChecksum(germanIban));
     }
 
     /// <summary>Checks the exact invalid default-country vectors in both upstream checksum test modules.</summary>

@@ -58,6 +58,7 @@ public sealed class ValidationLevelExamples
         var iban = IbanSpecificationRegistry.Default.ParseIban("BE41539007547035");
 
         Assert.Equal(NationalChecksumStatus.Invalid, iban.ValidateNationalChecksum(belgian));
+        Assert.False(IbanSpecificationRegistry.Default.IsValidIbanWithNationalChecksum(iban.Value));
     }
 
     /// <summary>An invalid IBAN cannot be represented as an <see cref="Iban"/> value.</summary>
