@@ -39,6 +39,13 @@ public sealed class BicExamples
         Assert.Equal("COBA DE FF", bic.Formatted);
     }
 
+    /// <summary><c>GetCountryCode</c> returns the normalized country code from a BIC string.</summary>
+    [Fact]
+    public void GetCountryCodeExtractsTheCountryCode()
+    {
+        Assert.Equal("DE", Bic.GetCountryCode("COBADEFF").Value);
+    }
+
     /// <summary><c>Type</c> follows the second character of the location code.</summary>
     /// <param name="value">The BIC to inspect.</param>
     /// <param name="expected">The expected BIC type.</param>

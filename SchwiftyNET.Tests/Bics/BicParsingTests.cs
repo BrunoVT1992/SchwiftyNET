@@ -5,6 +5,35 @@ namespace SchwiftyNET.Tests.Bics;
 /// <summary>Checks BIC parsing, components, the strict SWIFT prefix option and the BIC type (README: Bic, Properties and Parsing).</summary>
 public sealed class BicParsingTests
 {
+    /// <summary>Checks that <c>Bic.GetCountryCode</c> returns normalized country codes for BIC strings.</summary>
+    /// <param name="bic">The BIC string whose country segment is extracted.</param>
+    /// <param name="expectedCountryCode">The expected normalized country code.</param>
+    [Theory]
+    [InlineData("COBADEFF", "DE")]
+    [InlineData("NWBKGB2L", "GB")]
+    [InlineData("BNPAFRPP", "FR")]
+    [InlineData("BOFAUS3N", "US")]
+    [InlineData("NDEAFIHH", "FI")]
+    [InlineData("UBSWCHZH80A", "CH")]
+    [InlineData("COBAdeFF", "DE")]
+    [InlineData("AAAAZZ01", "ZZ")]
+    [InlineData("AAAADE", "DE")]
+    [InlineData("xxxxde", "DE")]
+    public void GetCountryCodeReturnsCountryCodeForBic(
+        string bic, string expectedCountryCode)
+    {
+        Assert.Equal(new CountryCode(expectedCountryCode), Bic.GetCountryCode(bic));
+    }
+
+    /// <summary>Checks that <c>Bic.GetCountryCode</c> rejects null, short strings and malformed country segments.</summary>
+    [Fact]
+    public void GetCountryCodeRejectsNullShortAndMalformedInputs()
+    {
+        Assert.Throws<ArgumentException>(() => Bic.GetCountryCode("AAAAZ"));
+        Assert.Throws<ArgumentException>(() => Bic.GetCountryCode("AAAA12"));
+        Assert.Throws<ArgumentNullException>(() => Bic.GetCountryCode(null!));
+    }
+
     /// <summary>Checks that <c>Bic.Parse</c> normalizes its input and exposes each component, the canonical value and the formatted value.</summary>
     /// <param name="input">The BIC text to parse.</param>
     /// <param name="value">The expected normalized value.</param>

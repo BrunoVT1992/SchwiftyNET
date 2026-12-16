@@ -402,6 +402,7 @@ exception.
 | `void Validate(bool enforceSwiftStructure = false)` | Validates the ISO country and optionally the SWIFT prefix. |
 | `void ValidateCountry()`, `void ValidateIsoCountry()` | Validates the ISO country only. |
 | `Country? GetCountry()` | Built-in country record, or `null`. |
+| `static CountryCode GetCountryCode(string bic)` | Returns the normalized country code from characters 5–6. Requires at least six characters and a two-letter country segment, but does not validate the full BIC or country assignment. Throws `ArgumentNullException` for `null` and `ArgumentException` for a short string or malformed segment. |
 
 #### Bank and SEPA lookups
 
@@ -421,6 +422,7 @@ exception.
 var bic = Bic.ParseWithIsoCountry("COBADEFFXXX");
 Console.WriteLine(bic.CanonicalValue); // COBADEFF
 Console.WriteLine(bic.Formatted);      // COBA DE FF XXX
+Console.WriteLine(Bic.GetCountryCode(bic.Value).Value); // DE
 var fromCode = Bic.FromBankCode("DE", "37040044"); // COBADEFF
 ```
 

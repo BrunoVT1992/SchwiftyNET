@@ -55,5 +55,6 @@ public sealed class QuickStartExamples
     {
         Assert.True(Bic.TryParse("COBADEFFXXX", out var bic));
         Assert.Equal("COBADEFF", bic!.CanonicalValue);
+        Assert.Equal("DE", Bic.GetCountryCode(bic!.Value).Value);
     }
 }

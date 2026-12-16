@@ -27,12 +27,14 @@ public sealed class Bic : IEquatable<Bic>, IComparable<Bic>
 
         Value = value.NormalizeCode();
         CanonicalValue = BicCode.Canonicalize(Value);
-        CountryCode = new CountryCode(Value.Substring(4, 2));
+        CountryCode = GetCountryCode(Value);
         if (enforceSwiftStructure)
         {
             ValidateSwiftPrefix();
         }
     }
+
+    
 
     /// <summary>Gets the normalized BIC, retaining an explicit primary-office suffix if present.</summary>
     public string Value { get; }
@@ -183,6 +185,21 @@ public sealed class Bic : IEquatable<Bic>, IComparable<Bic>
         {
             throw new FormatException("The BIC country is not in the ISO country snapshot.");
         }
+    }
+
+    /// <summary>Gets the normalized country code from a BIC string without validating its full structure.</summary>
+    /// <param name="bic">The BIC string to extract the country code from.</param>
+    /// <returns>The normalized two-letter country code.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="bic"/> is null.</exception>
+    /// <exception cref="ArgumentException"><paramref name="bic"/> is shorter than 6 characters or its country segment is not two ASCII letters.</exception>
+    public static CountryCode GetCountryCode(string bic)
+    {
+        ArgumentNullException.ThrowIfNull(bic);
+        if (bic.Length < 6)
+        {
+            throw new ArgumentException("Invalid BIC length.", nameof(bic));
+        }
+        return new CountryCode(bic.Substring(4, 2));
     }
 
     /// <summary>

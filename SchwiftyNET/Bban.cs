@@ -18,7 +18,7 @@ public sealed class Bban : AccountNumber, IEquatable<Bban>, IComparable<Bban>
 
         var normalizedCountryCode = countryCode.NormalizeCode();
         Value = value.NormalizeCode();
-        if (!global::SchwiftyNET.CountryCode.IsWellFormed(normalizedCountryCode))
+        if (!CountryCode.IsWellFormed(normalizedCountryCode))
         {
             throw new BbanFormatException("Country code must contain exactly two ASCII letters.");
         }

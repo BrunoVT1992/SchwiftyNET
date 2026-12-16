@@ -58,8 +58,8 @@ if (Bic.TryParse("COBADEFFXXX", out var parsedBic))
 - **IBAN and BBAN:** generic parsing (ISO 7064 check digits), country-specific
   layout validation, formatting, component extraction, construction from
   components and constrained random generation.
-- **BIC:** structural parsing, optional ISO-country and SWIFT-prefix checks,
-  and bank lookups.
+- **BIC:** structural parsing, country-code extraction, optional ISO-country
+  and SWIFT-prefix checks, and bank lookups.
 - **National checksums:** 23 countries plus Germany's bank-specific methods,
   reported through an explicit `NationalChecksumStatus`.
 - **Built-in registries** (replaceable with your own data):

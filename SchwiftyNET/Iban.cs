@@ -327,7 +327,7 @@ public sealed class Iban : AccountNumber, IEquatable<Iban>, IComparable<Iban>
     private static void Validate(string value)
     {
         if (value.Length is < 15 or > 34
-            || !global::SchwiftyNET.CountryCode.IsWellFormed(value.AsSpan(0, Math.Min(value.Length, 2)))
+            || !CountryCode.IsWellFormed(value.AsSpan(0, Math.Min(value.Length, 2)))
             || value.Length < 5
             || !char.IsAsciiDigit(value[2])
             || !char.IsAsciiDigit(value[3])
