@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Diagnostics;
 using System.Numerics;
 using SchwiftyNET.Extensions;
 using SchwiftyNET.Tools;
@@ -24,7 +23,9 @@ public sealed class Iban : AccountNumber, IEquatable<Iban>, IComparable<Iban>
     // Only for values that are already normalized and validated.
     private Iban(string normalized, bool validated)
     {
-        Debug.Assert(validated);
+        if (!validated)
+            throw new ArgumentException("The IBAN has not been internally validated.", nameof(validated));
+
         Value = normalized;
         CountryCode = new CountryCode(Value[..2]);
         ChecksumDigits = Value.Substring(2, 2);
