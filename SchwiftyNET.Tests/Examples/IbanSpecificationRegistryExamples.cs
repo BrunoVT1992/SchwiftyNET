@@ -63,6 +63,7 @@ public sealed class IbanSpecificationRegistryExamples
     [InlineData("ES91 2100 0418 4502 0005 1332", true)]
     [InlineData("TL38 0080 0123 4567 8910 157", true)]
     [InlineData("TN59 1000 6035 1835 9847 8831", true)]
+    [InlineData("UA56 8474 3727 5915 2354 3827 1513 5", false)]
     [InlineData("BE41539007547035", false)]
     [InlineData("AL47 2121 1009 0000 0002 3569 8741", false)]
     [InlineData("AD12 0001 2030 2003 5910 0100", false)]

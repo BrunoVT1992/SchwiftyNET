@@ -261,6 +261,7 @@ public sealed class BuiltInBankLookupTests
     [InlineData("AT542011191729961838", "GIBAATWWXXX")]
     [InlineData("IT32Y0306909606209377236995", "BCITITMM")]
     [InlineData("FR4630004028374226093595507", "BNPAFRPPXXX")]
+    [InlineData("UA786599755669256901596514362", null)]
     public void SyntheticAccountExamplesResolveExpectedBic(string value, string? expectedBic)
     {
         var specificationRegistry = IbanSpecificationRegistry.Default;
