@@ -11,7 +11,7 @@ public sealed class BicCountryValidationTests
     [Fact]
     public void IsoCountryParsingChecksAllTwoLetterCodesAndBothBicLengths()
     {
-        var assignedCodes = Country.All.Select(country => country.Alpha2).ToHashSet(StringComparer.Ordinal);
+        var assignedCodes = Country.All.Select(country => country.Alpha2.Value).ToHashSet(StringComparer.Ordinal);
         for (var first = 'A'; first <= 'Z'; first++)
         {
             for (var second = 'A'; second <= 'Z'; second++)
@@ -21,6 +21,7 @@ public sealed class BicCountryValidationTests
                 foreach (var suffix in new[] { "", "ABC" })
                 {
                     var value = $"AAAA{country}01{suffix}";
+                    Assert.Equal(expected, Bic.TryParse(value, out _));
                     Assert.Equal(expected, Bic.TryParseWithIsoCountry(value, out var bic));
                     if (expected)
                     {
@@ -52,7 +53,7 @@ public sealed class BicCountryValidationTests
         Assert.Throws<ArgumentException>(() => Country.IsAssigned("A1"));
     }
 
-    /// <summary>Checks that ISO-country parsing keeps the optional SWIFT-prefix check, handles null input and rejects an unassigned country that plain parsing accepts.</summary>
+    /// <summary>Checks that ISO-country parsing keeps the optional SWIFT-prefix check, handles null input and, like plain parsing, rejects an unassigned country.</summary>
     [Fact]
     public void IsoCountryParsingPreservesBasicAndStrictValidationModes()
     {
@@ -61,15 +62,19 @@ public sealed class BicCountryValidationTests
         Assert.Throws<FormatException>(() => Bic.ParseWithIsoCountry("A1AAUS01", true));
         Assert.False(Bic.TryParseWithIsoCountry(null, out _));
         Assert.Throws<ArgumentNullException>(() => Bic.ParseWithIsoCountry(null!));
-        Assert.True(Bic.TryParse("AAAAZZ01", out _));
+        Assert.False(Bic.TryParse("AAAAZZ01", out _));
         Assert.False(Bic.TryParseWithIsoCountry("AAAAZZ01", out _));
     }
 
-    /// <summary>Checks <c>Bic.Validate</c> for every two-letter country code with 8- and 11-character BICs, with and without the SWIFT-prefix check.</summary>
+    /// <summary>
+    /// Checks <c>Bic.Validate</c> for every two-letter country code with 8- and 11-character BICs, with and without
+    /// the SWIFT-prefix check. BICs with an unassigned country can only come from a bank registry, because parsing
+    /// rejects them.
+    /// </summary>
     [Fact]
     public void BicValidationChecksEveryCountryForBothLengths()
     {
-        var assignedCodes = Country.All.Select(country => country.Alpha2).ToHashSet(StringComparer.Ordinal);
+        var assignedCodes = Country.All.Select(country => country.Alpha2.Value).ToHashSet(StringComparer.Ordinal);
         for (var first = 'A'; first <= 'Z'; first++)
         {
             for (var second = 'A'; second <= 'Z'; second++)
@@ -78,7 +83,9 @@ public sealed class BicCountryValidationTests
                 var expected = assignedCodes.Contains(country) || country == "XK";
                 foreach (var suffix in new[] { "", "ABC" })
                 {
-                    var bic = Bic.Parse($"AAAA{country}01{suffix}");
+                    var value = $"AAAA{country}01{suffix}";
+                    var registry = new BankRegistry([new Bank(country, "01", value, "Bank")]);
+                    var bic = Bic.FromBankCode(country, "01", registry);
                     if (expected)
                     {
                         bic.Validate();

@@ -13,11 +13,11 @@ public sealed class BuiltInBankRegistryTests
     public void BuiltInCountryEnumerationCoversEveryBankRecord()
     {
         var registry = BankRegistry.Default;
-        var countrySet = registry.Countries.ToHashSet(StringComparer.Ordinal);
+        var countrySet = registry.Countries.Select(country => country.Value).ToHashSet(StringComparer.Ordinal);
 
         Assert.Equal(47, registry.Countries.Count);
         Assert.Equal(registry.Countries.Count, countrySet.Count);
-        Assert.All(registry.Countries, country => Assert.NotEmpty(registry.GetBanksByCountry(country)));
+        Assert.All(registry.Countries, country => Assert.NotEmpty(registry.GetBanksByCountry(country.Value)));
         Assert.All(registry.Banks, bank => Assert.Contains(bank.CountryCode.Value, countrySet));
     }
 
@@ -76,8 +76,8 @@ public sealed class BuiltInBankRegistryTests
         var specification = IbanSpecificationRegistry.Default.GetSpecification(iban.CountryCode.Value)!;
         foreach (var account in new AccountNumber[] { iban, iban.Bban })
         {
-            Assert.Equal(expectedBic, account.FindBic(specification, BankRegistry.Default));
-            Assert.Equal(expectedBic, account.GetBicCandidates(specification, BankRegistry.Default)[0]);
+            Assert.Equal(expectedBic, account.FindBic(specification, BankRegistry.Default)?.Value);
+            Assert.Equal(expectedBic, account.GetBicCandidates(specification, BankRegistry.Default)[0].Value);
             Assert.Equal(expectedBic, account.FindBank(specification, BankRegistry.Default)!.Bic);
         }
     }
@@ -166,8 +166,8 @@ public sealed class BuiltInBankRegistryTests
         {
             var candidates = account.GetBicCandidates(specification, BankRegistry.Default);
             Assert.NotEmpty(candidates);
-            Assert.Equal(canonicalBic, account.FindBic(specification, BankRegistry.Default));
-            Assert.Equal(canonicalBic, candidates[0]);
+            Assert.Equal(canonicalBic, account.FindBic(specification, BankRegistry.Default)?.Value);
+            Assert.Equal(canonicalBic, candidates[0].Value);
         }
     }
 

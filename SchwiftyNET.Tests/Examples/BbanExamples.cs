@@ -68,4 +68,16 @@ public sealed class BbanExamples
 
         Assert.Equal(NationalChecksumStatus.Valid, bban.ValidateNationalChecksum(German));
     }
+
+    /// <summary><c>ThrowIfInvalidNationalChecksum</c> throws only for an invalid national checksum.</summary>
+    [Fact]
+    public void ThrowIfInvalidNationalChecksumThrowsOnlyForAnInvalidChecksum()
+    {
+        var german = IbanSpecificationRegistry.Default.GetSpecification("DE")!;
+        var hungarian = IbanSpecificationRegistry.Default.GetSpecification("HU")!;
+
+        new Bban("DE", "370400440532013000").ThrowIfInvalidNationalChecksum(german);
+        new Bban("HU", "117730161111101800000000").ThrowIfInvalidNationalChecksum(hungarian);
+        Assert.Throws<BbanFormatException>(() => new Bban("DE", "370400440532014000").ThrowIfInvalidNationalChecksum(german));
+    }
 }

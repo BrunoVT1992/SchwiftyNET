@@ -91,4 +91,26 @@ public sealed class IbanExamples
         Assert.Equal(NationalChecksumStatus.Valid, iban.ValidateNationalChecksum(German));
         Assert.Throws<IbanFormatException>(() => iban.ValidateNationalChecksum(Belgian));
     }
+
+    /// <summary><c>Numeric</c> is the number used for the ISO 7064 check; its remainder modulo 97 is 1.</summary>
+    [Fact]
+    public void NumericIsTheIso7064Number()
+    {
+        var iban = Iban.Parse("DE89 3704 0044 0532 0130 00");
+
+        Assert.Equal(System.Numerics.BigInteger.Parse("370400440532013000131489"), iban.Numeric);
+        Assert.Equal(1, (int)(iban.Numeric % 97));
+    }
+
+    /// <summary><c>FromBban</c> and <c>ThrowIfInvalidNationalChecksum</c> reject an invalid national checksum on request.</summary>
+    [Fact]
+    public void FromBbanRejectsAnInvalidNationalChecksumOnRequest()
+    {
+        var german = IbanSpecificationRegistry.Default.GetSpecification("DE")!;
+        var invalid = new Bban("DE", "290909008840017000");
+
+        Assert.Equal("DE20290909008840017000", Iban.FromBban(invalid, german).Value);
+        Assert.Throws<IbanFormatException>(() => Iban.FromBban(invalid, german, validateNationalChecksum: true));
+        Assert.Throws<IbanFormatException>(() => Iban.FromBban(invalid, german).ThrowIfInvalidNationalChecksum(german));
+    }
 }

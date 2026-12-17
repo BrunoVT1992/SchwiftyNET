@@ -13,8 +13,8 @@ public sealed class IbanSpecificationRegistryExamples
     public void RegistryListsSpecificationsAndCountries()
     {
         Assert.Equal(Registry.Specifications.Count, Registry.Countries.Count);
-        Assert.Equal(Registry.Specifications.Select(specification => specification.CountryCode.Value), Registry.Countries);
-        Assert.Contains("DE", Registry.Countries);
+        Assert.Equal(Registry.Specifications.Select(specification => specification.CountryCode), Registry.Countries);
+        Assert.Contains(new CountryCode("DE"), Registry.Countries);
     }
 
     /// <summary><c>GetSpecification</c> normalizes the country code and returns <c>null</c> for an unlisted country.</summary>
@@ -137,7 +137,24 @@ public sealed class IbanSpecificationRegistryExamples
         var registry = new IbanSpecificationRegistry([specification]);
 
         Assert.Same(specification, registry.GetSpecification("ZZ"));
-        Assert.Equal(["ZZ"], registry.Countries);
+        Assert.Equal([new CountryCode("ZZ")], registry.Countries);
         Assert.Throws<ArgumentException>(() => new IbanSpecificationRegistry([specification, specification]));
+    }
+
+    /// <summary><c>ParseIban</c> rejects an invalid national checksum on request.</summary>
+    [Fact]
+    public void ParseIbanValidatesTheNationalChecksumOnRequest()
+    {
+        Assert.Equal("DE20290909008840017000", Registry.ParseIban("DE20 2909 0900 8840 0170 00").Value);
+        Assert.Throws<IbanFormatException>(() => Registry.ParseIban("DE20 2909 0900 8840 0170 00", validateNationalChecksum: true));
+    }
+
+    /// <summary><c>IsValidBbanWithNationalChecksum</c> returns <c>true</c> only for a verified national checksum.</summary>
+    [Fact]
+    public void IsValidBbanWithNationalChecksumRequiresAVerifiedChecksum()
+    {
+        Assert.True(Registry.IsValidBbanWithNationalChecksum("DE", "370400440532013000"));
+        Assert.False(Registry.IsValidBbanWithNationalChecksum("DE", "370400440532014000"));
+        Assert.False(Registry.IsValidBbanWithNationalChecksum("HU", "117730161111101800000000"));
     }
 }

@@ -5,23 +5,29 @@ using SchwiftyNET.Tools;
 namespace SchwiftyNET;
 
 /// <summary>
-/// A normalized BIC with its basic structure validated. An optional check enforces the SWIFT
-/// alphabetic party prefix. Country assignment can be checked separately; full SWIFT compliance
-/// and reachability are not established.
+/// A normalized BIC whose structure (ISO 9362) and country are validated, like schwifty's <c>BIC</c>. The
+/// country must be in the built-in ISO country snapshot or be XK (Kosovo). An optional check enforces the
+/// SWIFT alphabetic party prefix; reachability is not established.
 /// </summary>
 [TypeConverter(typeof(BicTypeConverter))]
 public sealed class Bic : IEquatable<Bic>, IComparable<Bic>
 {
-    /// <summary>Creates a BIC after normalizing and checking its basic structure.</summary>
+    /// <summary>Creates a BIC after normalizing and validating its structure and country.</summary>
     /// <param name="value">The BIC to normalize and validate.</param>
+    /// <exception cref="FormatException">The length, structure or country is invalid.</exception>
     public Bic(string value) : this(value, false)
     {
     }
 
-    /// <summary>Creates a BIC, optionally requiring an alphabetic SWIFT party prefix.</summary>
+    /// <summary>Creates a BIC after validating its structure and country, optionally requiring an alphabetic SWIFT party prefix.</summary>
     /// <param name="value">The BIC to normalize and validate.</param>
     /// <param name="enforceSwiftStructure">Whether to require four ASCII letters in the party prefix.</param>
-    public Bic(string value, bool enforceSwiftStructure)
+    /// <exception cref="FormatException">The length, structure, country or requested SWIFT party prefix is invalid.</exception>
+    public Bic(string value, bool enforceSwiftStructure) : this(value, enforceSwiftStructure, true)
+    {
+    }
+
+    private Bic(string value, bool enforceSwiftStructure, bool validateCountry)
     {
         ArgumentNullException.ThrowIfNull(value);
 
@@ -32,9 +38,15 @@ public sealed class Bic : IEquatable<Bic>, IComparable<Bic>
         {
             ValidateSwiftPrefix();
         }
+
+        if (validateCountry)
+        {
+            ValidateIsoCountry();
+        }
     }
 
-    
+    // Registry data is caller-supplied, so only its structure is checked; fictitious countries stay usable.
+    internal static Bic FromRegistry(string value) => new(value, false, false);
 
     /// <summary>Gets the normalized BIC, retaining an explicit primary-office suffix if present.</summary>
     public string Value { get; }
@@ -42,10 +54,13 @@ public sealed class Bic : IEquatable<Bic>, IComparable<Bic>
     /// <summary>Gets the normalized BIC with an explicit primary-office XXX suffix removed.</summary>
     public string CanonicalValue { get; }
 
+    /// <summary>Gets the BIC with an explicit primary-office XXX suffix removed, like schwifty's <c>BIC.canonical</c>.</summary>
+    public Bic Canonical => CanonicalValue.Length == Value.Length ? this : FromRegistry(CanonicalValue);
+
     /// <summary>Gets the four-character business party prefix.</summary>
     public string BankCode => Value[..4];
 
-    /// <summary>Gets the two-letter country code; its assignment is not validated.</summary>
+    /// <summary>Gets the two-letter country code.</summary>
     public CountryCode CountryCode { get; }
 
     /// <summary>Gets the two-character location code.</summary>
@@ -71,31 +86,30 @@ public sealed class Bic : IEquatable<Bic>, IComparable<Bic>
         ? $"{BankCode} {CountryCode} {LocationCode}"
         : $"{BankCode} {CountryCode} {LocationCode} {BranchCode}";
 
-    /// <summary>Parses a BIC using basic structural validation.</summary>
+    /// <summary>Parses a BIC and validates its structure and country.</summary>
     /// <param name="value">The BIC to parse.</param>
+    /// <exception cref="FormatException">The length, structure or country is invalid.</exception>
     public static Bic Parse(string value) => new(value);
 
-    /// <summary>Parses a BIC, optionally requiring an alphabetic SWIFT party prefix.</summary>
+    /// <summary>Parses a BIC, validating its structure and country and optionally requiring an alphabetic SWIFT party prefix.</summary>
     /// <param name="value">The BIC to parse.</param>
     /// <param name="enforceSwiftStructure">Whether to require four ASCII letters in the party prefix.</param>
+    /// <exception cref="FormatException">The length, structure, country or requested SWIFT party prefix is invalid.</exception>
     public static Bic Parse(string value, bool enforceSwiftStructure) => new(value, enforceSwiftStructure);
 
-    /// <summary>Parses a BIC and validates its country against the built-in ISO snapshot and XK exception.</summary>
+    /// <summary>Same as <see cref="Parse(string, bool)"/>, which also validates the country.</summary>
     /// <param name="value">The BIC to parse.</param>
     /// <param name="enforceSwiftStructure">Whether to require four ASCII letters in the party prefix.</param>
-    public static Bic ParseWithIsoCountry(string value, bool enforceSwiftStructure = false)
-    {
-        var bic = new Bic(value, enforceSwiftStructure);
-        bic.ValidateIsoCountry();
-        return bic;
-    }
+    /// <exception cref="FormatException">The length, structure, country or requested SWIFT party prefix is invalid.</exception>
+    public static Bic ParseWithIsoCountry(string value, bool enforceSwiftStructure = false) =>
+        new(value, enforceSwiftStructure);
 
-    /// <summary>Attempts to parse a BIC using basic structural validation.</summary>
+    /// <summary>Attempts to parse a BIC, validating its structure and country.</summary>
     /// <param name="value">The BIC to parse, or null.</param>
     /// <param name="bic">Receives the parsed BIC, or null if parsing fails.</param>
     public static bool TryParse(string? value, out Bic? bic) => TryParse(value, false, out bic);
 
-    /// <summary>Attempts to parse a BIC, optionally requiring an alphabetic SWIFT party prefix.</summary>
+    /// <summary>Attempts to parse a BIC, validating its structure and country and optionally requiring an alphabetic SWIFT party prefix.</summary>
     /// <param name="value">The BIC to parse, or null.</param>
     /// <param name="enforceSwiftStructure">Whether to require four ASCII letters in the party prefix.</param>
     /// <param name="bic">Receives the parsed BIC, or null if parsing fails.</param>
@@ -118,39 +132,28 @@ public sealed class Bic : IEquatable<Bic>, IComparable<Bic>
         }
     }
 
-    /// <summary>Attempts to parse a BIC using the built-in ISO country snapshot and XK exception.</summary>
+    /// <summary>Same as <see cref="TryParse(string?, out Bic?)"/>, which also validates the country.</summary>
     /// <param name="value">The BIC to parse, or null.</param>
     /// <param name="bic">Receives the parsed BIC, or null if parsing fails.</param>
     public static bool TryParseWithIsoCountry(string? value, out Bic? bic) =>
         TryParseWithIsoCountry(value, false, out bic);
 
-    /// <summary>Attempts to parse a BIC using the ISO country snapshot and optional SWIFT party-prefix check.</summary>
+    /// <summary>Same as <see cref="TryParse(string?, bool, out Bic?)"/>, which also validates the country.</summary>
     /// <param name="value">The BIC to parse, or null.</param>
     /// <param name="enforceSwiftStructure">Whether to require four ASCII letters in the party prefix.</param>
     /// <param name="bic">Receives the parsed BIC, or null if parsing fails.</param>
-    public static bool TryParseWithIsoCountry(string? value, bool enforceSwiftStructure, out Bic? bic)
-    {
-        bic = null;
-        if (!TryParse(value, enforceSwiftStructure, out var parsed) || parsed is null)
-        {
-            return false;
-        }
-
-        if (parsed.CountryCode.Value != "XK" && !Country.IsAssigned(parsed.CountryCode.Value))
-        {
-            return false;
-        }
-
-        bic = parsed;
-        return true;
-    }
+    public static bool TryParseWithIsoCountry(string? value, bool enforceSwiftStructure, out Bic? bic) =>
+        TryParse(value, enforceSwiftStructure, out bic);
 
     /// <summary>Returns the built-in country record for this BIC, or null when it is not listed.</summary>
     public Country? GetCountry() => Country.GetByAlpha2(CountryCode.Value);
 
-    /// <summary>Validates country assignment and optionally the stricter SWIFT party-prefix structure.</summary>
+    /// <summary>
+    /// Validates country assignment and optionally the stricter SWIFT party-prefix structure. Parsed BICs
+    /// already have a valid country; BICs returned from a bank registry are only checked for structure.
+    /// </summary>
     /// <param name="enforceSwiftStructure">Whether to require four ASCII letters in the party prefix.</param>
-    /// <remarks>Basic BIC structure is validated during construction; this does not establish reachability.</remarks>
+    /// <remarks>This does not establish reachability.</remarks>
     /// <exception cref="FormatException">The country or the requested SWIFT party prefix is invalid.</exception>
     public void Validate(bool enforceSwiftStructure = false)
     {
@@ -168,7 +171,7 @@ public sealed class Bic : IEquatable<Bic>, IComparable<Bic>
         {
             if (!char.IsAsciiLetter(character))
             {
-                throw new FormatException("SWIFT BIC structure requires four ASCII letters in the party prefix.");
+                throw new FormatException("Invalid BIC party prefix; SWIFT requires four ASCII letters.");
             }
         }
     }
@@ -183,7 +186,7 @@ public sealed class Bic : IEquatable<Bic>, IComparable<Bic>
     {
         if (CountryCode.Value != "XK" && !Country.IsAssigned(CountryCode.Value))
         {
-            throw new FormatException("The BIC country is not in the ISO country snapshot.");
+            throw new FormatException($"Invalid BIC country code {CountryCode}; it is not in the ISO country snapshot.");
         }
     }
 
@@ -214,7 +217,7 @@ public sealed class Bic : IEquatable<Bic>, IComparable<Bic>
     {
         registry ??= BankRegistry.Default;
         var candidates = registry.GetBicCandidates(countryCode, bankCode);
-        return Array.AsReadOnly(candidates.Select(value => new Bic(value)).ToArray());
+        return Array.AsReadOnly(candidates.Select(FromRegistry).ToArray());
     }
 
     /// <summary>
@@ -282,11 +285,20 @@ public sealed class Bic : IEquatable<Bic>, IComparable<Bic>
     public IReadOnlyList<string> GetBankShortNames(BankRegistry? registry = null) =>
         GetBankValues(registry ?? BankRegistry.Default, bank => bank.ShortName);
 
+    /// <summary>Gets the first of <see cref="GetDomesticBankCodes"/> from the built-in bank registry, or null when the BIC is unknown.</summary>
+    public string? CountryBankCode => GetDomesticBankCodes().FirstOrDefault();
+
+    /// <summary>Gets the first of <see cref="GetBankNames"/> from the built-in bank registry, or null when the BIC is unknown.</summary>
+    public string? BankName => GetBankNames().FirstOrDefault();
+
+    /// <summary>Gets the first of <see cref="GetBankShortNames"/> from the built-in bank registry, or null when no short name is known.</summary>
+    public string? BankShortName => GetBankShortNames().FirstOrDefault();
+
     private IReadOnlyList<Bank> GetBanksWithFallback(BankRegistry registry)
     {
         var records = GetBanks(registry);
         return records.Count == 0 && Value.Length == 11
-            ? new Bic(Value[..8]).GetBanks(registry)
+            ? FromRegistry(Value[..8]).GetBanks(registry)
             : records;
     }
 

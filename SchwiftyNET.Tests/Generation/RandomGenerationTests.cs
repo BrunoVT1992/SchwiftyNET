@@ -300,16 +300,16 @@ public sealed class RandomGenerationTests
         {
             var bban = Bban.GenerateRandom(new SelectionRandom(index), specifications, banks, out var status);
             var iban = Iban.GenerateRandom(new SelectionRandom(index), specifications, banks, out var ibanStatus);
-            Assert.Equal(banks.Countries[index], bban.CountryCode.Value);
+            Assert.Equal(banks.Countries[index], bban.CountryCode);
             Assert.Equal(bban, iban.Bban);
             Assert.Equal(status, ibanStatus);
         }
         Assert.Throws<KeyNotFoundException>(() => Bban.GenerateRandom(new Random(1), specifications, new BankRegistry([]), out _));
         Assert.Throws<KeyNotFoundException>(() => Bban.GenerateRandom(new Random(1), new IbanSpecificationRegistry([]), banks, out _));
         var builtInSpecifications = Bban.GenerateRandom(new Random(1), null, banks, out _);
-        Assert.Contains(builtInSpecifications.CountryCode.Value, banks.Countries);
+        Assert.Contains(builtInSpecifications.CountryCode, banks.Countries);
         var builtInBanks = Bban.GenerateRandom(new Random(1), specifications, null, out _);
-        Assert.Contains(builtInBanks.CountryCode.Value, banks.Countries);
+        Assert.Contains(builtInBanks.CountryCode, banks.Countries);
         Assert.Throws<ArgumentNullException>(() => Bban.GenerateRandom(null!, specifications, banks, out _));
     }
 
@@ -320,8 +320,8 @@ public sealed class RandomGenerationTests
         var banks = BankRegistry.Default;
         foreach (var country in banks.Countries)
         {
-            var specification = IbanSpecificationRegistry.Default.GetSpecification(country)!;
-            var active = banks.GetBanksByCountry(country).Where(bank => bank.Status == BankStatus.Active).ToArray();
+            var specification = IbanSpecificationRegistry.Default.GetSpecification(country.Value)!;
+            var active = banks.GetBanksByCountry(country.Value).Where(bank => bank.Status == BankStatus.Active).ToArray();
             for (var index = 0; index < active.Length; index++)
             {
                 var bban = Bban.GenerateRandom(specification, new SelectionRandom(index), banks, out var status);
@@ -441,14 +441,68 @@ public sealed class RandomGenerationTests
         var literalSpace = new IbanSpecification("ZZ", "1!e14!n", 15, "ZZ2!n1!e14!n", 19, false);
         var shortIban = new IbanSpecification("ZZ", "4!n", 4, "ZZ2!n4!n", 8, false);
 
-        Assert.Throws<ArgumentNullException>(() => Bban.GenerateRandom(null!, new Random(1)));
+        Assert.Throws<ArgumentNullException>(() => Bban.GenerateRandom((IbanSpecification)null!, new Random(1)));
         Assert.Throws<ArgumentNullException>(() => Bban.GenerateRandom(specification, null!));
-        Assert.Throws<ArgumentNullException>(() => Iban.GenerateRandom(null!, new Random(1)));
+        Assert.Throws<ArgumentNullException>(() => Iban.GenerateRandom((IbanSpecification)null!, new Random(1)));
         Assert.Throws<ArgumentNullException>(() => Iban.GenerateRandom(specification, null!));
         Assert.Throws<NotSupportedException>(() => Bban.GenerateRandom(impossible, new Random(1)));
         Assert.Throws<NotSupportedException>(() => Iban.GenerateRandom(impossible, new Random(1)));
         Assert.Throws<NotSupportedException>(() => Bban.GenerateRandom(tooLong, new Random(1)));
         Assert.Throws<NotSupportedException>(() => Bban.GenerateRandom(literalSpace, new Random(1)));
         Assert.Throws<IbanFormatException>(() => Iban.GenerateRandom(shortIban, new Random(1)));
+    }
+
+    /// <summary>
+    /// Checks, for every built-in layout, that the country-code overloads of <c>GenerateRandom</c> give the same
+    /// result and status, or the same exception type, as the specification overloads with the same seed.
+    /// </summary>
+    [Fact]
+    public void CountryCodeOverloadsMatchTheSpecificationOverloadsForEveryLayout()
+    {
+        foreach (var fixture in IbanSpecificationFixtures.All)
+        {
+            var specification = IbanSpecificationRegistry.Default.GetSpecification(fixture.CountryCode)!;
+
+            var expected = Capture(() => Iban.GenerateRandom(specification, new Random(7), out var status) is var iban ? (iban.Value, status) : default);
+            var actual = Capture(() => Iban.GenerateRandom(fixture.CountryCode, new Random(7), out var status) is var iban ? (iban.Value, status) : default);
+            var expectedBban = Capture(() => Bban.GenerateRandom(specification, new Random(7), out var status) is var bban ? (bban.Value, status) : default);
+            var actualBban = Capture(() => Bban.GenerateRandom(fixture.CountryCode, new Random(7), out var status) is var bban ? (bban.Value, status) : default);
+
+            Assert.Equal(expected, actual);
+            Assert.Equal(expectedBban, actualBban);
+            if (expected.Error is null)
+            {
+                Assert.Equal(expected.Result.Value, Iban.GenerateRandom(fixture.CountryCode, new Random(7)).Value);
+                Assert.Equal(expectedBban.Result.Value, Bban.GenerateRandom(fixture.CountryCode, new Random(7)).Value);
+            }
+        }
+    }
+
+    /// <summary>Checks that the country-code overloads of <c>GenerateRandom</c> apply constraints and registries, and reject unlisted countries.</summary>
+    [Fact]
+    public void CountryCodeOverloadsApplyConstraintsAndRegistries()
+    {
+        var constraints = new Dictionary<BbanComponent, string> { [BbanComponent.BankCode] = "LOYD" };
+        var custom = new IbanSpecificationRegistry([new IbanSpecification("ZZ", "15!n", 15, "ZZ2!n15!n", 19, false)]);
+
+        Assert.Equal("LOYD", Iban.GenerateRandom("gb", new Random(1), out _, constraints).BankCode);
+        Assert.Equal("ZZ", Iban.GenerateRandom("ZZ", new Random(1), out _, specifications: custom).CountryCode.Value);
+        Assert.Throws<KeyNotFoundException>(() => Iban.GenerateRandom("ZZ", new Random(1)));
+        Assert.Throws<KeyNotFoundException>(() => Bban.GenerateRandom("DE", new Random(1), out _, specifications: custom));
+        Assert.Throws<ArgumentNullException>(() => Iban.GenerateRandom((string)null!, new Random(1)));
+        Assert.Throws<ArgumentNullException>(() => Bban.GenerateRandom("DE", null!));
+    }
+
+    private static ((string Value, NationalChecksumStatus Status) Result, Type? Error) Capture(
+        Func<(string Value, NationalChecksumStatus Status)> generate)
+    {
+        try
+        {
+            return (generate(), null);
+        }
+        catch (Exception exception)
+        {
+            return (default, exception.GetType());
+        }
     }
 }

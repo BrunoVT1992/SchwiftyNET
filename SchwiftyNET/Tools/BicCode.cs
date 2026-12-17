@@ -11,11 +11,15 @@ internal static class BicCode
         ArgumentNullException.ThrowIfNull(value);
 
         var normalized = value.NormalizeCode();
-        if (normalized.Length is not (8 or 11)
-            || !normalized.AsSpan().IsAsciiAlphaNumeric()
-            || !CountryCode.IsWellFormed(normalized.AsSpan(4, 2)))
+        if (normalized.Length is not (8 or 11))
         {
-            throw new FormatException("BIC must have 8 or 11 ASCII alphanumeric characters and a two-letter country code.");
+            throw new FormatException($"Invalid BIC length {normalized.Length}; a BIC has 8 or 11 characters.");
+        }
+
+        if (!normalized.AsSpan().IsAsciiAlphaNumeric() || !CountryCode.IsWellFormed(normalized.AsSpan(4, 2)))
+        {
+            throw new FormatException(
+                "Invalid BIC structure; a BIC has ASCII letters and digits with a two-letter country code at positions 5 and 6.");
         }
 
         return normalized.Length == 11 && normalized.EndsWith("XXX", StringComparison.Ordinal)

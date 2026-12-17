@@ -63,9 +63,9 @@ public sealed class BuiltInRegistryExamples
     [Fact]
     public void OmittedOrNullRegistryArgumentsUseTheBuiltInRegistry()
     {
-        Assert.Equal("COBADEFF", GermanIban.FindBic(German));
-        Assert.Equal("COBADEFF", GermanIban.FindBic(German, null));
-        Assert.Equal("COBADEFF", GermanIban.FindBic(German, BankRegistry.Default));
+        Assert.Equal("COBADEFF", GermanIban.FindBic(German)?.Value);
+        Assert.Equal("COBADEFF", GermanIban.FindBic(German, null)?.Value);
+        Assert.Equal("COBADEFF", GermanIban.FindBic(German, BankRegistry.Default)?.Value);
     }
 
     /// <summary>A caller-supplied registry replaces the built-in one for that call.</summary>
@@ -74,7 +74,7 @@ public sealed class BuiltInRegistryExamples
     {
         var banks = new BankRegistry([new Bank("DE", "37040044", "AAAADEFF", "Example Bank")]);
 
-        Assert.Equal("AAAADEFF", GermanIban.FindBic(German, banks));
+        Assert.Equal("AAAADEFF", GermanIban.FindBic(German, banks)?.Value);
     }
 
     /// <summary>Aspirational layouts belong to countries outside the SWIFT IBAN registry, such as Senegal.</summary>
@@ -101,7 +101,7 @@ public sealed class BuiltInRegistryExamples
         var candidates = iban.GetBicCandidates(specification, banks);
 
         Assert.Equal("ZZ49010000000000000", iban.Value);
-        Assert.Equal(["AAAAZZ01"], candidates);
+        Assert.Equal(["AAAAZZ01"], candidates.Select(bic => bic.Value));
     }
 
     /// <summary>All registry data is compiled into the library: it references only .NET assemblies and embeds no data files.</summary>

@@ -16,13 +16,13 @@ public sealed class IbanSpecificationRegistryTests
         var registry = new IbanSpecificationRegistry(source);
         source.Clear();
 
-        Assert.Equal(["ZZ", "YY"], registry.Countries);
+        Assert.Equal([new CountryCode("ZZ"), new CountryCode("YY")], registry.Countries);
         Assert.Equal([first, aspirational], registry.Specifications);
         Assert.Same(first, registry.GetSpecification(" z z "));
         Assert.Same(aspirational, registry.GetSpecification("yy"));
         Assert.True(registry.GetSpecification("YY")!.Aspirational);
         Assert.Null(registry.GetSpecification("XX"));
-        Assert.Throws<NotSupportedException>(() => ((IList<string>)registry.Countries).Clear());
+        Assert.Throws<NotSupportedException>(() => ((IList<CountryCode>)registry.Countries).Clear());
         Assert.Throws<NotSupportedException>(() => ((IList<IbanSpecification>)registry.Specifications).Clear());
 
         var iban = Iban.FromBban(new Bban("YY", "A00000000000001"), registry.GetSpecification("YY")!);

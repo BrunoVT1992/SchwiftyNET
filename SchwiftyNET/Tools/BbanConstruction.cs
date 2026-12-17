@@ -4,10 +4,21 @@ namespace SchwiftyNET.Tools;
 
 internal static class BbanConstruction
 {
-    internal static Bban Create(IbanSpecification specification, IReadOnlyDictionary<BbanComponent, string> components)
+    // Mirrors schwifty's from_components: only the country's default algorithm computes separate check digits;
+    // all other digits, including embedded check digits, are kept as given and nothing is verified.
+    internal static Bban CreateAsGiven(IbanSpecification specification, IReadOnlyDictionary<BbanComponent, string> components)
     {
-        var body = Build(specification, components, false);
-        return Bban.Parse(specification.CountryCode.Value, new string(body), specification);
+        var body = Build(specification, components, true, true);
+        var country = specification.CountryCode.Value;
+        if (NationalChecksum.GetAlgorithms(country).Contains("default", StringComparer.Ordinal) &&
+            specification.Positions.TryGetValue(BbanComponent.NationalChecksumDigits, out var checksum) && checksum.Length > 0)
+        {
+            var values = Enum.GetValues<BbanComponent>().ToDictionary(component => component,
+                component => specification.Positions.TryGetValue(component, out var range)
+                    ? new string(body, range.Start, range.Length) : "");
+            Write(body, checksum, NationalChecksum.Calculate(country, values));
+        }
+        return Bban.Parse(country, new string(body), specification);
     }
 
     internal static Bban Create(IbanSpecification specification, IReadOnlyDictionary<BbanComponent, string> components,

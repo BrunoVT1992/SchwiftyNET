@@ -148,7 +148,7 @@ public sealed class RandomGenerationExamples
             new Random(7), IbanSpecificationRegistry.Default, belgianBanksOnly, out _);
         var bban = Bban.GenerateRandom(new Random(7), out _, bankRegistry: belgianBanksOnly);
 
-        Assert.Contains(fromBuiltIn.CountryCode.Value, BankRegistry.Default.Countries);
+        Assert.Contains(fromBuiltIn.CountryCode, BankRegistry.Default.Countries);
         Assert.Equal(new CountryCode("BE"), fromCustom.CountryCode);
         Assert.Equal(new CountryCode("BE"), withExplicitRegistries.CountryCode);
         Assert.Equal(new CountryCode("BE"), bban.CountryCode);
@@ -232,5 +232,16 @@ public sealed class RandomGenerationExamples
         Assert.Throws<KeyNotFoundException>(() => Iban.GenerateRandom(new Random(1), out _, bankRegistry: noBanks));
         Assert.Throws<KeyNotFoundException>(() =>
             Iban.GenerateRandom(new Random(1), out _, bankRegistry: countryWithoutSpecification));
+    }
+
+    /// <summary>The country-code overloads use the built-in registries.</summary>
+    [Fact]
+    public void GenerateRandomAcceptsACountryCode()
+    {
+        var generated = Iban.GenerateRandom("DE", new Random(42), out var checksumStatus);
+
+        Assert.Equal(new CountryCode("DE"), generated.CountryCode);
+        Assert.Equal(NationalChecksumStatus.Valid, checksumStatus);
+        Assert.Throws<KeyNotFoundException>(() => Bban.GenerateRandom("US", new Random(42)));
     }
 }

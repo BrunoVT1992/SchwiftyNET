@@ -13,7 +13,7 @@ public sealed partial record Country
     /// <param name="commonName">The country's common name, if supplied.</param>
     public Country(string alpha2, string alpha3, string numeric, string name, string? officialName = null, string? commonName = null)
     {
-        Alpha2 = CountryCode.Normalize(alpha2, nameof(alpha2));
+        Alpha2 = new CountryCode(CountryCode.Normalize(alpha2, nameof(alpha2)));
         Alpha3 = NormalizeAlpha3(alpha3);
         Numeric = NormalizeNumeric(numeric);
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
@@ -22,8 +22,8 @@ public sealed partial record Country
         CommonName = commonName;
     }
 
-    /// <summary>Gets the normalized two-letter code.</summary>
-    public string Alpha2 { get; }
+    /// <summary>Gets the normalized two-letter country code.</summary>
+    public CountryCode Alpha2 { get; }
 
     /// <summary>Gets the normalized three-letter code.</summary>
     public string Alpha3 { get; }

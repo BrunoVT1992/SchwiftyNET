@@ -31,7 +31,7 @@ public sealed class IbanSpecificationRegistry
         }
 
         Specifications = Array.AsReadOnly(byCountry.Values.ToArray());
-        Countries = Array.AsReadOnly(byCountry.Keys.ToArray());
+        Countries = Array.AsReadOnly(byCountry.Values.Select(specification => specification.CountryCode).ToArray());
         _byCountry = byCountry.ToFrozenDictionary(StringComparer.Ordinal);
     }
 
@@ -39,7 +39,7 @@ public sealed class IbanSpecificationRegistry
     public IReadOnlyList<IbanSpecification> Specifications { get; }
 
     /// <summary>Gets the country codes of the supplied specifications in their original order.</summary>
-    public IReadOnlyList<string> Countries { get; }
+    public IReadOnlyList<CountryCode> Countries { get; }
 
     /// <summary>Returns the specification for a country, or null if it is not listed.</summary>
     /// <param name="countryCode">The country code to look up.</param>
@@ -49,15 +49,38 @@ public sealed class IbanSpecificationRegistry
         return _byCountry.TryGetValue(country, out var specification) ? specification : null;
     }
 
-    /// <summary>Parses an IBAN and validates it using the specification for its country.</summary>
+    internal static IbanSpecification GetRequiredSpecification(IbanSpecificationRegistry? registry, string countryCode)
+    {
+        ArgumentNullException.ThrowIfNull(countryCode);
+        return (registry ?? Default).GetSpecification(countryCode)
+            ?? throw new KeyNotFoundException(
+                $"No IBAN specification is available for country {CountryCode.Normalize(countryCode, nameof(countryCode))}.");
+    }
+
+    /// <summary>
+    /// Parses an IBAN and validates it using the specification for its country. The country, length and BBAN
+    /// format are checked before the check digits, so an unknown country is reported as such.
+    /// </summary>
     /// <param name="value">The IBAN to parse.</param>
     /// <exception cref="IbanFormatException">The IBAN is invalid or its country is not listed.</exception>
-    public Iban ParseIban(string value)
+    public Iban ParseIban(string value) => Iban.ParseWithRegistry(value, this);
+
+    /// <summary>
+    /// Parses an IBAN, validates it using the specification for its country and optionally rejects an invalid
+    /// national checksum, like schwifty's <c>IBAN(value, validate_bban=True)</c>.
+    /// </summary>
+    /// <param name="value">The IBAN to parse.</param>
+    /// <param name="validateNationalChecksum">Whether to throw when the national checksum is <see cref="NationalChecksumStatus.Invalid"/>; checksums that cannot be verified are accepted.</param>
+    /// <param name="bankRegistry">The registry used to select bank-specific checksum methods, or null to use the built-in registry.</param>
+    /// <exception cref="IbanFormatException">The IBAN is invalid, its country is not listed, or its national checksum is invalid.</exception>
+    public Iban ParseIban(string value, bool validateNationalChecksum, BankRegistry? bankRegistry = null)
     {
-        var iban = Iban.Parse(value);
-        var specification = GetSpecification(iban.CountryCode.Value)
-            ?? throw new IbanFormatException("No IBAN specification is available for the country.");
-        iban.Validate(specification);
+        var iban = ParseIban(value);
+        if (validateNationalChecksum)
+        {
+            iban.ThrowIfInvalidNationalChecksum(_byCountry[iban.CountryCode.Value], bankRegistry);
+        }
+
         return iban;
     }
 
@@ -67,21 +90,14 @@ public sealed class IbanSpecificationRegistry
     public bool TryParseIban(string? value, out Iban? iban)
     {
         iban = null;
-        if (!Iban.TryParse(value, out var parsed) || parsed is null)
-        {
-            return false;
-        }
-
-        var specification = GetSpecification(parsed.CountryCode.Value);
-        if (specification is null)
+        if (value is null)
         {
             return false;
         }
 
         try
         {
-            parsed.Validate(specification);
-            iban = parsed;
+            iban = ParseIban(value);
             return true;
         }
         catch (IbanFormatException)
@@ -113,9 +129,25 @@ public sealed class IbanSpecificationRegistry
     {
         var bban = Bban.Parse(countryCode, value);
         var specification = GetSpecification(bban.CountryCode.Value)
-            ?? throw new BbanFormatException("No BBAN specification is available for the country.");
+            ?? throw new BbanFormatException($"Unknown BBAN country code {bban.CountryCode}.");
         bban.Validate(specification);
         return bban;
+    }
+
+    /// <summary>Checks a BBAN's country layout and requires its national checksum to be verified.</summary>
+    /// <param name="countryCode">The BBAN's two-letter country code, or null.</param>
+    /// <param name="value">The BBAN to validate, or null.</param>
+    /// <param name="bankRegistry">The registry used to select bank-specific checksum methods, or null to use the built-in registry.</param>
+    /// <returns>True only when parsing succeeds and the national checksum status is <see cref="NationalChecksumStatus.Valid"/>; otherwise, false.</returns>
+    public bool IsValidBbanWithNationalChecksum(string? countryCode, string? value, BankRegistry? bankRegistry = null)
+    {
+        if (!TryParseBban(countryCode, value, out var bban) || bban is null)
+        {
+            return false;
+        }
+
+        var specification = _byCountry[bban.CountryCode.Value];
+        return bban.ValidateNationalChecksum(specification, bankRegistry) == NationalChecksumStatus.Valid;
     }
 
     /// <summary>Attempts to parse a BBAN using the specification for its country.</summary>

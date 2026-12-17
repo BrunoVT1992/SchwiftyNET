@@ -15,10 +15,10 @@ public sealed class CountryRegistryTests
         Assert.Equal(Country.All, registry.Countries);
         foreach (var country in Country.All)
         {
-            Assert.Same(country, registry.GetByAlpha2(country.Alpha2));
+            Assert.Same(country, registry.GetByAlpha2(country.Alpha2.Value));
             Assert.Same(country, registry.GetByAlpha3(country.Alpha3));
             Assert.Same(country, registry.GetByNumeric(country.Numeric));
-            Assert.True(registry.IsAssigned(country.Alpha2));
+            Assert.True(registry.IsAssigned(country.Alpha2.Value));
         }
 
         for (var first = 'A'; first <= 'Z'; first++)
@@ -26,7 +26,7 @@ public sealed class CountryRegistryTests
             for (var second = 'A'; second <= 'Z'; second++)
             {
                 var code = string.Concat(first, second);
-                Assert.Equal(Country.All.Any(country => country.Alpha2 == code), registry.IsAssigned(code));
+                Assert.Equal(Country.All.Any(country => country.Alpha2.Value == code), registry.IsAssigned(code));
             }
         }
     }

@@ -17,7 +17,7 @@ public sealed class BankRegistryTests
         banks.Clear();
 
         Assert.Equal(3, registry.Banks.Count);
-        Assert.Equal(["ZZ", "YY"], registry.Countries);
+        Assert.Equal([new CountryCode("ZZ"), new CountryCode("YY")], registry.Countries);
         Assert.Equal([local, local], registry.GetBanksByCountry(" z z "));
         Assert.Equal([local, local], registry.GetBanksByCode("zz", "001"));
         Assert.Equal([local, local], registry.GetBanksByBic("aaaazz01xxx"));

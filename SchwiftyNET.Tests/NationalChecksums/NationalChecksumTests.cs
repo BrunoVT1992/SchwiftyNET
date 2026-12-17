@@ -469,4 +469,63 @@ public sealed class NationalChecksumTests
             [BbanComponent.AccountCode] = account,
             [BbanComponent.AccountHolderId] = holder
         };
+
+    /// <summary>
+    /// Checks the throwing and boolean national checksum helpers: only an invalid checksum throws, while the
+    /// boolean checks require a verified checksum.
+    /// </summary>
+    /// <param name="country">The country code.</param>
+    /// <param name="bban">The BBAN.</param>
+    /// <param name="status">The expected national checksum status.</param>
+    [Theory]
+    [InlineData("DE", "370400440532013000", NationalChecksumStatus.Valid)]
+    [InlineData("DE", "290909008840017000", NationalChecksumStatus.Invalid)]
+    [InlineData("HU", "117730161111101800000000", NationalChecksumStatus.UnsupportedAlgorithm)]
+    [InlineData("NL", "ABNA0417164300", NationalChecksumStatus.NotApplicable)]
+    [InlineData("DE", "000000000532013000", NationalChecksumStatus.UnknownBank)]
+    public void NationalChecksumHelpersAgreeWithTheStatus(string country, string bban, NationalChecksumStatus status)
+    {
+        var registry = IbanSpecificationRegistry.Default;
+        var specification = registry.GetSpecification(country)!;
+        var parsedBban = registry.ParseBban(country, bban);
+        var iban = Iban.FromBban(parsedBban, specification);
+        var invalid = status == NationalChecksumStatus.Invalid;
+
+        Assert.Equal(status, parsedBban.ValidateNationalChecksum(specification));
+        Assert.Equal(status == NationalChecksumStatus.Valid, registry.IsValidBbanWithNationalChecksum(country, bban));
+        Assert.Equal(status == NationalChecksumStatus.Valid, registry.IsValidIbanWithNationalChecksum(iban.Value));
+        if (invalid)
+        {
+            Assert.Equal($"Invalid national checksum for {country}.",
+                Assert.Throws<BbanFormatException>(() => parsedBban.ThrowIfInvalidNationalChecksum(specification)).Message);
+            Assert.Equal($"Invalid national checksum for {country}.",
+                Assert.Throws<IbanFormatException>(() => iban.ThrowIfInvalidNationalChecksum(specification)).Message);
+            Assert.Throws<IbanFormatException>(() => Iban.FromBban(parsedBban, specification, validateNationalChecksum: true));
+            Assert.Throws<IbanFormatException>(() => registry.ParseIban(iban.Value, validateNationalChecksum: true));
+        }
+        else
+        {
+            parsedBban.ThrowIfInvalidNationalChecksum(specification);
+            iban.ThrowIfInvalidNationalChecksum(specification);
+            Assert.Equal(iban, Iban.FromBban(parsedBban, specification, validateNationalChecksum: true));
+            Assert.Equal(iban, registry.ParseIban(iban.Value, validateNationalChecksum: true));
+        }
+
+        Assert.Equal(iban, Iban.FromBban(parsedBban, specification, validateNationalChecksum: false));
+        Assert.Equal(iban, registry.ParseIban(iban.Value, validateNationalChecksum: false));
+    }
+
+    /// <summary>Checks that the boolean BBAN check rejects null, malformed and unlisted input and honours a caller-supplied bank registry.</summary>
+    [Fact]
+    public void IsValidBbanWithNationalChecksumRejectsUnusableInput()
+    {
+        var registry = IbanSpecificationRegistry.Default;
+
+        Assert.False(registry.IsValidBbanWithNationalChecksum(null, "370400440532013000"));
+        Assert.False(registry.IsValidBbanWithNationalChecksum("DE", null));
+        Assert.False(registry.IsValidBbanWithNationalChecksum("ZZ", "370400440532013000"));
+        Assert.False(registry.IsValidBbanWithNationalChecksum("DE", "37040044053201300"));
+        Assert.True(registry.IsValidBbanWithNationalChecksum("de", "3704 0044 0532 0130 00"));
+        Assert.False(registry.IsValidBbanWithNationalChecksum("DE", "370400440532013000", new BankRegistry([])));
+    }
 }

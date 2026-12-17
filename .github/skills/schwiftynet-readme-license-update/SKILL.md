@@ -24,6 +24,32 @@ description: Update SchwiftyNET's GitHub and NuGet READMEs (including the API re
 - `THIRD-PARTY-NOTICES.md`
 - Package metadata in `SchwiftyNET\SchwiftyNET.csproj`
 
+## Upstream documentation sources
+
+Base the structure and content of `README.md` on these schwifty documentation
+pages, translated to the actual C# API:
+
+| Page | README content |
+| --- | --- |
+| [Examples](https://schwifty.readthedocs.io/en/latest/examples.html) | Usage examples: IBAN and BIC validation, generation, bank lookups, BBAN, pydantic-style integrations. |
+| [National accounts](https://schwifty.readthedocs.io/en/latest/national-accounts.html) | National account numbers, national checksums and IBAN construction from bank code and account code. |
+| [Registries](https://schwifty.readthedocs.io/en/latest/registries.html) | Built-in registries (IBAN specifications, banks, countries, SEPA), their sources and custom registries. |
+| [API](https://schwifty.readthedocs.io/en/latest/api.html) | Public types and members for the **API reference** section. |
+
+Rules:
+
+- The `latest` pages follow upstream `main`. When a pinned revision is
+  required, use the matching `docs\source\*.rst` files of that revision
+  (`examples.rst`, `national-accounts.rst`, `registries.rst`, `api.rst`)
+  obtained through [Step 1](#step-1-obtain-the-reference).
+- Document only what the C# implementation actually supports. Report upstream
+  features that are missing or behave differently as gaps instead of
+  documenting them.
+- Python-only integrations (for example pydantic) belong in consumer
+  applications; mention them only as out of scope.
+- The NuGet README stays a short summary that links to the GitHub README for
+  details.
+
 ## Tests
 
 Every change made with this skill also updates the tests. Every feature,
@@ -116,6 +142,8 @@ the requested commit cannot be obtained or selecting it would overwrite files.
 
 - Compare the pinned upstream README, license and data-source attribution with
   the actual C# implementation and every file in scope.
+- Compare the [upstream documentation sources](#upstream-documentation-sources)
+  with the C# public API and list every gap.
 
 ## Step 3: Update documentation and metadata
 

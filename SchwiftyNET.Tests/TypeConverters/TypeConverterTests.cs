@@ -11,8 +11,8 @@ public sealed class TypeConverterTests
     /// <param name="country">The country code of the IBAN.</param>
     /// <param name="bban">The BBAN of the IBAN.</param>
     [Theory]
-    [InlineData("ZZ", "000000000000001")]
-    [InlineData("YY", "A00000000000001")]
+    [InlineData("AQ", "000000000000001")]
+    [InlineData("BV", "A00000000000001")]
     public void IbanConverterIsDiscoverableAndRoundTripsNormalizedValues(string country, string bban)
     {
         var expected = Iban.FromBban(country, new Bban(country, bban));
@@ -29,9 +29,9 @@ public sealed class TypeConverterTests
     /// <summary>Checks that the BIC converter is found through <c>TypeDescriptor</c> and keeps an explicit branch or XXX suffix when converting back to text.</summary>
     /// <param name="value">The lowercase BIC text to convert.</param>
     [Theory]
-    [InlineData("aaaazz01")]
-    [InlineData("aaaazz01xxx")]
-    [InlineData("bbbbyy01abc")]
+    [InlineData("aaaaaq01")]
+    [InlineData("aaaaaq01xxx")]
+    [InlineData("bbbbbv01abc")]
     public void BicConverterIsDiscoverableAndPreservesExplicitBranch(string value)
     {
         var converter = TypeDescriptor.GetConverter(typeof(Bic));

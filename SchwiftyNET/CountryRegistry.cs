@@ -29,7 +29,7 @@ public sealed class CountryRegistry
         foreach (var country in countries)
         {
             ArgumentNullException.ThrowIfNull(country);
-            if (!byAlpha2.TryAdd(country.Alpha2, country) ||
+            if (!byAlpha2.TryAdd(country.Alpha2.Value, country) ||
                 !byAlpha3.TryAdd(country.Alpha3, country) ||
                 !byNumeric.TryAdd(country.Numeric, country))
             {

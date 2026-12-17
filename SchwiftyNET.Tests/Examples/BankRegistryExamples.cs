@@ -41,7 +41,7 @@ public sealed class BankRegistryExamples
     public void RegistryPreservesOrderAndDuplicates()
     {
         Assert.Equal([Office, WithoutBic, Other, Office], Registry.Banks);
-        Assert.Equal(["ZZ", "YY"], Registry.Countries);
+        Assert.Equal([new CountryCode("ZZ"), new CountryCode("YY")], Registry.Countries);
     }
 
     /// <summary><c>GetBanksByCountry</c> and <c>GetBanksByCode</c> return matching records, or an empty list.</summary>

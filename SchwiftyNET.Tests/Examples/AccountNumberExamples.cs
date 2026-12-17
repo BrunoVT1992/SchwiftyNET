@@ -61,8 +61,8 @@ public sealed class AccountNumberExamples
     public void BankLookupsUseTheBankRegistry()
     {
         Assert.Equal("Commerzbank", GermanIban.FindBank(German)!.Name);
-        Assert.Equal("COBADEFF", GermanIban.FindBic(German));
-        Assert.Equal(["COBADEFF"], GermanIban.GetBicCandidates(German));
+        Assert.Equal("COBADEFF", GermanIban.FindBic(German)?.Value);
+        Assert.Equal(["COBADEFF"], GermanIban.GetBicCandidates(German).Select(bic => bic.Value));
     }
 
     /// <summary>An unknown bank gives no bank, no BIC and an empty candidate list.</summary>
@@ -110,7 +110,7 @@ public sealed class AccountNumberExamples
         var iban = Iban.FromBban(new Bban("ZZ", "001230000000001"), specification);
 
         Assert.Equal([BbanComponent.BankCode, BbanComponent.BranchCode], slovenian.BicLookupComponents);
-        Assert.Equal("AAAAZZ01", iban.FindBic(specification, banks));
+        Assert.Equal("AAAAZZ01", iban.FindBic(specification, banks)?.Value);
     }
 
     /// <summary>Matching banks are ranked by status, BIC availability, BIC length, primary flag and BIC.</summary>
@@ -135,6 +135,37 @@ public sealed class AccountNumberExamples
         Assert.Equal("Active primary office", iban.FindBank(specification, banks)!.Name);
         Assert.Equal(
             ["BBBBZZ01", "CCCCZZ01", "AAAAZZ01", "BRANZZ01ABC", "MERGZZ01", "CLOSZZ01"],
-            iban.GetBicCandidates(specification, banks));
+            iban.GetBicCandidates(specification, banks).Select(bic => bic.Value));
+    }
+
+    /// <summary>The convenience properties read components and look up the bank with the built-in registries.</summary>
+    [Fact]
+    public void ConveniencePropertiesUseTheBuiltInRegistries()
+    {
+        var iban = Iban.Parse("DE89370400440532013000");
+
+        Assert.Same(IbanSpecificationRegistry.Default.GetSpecification("DE"), iban.Specification);
+        Assert.Equal("37040044", iban.BankCode);
+        Assert.Equal("0532013000", iban.AccountCode);
+        Assert.Equal("Commerzbank", iban.Bank!.Name);
+        Assert.Equal("Commerzbank", iban.BankName);
+        Assert.Equal(Bic.Parse("COBADEFF"), iban.Bic);
+        Assert.Equal("Germany", iban.Country!.Name);
+        Assert.True(iban.InSepaZone);
+        Assert.False(iban.Aspirational);
+        Assert.Contains(SepaScheme.CreditTransfer, iban.SepaSchemes);
+    }
+
+    /// <summary>The convenience properties are empty or null when the country has no built-in layout.</summary>
+    [Fact]
+    public void ConveniencePropertiesAreEmptyWithoutABuiltInLayout()
+    {
+        var bban = new Bban("ZZ", "000000000000001");
+
+        Assert.Null(bban.Specification);
+        Assert.Equal("", bban.BankCode);
+        Assert.Null(bban.Bank);
+        Assert.Null(bban.Bic);
+        Assert.Empty(bban.SepaSchemes);
     }
 }

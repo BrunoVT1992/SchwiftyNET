@@ -255,8 +255,8 @@ public sealed class GermanNationalChecksumSolveTests
         var components = Components(accountCode, bankCode);
         var expectedBban = bankCode + repairedAccountCode;
 
-        var bban = Bban.FromComponents(specification, components, registry);
-        var iban = Iban.FromComponents(specification, components, registry);
+        var bban = Bban.FromComponents(specification, components, registry, repairNationalChecksum: true);
+        var iban = Iban.FromComponents(specification, components, registry, repairNationalChecksum: true);
 
         Assert.Equal(expectedBban, bban.Value);
         Assert.Equal(expectedBban, iban.Bban.Value);
@@ -270,8 +270,8 @@ public sealed class GermanNationalChecksumSolveTests
         var registry = RepairRegistry(bankCode, method);
         var components = Components(accountCode, bankCode);
 
-        Assert.Throws<BbanFormatException>(() => Bban.FromComponents(specification, components, registry));
-        Assert.Throws<BbanFormatException>(() => Iban.FromComponents(specification, components, registry));
+        Assert.Throws<BbanFormatException>(() => Bban.FromComponents(specification, components, registry, repairNationalChecksum: true));
+        Assert.Throws<BbanFormatException>(() => Iban.FromComponents(specification, components, registry, repairNationalChecksum: true));
     }
 
     private static BankRegistry RepairRegistry(string bankCode, string method) =>

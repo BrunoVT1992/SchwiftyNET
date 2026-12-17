@@ -17,17 +17,17 @@ public sealed class QuickStartExamples
         Assert.Equal("DE89 3704 0044 0532 0130 00", iban.Formatted);
     }
 
-    /// <summary>Looks up the BIC and the SEPA schemes of the IBAN's bank in the built-in registries.</summary>
+    /// <summary>Reads a component and looks up the bank, BIC and SEPA schemes in the built-in registries.</summary>
     [Fact]
-    public void LookUpTheBicAndSepaSchemes()
+    public void LookUpTheBankBicAndSepaSchemes()
     {
         var iban = IbanSpecificationRegistry.Default.ParseIban(Input);
-        var specification = IbanSpecificationRegistry.Default.GetSpecification(iban.CountryCode.Value)!;
 
-        var bic = iban.FindBic(specification);
-        var schemes = iban.GetSepaSchemes(specification);
+        var schemes = iban.SepaSchemes;
 
-        Assert.Equal("COBADEFF", bic);
+        Assert.Equal("37040044", iban.BankCode);
+        Assert.Equal("Commerzbank", iban.BankName);
+        Assert.Equal("COBADEFF", iban.Bic?.Value);
         Assert.True(schemes.SetEquals(
         [
             SepaScheme.CreditTransfer,
@@ -42,9 +42,8 @@ public sealed class QuickStartExamples
     public void VerifyTheNationalChecksum()
     {
         var iban = IbanSpecificationRegistry.Default.ParseIban(Input);
-        var specification = IbanSpecificationRegistry.Default.GetSpecification(iban.CountryCode.Value)!;
 
-        var status = iban.ValidateNationalChecksum(specification);
+        var status = iban.ValidateNationalChecksum(iban.Specification!);
         var verified = IbanSpecificationRegistry.Default.IsValidIbanWithNationalChecksum(iban.Value);
 
         Assert.Equal(NationalChecksumStatus.Valid, status);

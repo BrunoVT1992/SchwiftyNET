@@ -7,8 +7,8 @@ public sealed class BicExamples
 {
     private static readonly BankRegistry Banks = new(
     [
-        new Bank("ZZ", "01", "AAAAZZ01", "Example Bank", "Example", legacyBic: "OLDXZZ01"),
-        new Bank("ZZ", "02", null, "Bank without BIC")
+        new Bank("AQ", "01", "AAAAAQ01", "Example Bank", "Example", legacyBic: "OLDXAQ01"),
+        new Bank("AQ", "02", null, "Bank without BIC")
     ]);
 
     /// <summary>A BIC exposes its party prefix, country, location and branch.</summary>
@@ -79,12 +79,13 @@ public sealed class BicExamples
         Assert.Throws<FormatException>(() => new Bic("1OBADEFF", enforceSwiftStructure: true));
     }
 
-    /// <summary><c>ParseWithIsoCountry</c> also requires a country from the built-in snapshot, or XK.</summary>
+    /// <summary>Parsing requires a country from the built-in snapshot, or XK; <c>ParseWithIsoCountry</c> is equivalent.</summary>
     [Fact]
-    public void ParseWithIsoCountryRejectsUnassignedCountries()
+    public void ParseRejectsUnassignedCountries()
     {
+        Assert.Equal("AAAAXKPR", Bic.Parse("AAAAXKPR").Value);
+        Assert.Throws<FormatException>(() => Bic.Parse("COBAZZFF"));
         Assert.Equal("COBADEFF", Bic.ParseWithIsoCountry("COBADEFF").Value);
-        Assert.Equal("AAAAXKPR", Bic.ParseWithIsoCountry("AAAAXKPR").Value);
         Assert.Throws<FormatException>(() => Bic.ParseWithIsoCountry("COBAZZFF"));
         Assert.Throws<FormatException>(() => Bic.ParseWithIsoCountry("1OBADEFF", enforceSwiftStructure: true));
     }
@@ -101,16 +102,21 @@ public sealed class BicExamples
         Assert.False(Bic.TryParse("COBADEF", out var invalid));
         Assert.Null(invalid);
         Assert.False(Bic.TryParse("1OBADEFF", true, out _));
+        Assert.False(Bic.TryParse("COBAZZFF", out _));
         Assert.False(Bic.TryParseWithIsoCountry("COBAZZFF", out _));
         Assert.False(Bic.TryParseWithIsoCountry("1OBADEFF", true, out _));
         Assert.False(Bic.TryParse(null, out _));
     }
 
-    /// <summary><c>Validate</c> checks the ISO country and, on request, the SWIFT prefix of an existing BIC.</summary>
+    /// <summary>
+    /// <c>Validate</c> checks the ISO country and, on request, the SWIFT prefix of an existing BIC. BICs returned
+    /// from a bank registry are only checked for structure, so their country can be unassigned.
+    /// </summary>
     [Fact]
     public void ValidateChecksTheCountryAndOptionallyTheSwiftPrefix()
     {
-        var unassignedCountry = Bic.Parse("COBAZZFF");
+        var registry = new BankRegistry([new Bank("ZZ", "01", "COBAZZFF", "Fictitious Bank")]);
+        var unassignedCountry = Bic.FromBankCode("ZZ", "01", registry);
         var digitPrefix = Bic.Parse("1OBADEFF");
 
         Bic.Parse("COBADEFF").Validate(enforceSwiftStructure: true);
@@ -134,32 +140,32 @@ public sealed class BicExamples
     public void FromBankCodeReturnsTheHighestRankedBic()
     {
         Assert.Equal("COBADEFF", Bic.FromBankCode("DE", "37040044").Value);
-        Assert.Equal("AAAAZZ01", Bic.FromBankCode("ZZ", "01", Banks).Value);
+        Assert.Equal("AAAAAQ01", Bic.FromBankCode("AQ", "01", Banks).Value);
     }
 
     /// <summary><c>CandidatesFromBankCode</c> lists the ranked BICs; a bank without a BIC gives an empty list.</summary>
     [Fact]
     public void CandidatesFromBankCodeListsTheRankedBics()
     {
-        Assert.Equal([Bic.Parse("AAAAZZ01")], Bic.CandidatesFromBankCode("ZZ", "01", Banks));
-        Assert.Empty(Bic.CandidatesFromBankCode("ZZ", "02", Banks));
+        Assert.Equal([Bic.Parse("AAAAAQ01")], Bic.CandidatesFromBankCode("AQ", "01", Banks));
+        Assert.Empty(Bic.CandidatesFromBankCode("AQ", "02", Banks));
     }
 
     /// <summary>An unknown bank code, or a bank without a BIC, throws <see cref="KeyNotFoundException"/>.</summary>
     [Fact]
     public void BankCodeLookupsThrowWhenNoBicIsAvailable()
     {
-        Assert.Throws<KeyNotFoundException>(() => Bic.CandidatesFromBankCode("ZZ", "99", Banks));
-        Assert.Throws<KeyNotFoundException>(() => Bic.FromBankCode("ZZ", "99", Banks));
-        Assert.Throws<KeyNotFoundException>(() => Bic.FromBankCode("ZZ", "02", Banks));
+        Assert.Throws<KeyNotFoundException>(() => Bic.CandidatesFromBankCode("AQ", "99", Banks));
+        Assert.Throws<KeyNotFoundException>(() => Bic.FromBankCode("AQ", "99", Banks));
+        Assert.Throws<KeyNotFoundException>(() => Bic.FromBankCode("AQ", "02", Banks));
     }
 
     /// <summary><c>GetBanks</c> and <c>Exists</c> use direct matches only, without falling back to the primary office.</summary>
     [Fact]
     public void GetBanksAndExistsUseDirectMatchesOnly()
     {
-        var office = Bic.Parse("AAAAZZ01");
-        var unlistedBranch = Bic.Parse("AAAAZZ01ABC");
+        var office = Bic.Parse("AAAAAQ01");
+        var unlistedBranch = Bic.Parse("AAAAAQ01ABC");
 
         Assert.True(office.Exists(Banks));
         Assert.Equal("Example Bank", Assert.Single(office.GetBanks(Banks)).Name);
@@ -171,19 +177,38 @@ public sealed class BicExamples
     [Fact]
     public void GetBanksMatchesLegacyBics()
     {
-        Assert.Equal("Example Bank", Assert.Single(Bic.Parse("OLDXZZ01").GetBanks(Banks)).Name);
+        Assert.Equal("Example Bank", Assert.Single(Bic.Parse("OLDXAQ01").GetBanks(Banks)).Name);
     }
 
     /// <summary><c>FindBank</c> and the name lookups fall back to the primary office for an unlisted branch.</summary>
     [Fact]
     public void FindBankAndNameLookupsFallBackToThePrimaryOffice()
     {
-        var unlistedBranch = Bic.Parse("AAAAZZ01ABC");
+        var unlistedBranch = Bic.Parse("AAAAAQ01ABC");
 
         Assert.Equal("Example Bank", unlistedBranch.FindBank(Banks)!.Name);
         Assert.Equal(["01"], unlistedBranch.GetDomesticBankCodes(Banks));
         Assert.Equal(["Example Bank"], unlistedBranch.GetBankNames(Banks));
         Assert.Equal(["Example"], unlistedBranch.GetBankShortNames(Banks));
-        Assert.Null(Bic.Parse("BBBBZZ01").FindBank(Banks));
+        Assert.Null(Bic.Parse("BBBBAQ01").FindBank(Banks));
+    }
+
+    /// <summary><c>Canonical</c> returns the BIC without an explicit primary-office suffix.</summary>
+    [Fact]
+    public void CanonicalRemovesThePrimaryOfficeSuffix()
+    {
+        Assert.Equal(Bic.Parse("COBADEFF"), Bic.Parse("COBADEFFXXX").Canonical);
+    }
+
+    /// <summary><c>CountryBankCode</c>, <c>BankName</c> and <c>BankShortName</c> return the first ranked value from the built-in registry.</summary>
+    [Fact]
+    public void SingleValueLookupsReturnTheFirstRankedValue()
+    {
+        var bic = Bic.Parse("PBNKDEFFXXX");
+
+        Assert.Equal("10010010", bic.CountryBankCode);
+        Assert.Equal(bic.GetBankNames()[0], bic.BankName);
+        Assert.Equal(bic.GetBankShortNames().FirstOrDefault(), bic.BankShortName);
+        Assert.Null(Bic.Parse("AAAAAQ01").BankName);
     }
 }

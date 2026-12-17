@@ -2,7 +2,7 @@ using Xunit;
 
 namespace SchwiftyNET.Tests.Examples;
 
-/// <summary>Examples for the README section "Checksum-aware construction".</summary>
+/// <summary>Examples for the README section "Construction from components".</summary>
 public sealed class ConstructionExamples
 {
     private static readonly IbanSpecification Belgian = IbanSpecificationRegistry.Default.GetSpecification("BE")!;
@@ -123,38 +123,69 @@ public sealed class ConstructionExamples
         Assert.Equal("MUR", IbanSpecificationRegistry.Default.GetSpecification("MU")!.Defaults["default_currency_code"]);
     }
 
-    /// <summary>The checksum method is selected from the highest-ranked bank in the bank registry.</summary>
+    /// <summary>The overloads that take a country code use the built-in specification registry.</summary>
     [Fact]
-    public void ChecksumMethodIsSelectedFromTheBankRegistry()
+    public void FromComponentsAcceptsACountryCode()
     {
+        var fromParts = Iban.FromComponents("ES", "2100", "0200051332", "0418");
+        var fromDictionary = Bban.FromComponents("ES", new Dictionary<BbanComponent, string>
+        {
+            [BbanComponent.BankCode] = "2100",
+            [BbanComponent.BranchCode] = "0418",
+            [BbanComponent.AccountCode] = "0200051332"
+        });
+
+        Assert.Equal("ES9121000418450200051332", fromParts.Value);
+        Assert.Equal(fromParts.Bban, fromDictionary);
+        Assert.Equal("370400440532013000", Bban.FromComponents("DE", "37040044", "532013000").Value);
+        Assert.Throws<KeyNotFoundException>(() => Iban.FromComponents("US", "1", "1"));
+    }
+
+    /// <summary>By default, check digits embedded in other components are kept as given and nothing is verified.</summary>
+    [Fact]
+    public void EmbeddedDigitsAreKeptByDefault()
+    {
+        var created = Iban.FromComponents("DE", "10010010", "12345");
+
+        Assert.Equal("DE40100100100000012345", created.Value);
+        Assert.Equal(NationalChecksumStatus.Invalid, created.ValidateNationalChecksum(German));
+    }
+
+    /// <summary>With <c>repairNationalChecksum</c>, the method of the highest-ranked bank in the bank registry repairs the digits.</summary>
+    [Fact]
+    public void RepairSelectsTheChecksumMethodFromTheBankRegistry()
+    {
+        var repaired = Iban.FromComponents("DE", "10010010", "12345", repairNationalChecksum: true);
         var created = Iban.FromComponents(
             German,
             new Dictionary<BbanComponent, string>
             {
                 [BbanComponent.BankCode] = "37040044",
                 [BbanComponent.AccountCode] = "532013000"
-            });
+            },
+            repairNationalChecksum: true);
+
+        Assert.Equal("DE67100100100000012344", repaired.Value);
+        Assert.Equal(NationalChecksumStatus.Valid, repaired.ValidateNationalChecksum(German));
 
         Assert.Equal("DE89370400440532013000", created.Value);
         Assert.Equal(NationalChecksumStatus.Valid, created.ValidateNationalChecksum(German));
     }
 
-    /// <summary>Embedded check digits are repaired, here the trailing Czech branch and account digits.</summary>
+    /// <summary>With <c>repairNationalChecksum</c>, embedded check digits are repaired, here the trailing Czech branch and account digits.</summary>
     [Fact]
-    public void EmbeddedDigitsAreRepaired()
+    public void EmbeddedDigitsAreRepairedOnRequest()
     {
         var czech = IbanSpecificationRegistry.Default.GetSpecification("CZ")!;
+        var components = new Dictionary<BbanComponent, string>
+        {
+            [BbanComponent.BankCode] = "0800",
+            [BbanComponent.BranchCode] = "000010",
+            [BbanComponent.AccountCode] = "2000145390"
+        };
 
-        var created = Iban.FromComponents(
-            czech,
-            new Dictionary<BbanComponent, string>
-            {
-                [BbanComponent.BankCode] = "0800",
-                [BbanComponent.BranchCode] = "000010",
-                [BbanComponent.AccountCode] = "2000145390"
-            });
-
-        Assert.Equal("CZ6508000000192000145399", created.Value);
+        Assert.Equal("CZ6508000000192000145399", Iban.FromComponents(czech, components, repairNationalChecksum: true).Value);
+        Assert.Equal("2000145390", Iban.FromComponents(czech, components).GetComponent(czech, BbanComponent.AccountCode));
     }
 
     /// <summary>Poland's check digit overlaps the bank code and overwrites its last digit.</summary>
@@ -230,28 +261,37 @@ public sealed class ConstructionExamples
         Assert.Throws<NotSupportedException>(() => Bban.FromComponents(overlapping, new Dictionary<BbanComponent, string>()));
     }
 
-    /// <summary>A layout with a national checksum field but no registered algorithm throws <see cref="NotSupportedException"/>.</summary>
+    /// <summary>
+    /// When repairing, a layout with a national checksum field but no registered algorithm throws
+    /// <see cref="NotSupportedException"/>; by default the supplied digits are kept.
+    /// </summary>
     [Fact]
-    public void UnregisteredChecksumMethodThrowsNotSupportedException()
+    public void UnregisteredChecksumMethodThrowsNotSupportedExceptionWhenRepairing()
     {
         var hungarian = IbanSpecificationRegistry.Default.GetSpecification("HU")!;
+        var components = new Dictionary<BbanComponent, string>
+        {
+            [BbanComponent.BankCode] = "117",
+            [BbanComponent.AccountCode] = "1",
+            [BbanComponent.NationalChecksumDigits] = "7"
+        };
 
-        Assert.Throws<NotSupportedException>(() => Iban.FromComponents(
-            hungarian,
-            new Dictionary<BbanComponent, string> { [BbanComponent.BankCode] = "117", [BbanComponent.AccountCode] = "1" }));
+        Assert.Throws<NotSupportedException>(() => Iban.FromComponents(hungarian, components, repairNationalChecksum: true));
+        Assert.Equal("7", Iban.FromComponents(hungarian, components).GetComponent(hungarian, BbanComponent.NationalChecksumDigits));
     }
 
-    /// <summary>An unknown German bank throws <see cref="KeyNotFoundException"/>; no other bank is picked.</summary>
+    /// <summary>When repairing, an unknown German bank throws <see cref="KeyNotFoundException"/>; no other bank is picked.</summary>
     [Fact]
-    public void UnknownGermanBankThrowsKeyNotFoundException()
+    public void UnknownGermanBankThrowsKeyNotFoundExceptionWhenRepairing()
     {
-        Assert.Throws<KeyNotFoundException>(() => Iban.FromComponents(
-            German,
-            new Dictionary<BbanComponent, string>
-            {
-                [BbanComponent.BankCode] = "00000000",
-                [BbanComponent.AccountCode] = "532013000"
-            }));
+        var components = new Dictionary<BbanComponent, string>
+        {
+            [BbanComponent.BankCode] = "00000000",
+            [BbanComponent.AccountCode] = "532013000"
+        };
+
+        Assert.Throws<KeyNotFoundException>(() => Iban.FromComponents(German, components, repairNationalChecksum: true));
+        Assert.Equal("DE57000000000532013000", Iban.FromComponents(German, components).Value);
     }
 
     /// <summary>A body without a valid check digit, or a result that does not match the layout, throws <see cref="BbanFormatException"/>.</summary>

@@ -266,9 +266,9 @@ public sealed class CountrySnapshotTests
     public void BuiltInCountryMatchesVerifiedSnapshot(
         string alpha2, string alpha3, string numeric, string name, string? officialName)
     {
-        var country = Assert.Single(Country.All, entry => entry.Alpha2 == alpha2);
+        var country = Assert.Single(Country.All, entry => entry.Alpha2.Value == alpha2);
 
-        Assert.Equal(alpha2, country.Alpha2);
+        Assert.Equal(new CountryCode(alpha2), country.Alpha2);
         Assert.Equal(alpha3, country.Alpha3);
         Assert.Equal(numeric, country.Numeric);
         Assert.Equal(name, country.Name);
@@ -283,7 +283,7 @@ public sealed class CountrySnapshotTests
     [Fact]
     public void IsoCountrySnapshotMatchesEveryCodeInPinnedReference()
     {
-        var codes = Country.All.Select(country => country.Alpha2).OrderBy(code => code, StringComparer.Ordinal).ToArray();
+        var codes = Country.All.Select(country => country.Alpha2.Value).OrderBy(code => code, StringComparer.Ordinal).ToArray();
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join("\n", codes))));
 
         Assert.Equal(249, codes.Length);

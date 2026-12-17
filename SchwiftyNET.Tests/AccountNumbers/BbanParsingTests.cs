@@ -52,4 +52,21 @@ public sealed class BbanParsingTests
         Assert.Throws<ArgumentNullException>(() => Bban.Parse(null!, "123"));
         Assert.Throws<ArgumentException>(() => Bban.Parse("ZZ", ""));
     }
+
+    /// <summary>Checks that BBAN layout validation reports the country, length and format with their own messages.</summary>
+    [Fact]
+    public void ValidateReportsTheReasonInTheMessage()
+    {
+        var registry = IbanSpecificationRegistry.Default;
+        var german = registry.GetSpecification("DE")!;
+
+        Assert.Equal("BBAN country code FR does not match the DE specification.",
+            Assert.Throws<BbanFormatException>(() => new Bban("FR", "370400440532013000").Validate(german)).Message);
+        Assert.Equal("Invalid BBAN length 17 for DE; expected 18.",
+            Assert.Throws<BbanFormatException>(() => new Bban("DE", "37040044053201300").Validate(german)).Message);
+        Assert.Equal("BBAN does not match the format 8!n10!n of DE.",
+            Assert.Throws<BbanFormatException>(() => new Bban("DE", "A70400440532013000").Validate(german)).Message);
+        Assert.Equal("Unknown BBAN country code ZZ.",
+            Assert.Throws<BbanFormatException>(() => registry.ParseBban("ZZ", "1")).Message);
+    }
 }

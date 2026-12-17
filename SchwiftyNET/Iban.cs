@@ -1,4 +1,6 @@
 using System.ComponentModel;
+using System.Diagnostics;
+using System.Numerics;
 using SchwiftyNET.Extensions;
 using SchwiftyNET.Tools;
 
@@ -14,12 +16,16 @@ public sealed class Iban : AccountNumber, IEquatable<Iban>, IComparable<Iban>
 {
     /// <summary>Creates an IBAN after normalizing and validating its generic structure and check digits.</summary>
     /// <param name="value">The IBAN to normalize and validate.</param>
-    public Iban(string value)
+    /// <exception cref="IbanFormatException">The IBAN's length, characters, country code format or check digits are invalid.</exception>
+    public Iban(string value) : this(ValidateGeneric(value), true)
     {
-        ArgumentNullException.ThrowIfNull(value);
+    }
 
-        Value = value.NormalizeCode();
-        Validate(Value);
+    // Only for values that are already normalized and validated.
+    private Iban(string normalized, bool validated)
+    {
+        Debug.Assert(validated);
+        Value = normalized;
         CountryCode = new CountryCode(Value[..2]);
         ChecksumDigits = Value.Substring(2, 2);
         Bban = new Bban(CountryCode.Value, Value[4..]);
@@ -37,19 +43,33 @@ public sealed class Iban : AccountNumber, IEquatable<Iban>, IComparable<Iban>
     /// <summary>Gets the BBAN portion associated with the IBAN's country.</summary>
     public Bban Bban { get; }
 
+    /// <summary>
+    /// Gets the numeric representation used for the ISO 7064 MOD 97-10 check: the BBAN followed by the
+    /// country code and check digits, with letters replaced by 10 to 35. The value modulo 97 is 1.
+    /// </summary>
+    public BigInteger Numeric => NationalChecksumPrimitives.Numerify(Bban.Value + Value[..4]);
+
+    internal override string BbanValue => Bban.Value;
+
     /// <summary>Parses an IBAN using generic structural and check-digit validation.</summary>
     /// <param name="value">The IBAN to parse.</param>
+    /// <exception cref="IbanFormatException">The IBAN's length, characters, country code format or check digits are invalid.</exception>
     public static Iban Parse(string value) => new(value);
 
-    /// <summary>Parses an IBAN and validates its country and BBAN structure against the supplied specification.</summary>
+    /// <summary>
+    /// Parses an IBAN and validates its country and BBAN structure against the supplied specification. The
+    /// country, length and BBAN format are checked before the check digits.
+    /// </summary>
     /// <param name="value">The IBAN to parse.</param>
     /// <param name="specification">The country specification to validate against.</param>
+    /// <exception cref="IbanFormatException">The IBAN is invalid or does not match the specification.</exception>
     public static Iban Parse(string value, IbanSpecification specification)
     {
         ArgumentNullException.ThrowIfNull(specification);
-        var iban = new Iban(value);
-        iban.Validate(specification);
-        return iban;
+        var normalized = ValidateStructure(value);
+        ValidateLayout(normalized, specification);
+        ValidateCheckDigits(normalized);
+        return new Iban(normalized, true);
     }
 
     /// <summary>Attempts to parse an IBAN using generic structural and check-digit validation.</summary>
@@ -134,28 +154,121 @@ public sealed class Iban : AccountNumber, IEquatable<Iban>, IComparable<Iban>
     }
 
     /// <summary>
-    /// Constructs an IBAN from positioned BBAN components using the built-in bank registry to apply
-    /// defaults and national checksums, then calculates its ISO 7064 check digits.
+    /// Creates an IBAN from a BBAN, validates it against the supplied specification and optionally rejects an
+    /// invalid national checksum, like schwifty's <c>IBAN.from_bban(validate_bban=True)</c>.
+    /// </summary>
+    /// <param name="bban">The BBAN from which to construct the IBAN.</param>
+    /// <param name="specification">The country specification to validate against.</param>
+    /// <param name="validateNationalChecksum">Whether to throw when the national checksum is <see cref="NationalChecksumStatus.Invalid"/>.</param>
+    /// <param name="bankRegistry">The registry used to select bank-specific checksum methods, or null to use the built-in registry.</param>
+    /// <exception cref="IbanFormatException">The IBAN does not match the specification, or the national checksum is invalid.</exception>
+    public static Iban FromBban(Bban bban, IbanSpecification specification, bool validateNationalChecksum,
+        BankRegistry? bankRegistry = null)
+    {
+        var iban = FromBban(bban, specification);
+        if (validateNationalChecksum)
+        {
+            iban.ThrowIfInvalidNationalChecksum(specification, bankRegistry);
+        }
+
+        return iban;
+    }
+
+    /// <summary>
+    /// Constructs an IBAN from positioned BBAN components like schwifty's <c>IBAN.generate</c>, then
+    /// calculates its ISO 7064 check digits. See <see cref="Bban.FromComponents(IbanSpecification, IReadOnlyDictionary{BbanComponent, string})"/>.
     /// </summary>
     /// <param name="specification">The country specification defining component positions and format.</param>
     /// <param name="components">Component values to normalize and left-pad with zeros.</param>
     public static Iban FromComponents(
         IbanSpecification specification,
         IReadOnlyDictionary<BbanComponent, string> components) =>
-        FromComponents(specification, components, BankRegistry.Default);
+        FromComponents(specification, components, null);
 
     /// <summary>
-    /// Constructs an IBAN with country defaults, repaired embedded national digits and calculated national
-    /// and ISO 7064 check digits. Unsupported methods and unsolvable bodies throw explicitly.
+    /// Constructs an IBAN from positioned BBAN components and calculates its ISO 7064 check digits. See
+    /// <see cref="Bban.FromComponents(IbanSpecification, IReadOnlyDictionary{BbanComponent, string}, BankRegistry?, bool)"/>
+    /// for the national checksum handling.
     /// </summary>
     /// <param name="specification">The country specification defining positions, defaults and format.</param>
     /// <param name="components">Component bodies to copy, normalize and pad; national checksum digits may be overwritten.</param>
-    /// <param name="bankRegistry">The registry used to select the highest-ranked bank's national checksum method, or null to use the built-in registry.</param>
+    /// <param name="bankRegistry">The registry used to select the highest-ranked bank's national checksum method when repairing, or null to use the built-in registry.</param>
+    /// <param name="repairNationalChecksum">Whether to select the bank's method and repair the national check digits so that they are valid.</param>
     public static Iban FromComponents(
         IbanSpecification specification,
         IReadOnlyDictionary<BbanComponent, string> components,
+        BankRegistry? bankRegistry = null,
+        bool repairNationalChecksum = false) =>
+        FromBban(Bban.FromComponents(specification, components, bankRegistry, repairNationalChecksum), specification);
+
+    /// <summary>
+    /// Constructs an IBAN from components for a country code, using the specification from the supplied or
+    /// built-in specification registry. See <see cref="Bban.FromComponents(IbanSpecification, IReadOnlyDictionary{BbanComponent, string}, BankRegistry?, bool)"/>.
+    /// </summary>
+    /// <param name="countryCode">The two-letter country code.</param>
+    /// <param name="components">Component values to normalize and left-pad with zeros.</param>
+    /// <param name="repairNationalChecksum">Whether to select the bank's method and repair the national check digits so that they are valid.</param>
+    /// <param name="specifications">The registry supplying the country's specification, or null to use the built-in registry.</param>
+    /// <param name="bankRegistry">The registry used to select bank-specific methods when repairing, or null to use the built-in registry.</param>
+    /// <exception cref="KeyNotFoundException">The registry has no specification for the country.</exception>
+    public static Iban FromComponents(
+        string countryCode,
+        IReadOnlyDictionary<BbanComponent, string> components,
+        bool repairNationalChecksum = false,
+        IbanSpecificationRegistry? specifications = null,
         BankRegistry? bankRegistry = null) =>
-        FromBban(Bban.FromComponents(specification, components, bankRegistry), specification);
+        FromComponents(IbanSpecificationRegistry.GetRequiredSpecification(specifications, countryCode),
+            components, bankRegistry, repairNationalChecksum);
+
+    /// <summary>
+    /// Constructs an IBAN from a country code, bank code, account code and optional branch code, like
+    /// schwifty's <c>IBAN.generate</c>. Components shorter than their position are left-padded with zeros.
+    /// See <see cref="Bban.FromComponents(IbanSpecification, IReadOnlyDictionary{BbanComponent, string}, BankRegistry?, bool)"/>.
+    /// </summary>
+    /// <param name="countryCode">The two-letter country code.</param>
+    /// <param name="bankCode">The domestic bank code; a combined bank and branch code is split when no branch code is supplied.</param>
+    /// <param name="accountCode">The account code.</param>
+    /// <param name="branchCode">The branch code, or an empty string when there is none.</param>
+    /// <param name="repairNationalChecksum">Whether to select the bank's method and repair the national check digits so that they are valid.</param>
+    /// <param name="specifications">The registry supplying the country's specification, or null to use the built-in registry.</param>
+    /// <param name="bankRegistry">The registry used to select bank-specific methods when repairing, or null to use the built-in registry.</param>
+    /// <exception cref="KeyNotFoundException">The registry has no specification for the country.</exception>
+    public static Iban FromComponents(
+        string countryCode,
+        string bankCode,
+        string accountCode,
+        string branchCode = "",
+        bool repairNationalChecksum = false,
+        IbanSpecificationRegistry? specifications = null,
+        BankRegistry? bankRegistry = null) =>
+        FromComponents(countryCode, Bban.CreateComponents(bankCode, accountCode, branchCode),
+            repairNationalChecksum, specifications, bankRegistry);
+
+    /// <summary>
+    /// Generates an IBAN for a country code using the built-in registries. This does not establish that an
+    /// account exists.
+    /// </summary>
+    /// <param name="countryCode">The two-letter country code.</param>
+    /// <param name="random">The random source used to select banks, lengths and characters.</param>
+    /// <exception cref="KeyNotFoundException">The built-in registry has no specification for the country.</exception>
+    public static Iban GenerateRandom(string countryCode, Random random) =>
+        GenerateRandom(countryCode, random, out _);
+
+    /// <summary>Generates a constrained IBAN for a country code with an explicit national verification outcome.</summary>
+    /// <param name="countryCode">The two-letter country code.</param>
+    /// <param name="random">The caller-supplied random source; reproducibility requires the same registry and runtime.</param>
+    /// <param name="checksumStatus">Receives the national verification outcome; unavailable outcomes are not verified.</param>
+    /// <param name="components">Optional component constraints; empty values are omitted and separate checksum digits are recalculated when supported.</param>
+    /// <param name="useRegistry">Whether to select an active bank when the lookup components are not all constrained.</param>
+    /// <param name="maxAttempts">The positive maximum number of candidate bodies before generation throws.</param>
+    /// <param name="specifications">The registry supplying the country's specification, or null to use the built-in registry.</param>
+    /// <param name="bankRegistry">The registry used for bank selection and checksum lookup, or null to use the built-in registry.</param>
+    /// <exception cref="KeyNotFoundException">The registry has no specification for the country.</exception>
+    public static Iban GenerateRandom(string countryCode, Random random, out NationalChecksumStatus checksumStatus,
+        IReadOnlyDictionary<BbanComponent, string>? components = null, bool useRegistry = true, int maxAttempts = 200,
+        IbanSpecificationRegistry? specifications = null, BankRegistry? bankRegistry = null) =>
+        GenerateRandom(IbanSpecificationRegistry.GetRequiredSpecification(specifications, countryCode), random,
+            bankRegistry, out checksumStatus, components, useRegistry, maxAttempts);
 
     /// <summary>
     /// Generates an IBAN using the built-in bank registry and a supplied random source and country
@@ -223,18 +336,11 @@ public sealed class Iban : AccountNumber, IEquatable<Iban>, IComparable<Iban>
 
     /// <summary>Validates the IBAN's country and BBAN structure against the supplied specification.</summary>
     /// <param name="specification">The country specification to validate against.</param>
+    /// <exception cref="IbanFormatException">The country, length or BBAN format does not match the specification.</exception>
     public override void Validate(IbanSpecification specification)
     {
         ArgumentNullException.ThrowIfNull(specification);
-        if (CountryCode != specification.CountryCode)
-        {
-            throw new IbanFormatException("The country code does not match the IBAN specification.");
-        }
-
-        if (Value.Length != specification.IbanLength || !specification.MatchesBban(Bban.Value))
-        {
-            throw new IbanFormatException("IBAN does not match the country specification.");
-        }
+        ValidateLayout(Value, specification);
     }
 
     /// <summary>Explicitly validates the BBAN's national checksum, reporting unavailable methods without accepting them as verified.</summary>
@@ -244,6 +350,22 @@ public sealed class Iban : AccountNumber, IEquatable<Iban>, IComparable<Iban>
     {
         Validate(specification);
         return NationalChecksum.Validate(Bban, specification, bankRegistry);
+    }
+
+    /// <summary>
+    /// Throws when the BBAN's national checksum is <see cref="NationalChecksumStatus.Invalid"/>, like schwifty's
+    /// <c>validate(validate_bban=True)</c>. Checksums that cannot be verified are accepted; use
+    /// <see cref="ValidateNationalChecksum"/> to find out whether a checksum was verified.
+    /// </summary>
+    /// <param name="specification">The matching country specification and component positions.</param>
+    /// <param name="bankRegistry">The registry used to select bank-specific checksum methods, or null to use the built-in registry.</param>
+    /// <exception cref="IbanFormatException">The IBAN does not match the specification, or its national checksum is invalid.</exception>
+    public void ThrowIfInvalidNationalChecksum(IbanSpecification specification, BankRegistry? bankRegistry = null)
+    {
+        if (ValidateNationalChecksum(specification, bankRegistry) == NationalChecksumStatus.Invalid)
+        {
+            throw new IbanFormatException($"Invalid national checksum for {CountryCode}.");
+        }
     }
 
     /// <summary>Returns a specified BBAN component, or an empty string if its position is absent.</summary>
@@ -268,7 +390,7 @@ public sealed class Iban : AccountNumber, IEquatable<Iban>, IComparable<Iban>
     /// <remarks>A mapping does not establish account ownership or payment reachability.</remarks>
     /// <param name="specification">The specification defining the bank lookup components.</param>
     /// <param name="registry">The bank registry to query, or null to use the built-in registry.</param>
-    public override string? FindBic(IbanSpecification specification, BankRegistry? registry = null)
+    public override Bic? FindBic(IbanSpecification specification, BankRegistry? registry = null)
     {
         Validate(specification);
         return Bban.FindBic(specification, registry);
@@ -278,7 +400,7 @@ public sealed class Iban : AccountNumber, IEquatable<Iban>, IComparable<Iban>
     /// <remarks>Mappings do not establish account ownership or payment reachability.</remarks>
     /// <param name="specification">The specification defining the bank lookup components.</param>
     /// <param name="registry">The bank registry to query, or null to use the built-in registry.</param>
-    public override IReadOnlyList<string> GetBicCandidates(IbanSpecification specification, BankRegistry? registry = null)
+    public override IReadOnlyList<Bic> GetBicCandidates(IbanSpecification specification, BankRegistry? registry = null)
     {
         Validate(specification);
         return Bban.GetBicCandidates(specification, registry);
@@ -324,22 +446,82 @@ public sealed class Iban : AccountNumber, IEquatable<Iban>, IComparable<Iban>
     public int CompareTo(Iban? other) =>
         other is null ? 1 : string.Compare(Value, other.Value, StringComparison.Ordinal);
 
-    private static void Validate(string value)
+    private static string ValidateGeneric(string value)
     {
-        if (value.Length is < 15 or > 34
-            || !CountryCode.IsWellFormed(value.AsSpan(0, Math.Min(value.Length, 2)))
-            || value.Length < 5
-            || !char.IsAsciiDigit(value[2])
-            || !char.IsAsciiDigit(value[3])
-            || !value.AsSpan(4).IsAsciiAlphaNumeric())
+        var normalized = ValidateStructure(value);
+        ValidateCheckDigits(normalized);
+        return normalized;
+    }
+
+    private static string ValidateStructure(string value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        var normalized = value.NormalizeCode();
+        if (normalized.Length < 4)
         {
-            throw new IbanFormatException("IBAN must contain 15 to 34 ASCII characters with a two-letter country code.");
+            throw new IbanFormatException($"Invalid IBAN length {normalized.Length}; an IBAN has 15 to 34 characters.");
         }
 
-        if (!IbanCheckDigits.IsValid(value))
+        if (!CountryCode.IsWellFormed(normalized.AsSpan(0, 2)))
         {
-            throw new IbanFormatException("IBAN check digits are invalid.");
+            throw new IbanFormatException("Invalid IBAN country code; the first two characters must be ASCII letters.");
         }
+
+        if (!char.IsAsciiDigit(normalized[2]) || !char.IsAsciiDigit(normalized[3]))
+        {
+            throw new IbanFormatException("Invalid IBAN check digits; the third and fourth characters must be ASCII digits.");
+        }
+
+        if (!normalized.AsSpan(4).IsAsciiAlphaNumeric())
+        {
+            throw new IbanFormatException("Invalid IBAN characters; the BBAN may only contain ASCII letters and digits.");
+        }
+
+        if (normalized.Length is < 15 or > 34)
+        {
+            throw new IbanFormatException($"Invalid IBAN length {normalized.Length}; an IBAN has 15 to 34 characters.");
+        }
+
+        return normalized;
+    }
+
+    private static void ValidateCheckDigits(string normalized)
+    {
+        if (!IbanCheckDigits.IsValid(normalized))
+        {
+            throw new IbanFormatException($"Invalid IBAN check digits {normalized.Substring(2, 2)}.");
+        }
+    }
+
+    private static void ValidateLayout(string normalized, IbanSpecification specification)
+    {
+        var country = normalized[..2];
+        if (!string.Equals(country, specification.CountryCode.Value, StringComparison.Ordinal))
+        {
+            throw new IbanFormatException(
+                $"IBAN country code {country} does not match the {specification.CountryCode} specification.");
+        }
+
+        if (normalized.Length != specification.IbanLength)
+        {
+            throw new IbanFormatException(
+                $"Invalid IBAN length {normalized.Length} for {country}; expected {specification.IbanLength}.");
+        }
+
+        if (!specification.MatchesBban(normalized[4..]))
+        {
+            throw new IbanFormatException($"IBAN does not match the BBAN format {specification.BbanFormat} of {country}.");
+        }
+    }
+
+    internal static Iban ParseWithRegistry(string value, IbanSpecificationRegistry registry)
+    {
+        var normalized = ValidateStructure(value);
+        var specification = registry.GetSpecification(normalized[..2])
+            ?? throw new IbanFormatException($"Unknown IBAN country code {normalized[..2]}.");
+        ValidateLayout(normalized, specification);
+        ValidateCheckDigits(normalized);
+        return new Iban(normalized, true);
     }
 }
 

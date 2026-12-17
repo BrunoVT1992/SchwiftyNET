@@ -35,9 +35,9 @@ public sealed class BicEqualityAndOrderingTests
     [Fact]
     public void EqualityAndOrderingUseNormalizedValueRatherThanCanonicalValue()
     {
-        var first = Bic.Parse("aaaazz01xxx");
-        var same = Bic.Parse("AAAA ZZ 01 XXX");
-        var primary = Bic.Parse("AAAAZZ01");
+        var first = Bic.Parse("aaaaaq01xxx");
+        var same = Bic.Parse("AAAA AQ 01 XXX");
+        var primary = Bic.Parse("AAAAAQ01");
 
         Assert.Equal(first, same);
         Assert.Equal(first.GetHashCode(), same.GetHashCode());

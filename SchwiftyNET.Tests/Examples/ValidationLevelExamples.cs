@@ -70,12 +70,12 @@ public sealed class ValidationLevelExamples
         Assert.Throws<IbanFormatException>(() => new Iban("DE00370400440532013000"));
     }
 
-    /// <summary>BIC parsing checks structure only; country assignment and the SWIFT prefix are separate checks.</summary>
+    /// <summary>BIC parsing checks the structure and the country; the SWIFT prefix is a separate check.</summary>
     [Fact]
-    public void BicParsingChecksStructureOnly()
+    public void BicParsingChecksStructureAndCountry()
     {
-        Assert.Equal("COBAZZFF", Bic.Parse("COBAZZFF").Value);
-        Assert.Throws<FormatException>(() => Bic.ParseWithIsoCountry("COBAZZFF"));
+        Assert.Equal("COBADEFF", Bic.Parse("COBADEFF").Value);
+        Assert.Throws<FormatException>(() => Bic.Parse("COBAZZFF"));
         Assert.Equal("1OBADEFF", Bic.Parse("1OBADEFF").Value);
         Assert.Throws<FormatException>(() => Bic.Parse("1OBADEFF", enforceSwiftStructure: true));
     }

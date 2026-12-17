@@ -53,7 +53,7 @@ public sealed class BankRegistry
         }
 
         Banks = Array.AsReadOnly(all.ToArray());
-        Countries = Array.AsReadOnly(byCountry.Keys.ToArray());
+        Countries = Array.AsReadOnly(byCountry.Keys.Select(country => new CountryCode(country)).ToArray());
         _byCountry = Freeze(byCountry);
         _byCode = Freeze(byCode);
         _byBic = Freeze(byBic);
@@ -63,7 +63,7 @@ public sealed class BankRegistry
     public IReadOnlyList<Bank> Banks { get; }
 
     /// <summary>Gets the countries represented by the supplied records, in first-seen order.</summary>
-    public IReadOnlyList<string> Countries { get; }
+    public IReadOnlyList<CountryCode> Countries { get; }
 
     /// <summary>Returns all records for a country, or an empty list when none are found.</summary>
     /// <param name="countryCode">The country whose records are requested.</param>

@@ -7,9 +7,9 @@ public sealed class SepaExamples
 {
     private static readonly SepaRegistry Registry = new(
     [
-        new SepaRegistryEntry("AAAAZZ01", [SepaScheme.CreditTransfer, SepaScheme.CoreDirectDebit]),
-        new SepaRegistryEntry("AAAAZZ01GHI", [SepaScheme.CardClearing]),
-        new SepaRegistryEntry("AAAAZZ01DEF", [])
+        new SepaRegistryEntry("AAAAAQ01", [SepaScheme.CreditTransfer, SepaScheme.CoreDirectDebit]),
+        new SepaRegistryEntry("AAAAAQ01GHI", [SepaScheme.CardClearing]),
+        new SepaRegistryEntry("AAAAAQ01DEF", [])
     ]);
 
     /// <summary>Each scheme has a registry code.</summary>
@@ -42,11 +42,11 @@ public sealed class SepaExamples
     public void EntryNormalizesTheBicAndCopiesTheSchemes()
     {
         var schemes = new List<SepaScheme> { SepaScheme.CreditTransfer };
-        var entry = new SepaRegistryEntry("aaaazz01", schemes);
+        var entry = new SepaRegistryEntry("aaaaaq01", schemes);
 
         schemes.Clear();
 
-        Assert.Equal("AAAAZZ01", entry.Bic);
+        Assert.Equal("AAAAAQ01", entry.Bic);
         Assert.True(entry.Schemes.SetEquals([SepaScheme.CreditTransfer]));
     }
 
@@ -65,8 +65,8 @@ public sealed class SepaExamples
     [Fact]
     public void UnlistedBicGivesNullOrAnEmptySet()
     {
-        Assert.Null(Registry.GetSchemes("BBBBZZ01"));
-        Assert.Empty(Bic.Parse("BBBBZZ01").GetSepaSchemes(Registry));
+        Assert.Null(Registry.GetSchemes("BBBBAQ01"));
+        Assert.Empty(Bic.Parse("BBBBAQ01").GetSepaSchemes(Registry));
     }
 
     /// <summary>For a listed BIC, both lookups return its schemes; an <c>XXX</c> suffix is ignored.</summary>
@@ -75,9 +75,9 @@ public sealed class SepaExamples
     {
         var expected = new[] { SepaScheme.CreditTransfer, SepaScheme.CoreDirectDebit };
 
-        Assert.True(Registry.GetSchemes("AAAAZZ01")!.SetEquals(expected));
-        Assert.True(Registry.GetSchemes("AAAAZZ01XXX")!.SetEquals(expected));
-        Assert.True(Bic.Parse("AAAAZZ01").GetSepaSchemes(Registry).SetEquals(expected));
+        Assert.True(Registry.GetSchemes("AAAAAQ01")!.SetEquals(expected));
+        Assert.True(Registry.GetSchemes("AAAAAQ01XXX")!.SetEquals(expected));
+        Assert.True(Bic.Parse("AAAAAQ01").GetSepaSchemes(Registry).SetEquals(expected));
     }
 
     /// <summary>
@@ -87,8 +87,8 @@ public sealed class SepaExamples
     [Fact]
     public void UnlistedBranchFallsBackToThePrimaryOffice()
     {
-        Assert.Null(Registry.GetSchemes("AAAAZZ01ABC"));
-        Assert.True(Bic.Parse("AAAAZZ01ABC").GetSepaSchemes(Registry)
+        Assert.Null(Registry.GetSchemes("AAAAAQ01ABC"));
+        Assert.True(Bic.Parse("AAAAAQ01ABC").GetSepaSchemes(Registry)
             .SetEquals([SepaScheme.CreditTransfer, SepaScheme.CoreDirectDebit]));
     }
 
@@ -96,9 +96,9 @@ public sealed class SepaExamples
     [Fact]
     public void ListedBranchOverridesItsPrimaryOffice()
     {
-        Assert.True(Bic.Parse("AAAAZZ01GHI").GetSepaSchemes(Registry).SetEquals([SepaScheme.CardClearing]));
-        Assert.Empty(Bic.Parse("AAAAZZ01DEF").GetSepaSchemes(Registry));
-        Assert.Empty(Registry.GetSchemes("AAAAZZ01DEF")!);
+        Assert.True(Bic.Parse("AAAAAQ01GHI").GetSepaSchemes(Registry).SetEquals([SepaScheme.CardClearing]));
+        Assert.Empty(Bic.Parse("AAAAAQ01DEF").GetSepaSchemes(Registry));
+        Assert.Empty(Registry.GetSchemes("AAAAAQ01DEF")!);
     }
 
     /// <summary>An IBAN or BBAN lookup uses the schemes of the BIC found in the bank registry.</summary>
@@ -106,10 +106,10 @@ public sealed class SepaExamples
     public void IbanAndBbanUseTheBicFoundInTheBankRegistry()
     {
         var specification = new IbanSpecification(
-            "ZZ", "2!n13!n", 15, "ZZ2!n2!n13!n", 19, inSepaZone: true,
+            "AQ", "2!n13!n", 15, "AQ2!n2!n13!n", 19, inSepaZone: true,
             new Dictionary<BbanComponent, ComponentRange> { [BbanComponent.BankCode] = new(0, 2) });
-        var banks = new BankRegistry([new Bank("ZZ", "01", "AAAAZZ01GHI", "Example Bank")]);
-        var iban = Iban.FromBban(new Bban("ZZ", "010000000000000"), specification);
+        var banks = new BankRegistry([new Bank("AQ", "01", "AAAAAQ01GHI", "Example Bank")]);
+        var iban = Iban.FromBban(new Bban("AQ", "010000000000000"), specification);
 
         Assert.True(iban.GetSepaSchemes(specification, banks, Registry).SetEquals([SepaScheme.CardClearing]));
         Assert.True(iban.Bban.GetSepaSchemes(specification, banks, Registry).SetEquals([SepaScheme.CardClearing]));
@@ -120,10 +120,10 @@ public sealed class SepaExamples
     public void SepaZoneFlagIsIndependentOfSchemeParticipation()
     {
         var specification = new IbanSpecification(
-            "ZZ", "2!n13!n", 15, "ZZ2!n2!n13!n", 19, inSepaZone: true,
+            "AQ", "2!n13!n", 15, "AQ2!n2!n13!n", 19, inSepaZone: true,
             new Dictionary<BbanComponent, ComponentRange> { [BbanComponent.BankCode] = new(0, 2) });
-        var banks = new BankRegistry([new Bank("ZZ", "01", "BBBBZZ01", "Bank without SEPA listing")]);
-        var iban = Iban.FromBban(new Bban("ZZ", "010000000000000"), specification);
+        var banks = new BankRegistry([new Bank("AQ", "01", "BBBBAQ01", "Bank without SEPA listing")]);
+        var iban = Iban.FromBban(new Bban("AQ", "010000000000000"), specification);
 
         Assert.True(iban.IsInSepaZone(specification));
         Assert.Empty(iban.GetSepaSchemes(specification, banks, Registry));
@@ -133,11 +133,11 @@ public sealed class SepaExamples
     [Fact]
     public void RegistryRequiresUniqueCanonicalBics()
     {
-        Assert.Equal(["AAAAZZ01", "AAAAZZ01GHI", "AAAAZZ01DEF"], Registry.Entries.Select(entry => entry.Bic));
+        Assert.Equal(["AAAAAQ01", "AAAAAQ01GHI", "AAAAAQ01DEF"], Registry.Entries.Select(entry => entry.Bic));
         Assert.Throws<ArgumentException>(() => new SepaRegistry(
         [
-            new SepaRegistryEntry("AAAAZZ01", []),
-            new SepaRegistryEntry("AAAAZZ01XXX", [])
+            new SepaRegistryEntry("AAAAAQ01", []),
+            new SepaRegistryEntry("AAAAAQ01XXX", [])
         ]));
     }
 

@@ -63,8 +63,8 @@ public sealed class BuiltInSepaRegistryTests
                 foreach (var account in new AccountNumber[] { bban!, iban })
                 {
                     Assert.Same(expectedBank, account.FindBank(specification, banks));
-                    Assert.Equal(expectedBic, account.FindBic(specification, banks));
-                    Assert.Equal(expectedCandidates, account.GetBicCandidates(specification, banks));
+                    Assert.Equal(expectedBic, account.FindBic(specification, banks)?.Value);
+                    Assert.Equal(expectedCandidates, account.GetBicCandidates(specification, banks).Select(bic => bic.Value));
                     Assert.True(account.GetSepaSchemes(specification, banks, SepaRegistry.Default)
                         .SetEquals(expectedSchemes), label);
                     Assert.Equal(fixture.InSepaZone, account.IsInSepaZone(specification));
@@ -116,7 +116,7 @@ public sealed class BuiltInSepaRegistryTests
             if (pair.Key.Length == 8)
             {
                 Assert.True(registry.GetSchemes(pair.Key + "XXX")!.SetEquals(pair.Value), pair.Key);
-                var branch = new[] { "ZZZ", "ZZY", "ZZX" }
+                var branch = new[] { "AQZ", "AQY", "AQX" }
                     .Select(suffix => pair.Key + suffix).First(bic => !expected.ContainsKey(bic));
                 Assert.Null(registry.GetSchemes(branch));
                 Assert.True(Bic.Parse(branch).GetSepaSchemes(registry).SetEquals(pair.Value), branch);
@@ -139,15 +139,15 @@ public sealed class BuiltInSepaRegistryTests
         Assert.Throws<NotSupportedException>(() => ((IList<SepaRegistryEntry>)registry.Entries).Clear());
         Assert.Throws<NotSupportedException>(() =>
             ((ISet<SepaScheme>)registry.GetSchemes("COBADEFF")!).Clear());
-        Assert.Null(registry.GetSchemes("ZZZZZZZZ"));
-        Assert.Empty(Bic.Parse("ZZZZZZZZ").GetSepaSchemes(registry));
+        Assert.Null(registry.GetSchemes("AQAQAQAQ"));
+        Assert.Empty(Bic.Parse("AQAQAQAQ").GetSepaSchemes(registry));
         Assert.Throws<ArgumentNullException>(() => registry.GetSchemes(null!));
         Assert.Throws<FormatException>(() => registry.GetSchemes("BAD"));
-        var entries = new List<SepaRegistryEntry> { new("ZZZZZZZZ", []) };
+        var entries = new List<SepaRegistryEntry> { new("AQAQAQAQ", []) };
         var custom = new SepaRegistry(entries);
         entries.Clear();
         Assert.Single(custom.Entries);
-        Assert.Empty(custom.GetSchemes("ZZZZZZZZ")!);
+        Assert.Empty(custom.GetSchemes("AQAQAQAQ")!);
         Assert.Empty(new SepaRegistry([]).Entries);
     }
 

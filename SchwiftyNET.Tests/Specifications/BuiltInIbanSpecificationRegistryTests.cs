@@ -18,7 +18,7 @@ public sealed class BuiltInIbanSpecificationRegistryTests
         Assert.Equal(fixtures.Length, registry.Countries.Count);
         Assert.Equal(
             fixtures.Select(fixture => fixture.CountryCode).OrderBy(code => code, StringComparer.Ordinal),
-            registry.Countries.OrderBy(code => code, StringComparer.Ordinal));
+            registry.Countries.Select(code => code.Value).OrderBy(code => code, StringComparer.Ordinal));
         Assert.Same(registry, IbanSpecificationRegistry.Default);
 
         foreach (var expected in fixtures)
@@ -173,7 +173,7 @@ public sealed class BuiltInIbanSpecificationRegistryTests
         Assert.Throws<NotSupportedException>(() =>
             ((IList<IbanSpecification>)registry.Specifications).Clear());
         Assert.Throws<NotSupportedException>(() =>
-            ((IList<string>)registry.Countries).Clear());
+            ((IList<CountryCode>)registry.Countries).Clear());
         Assert.Throws<NotSupportedException>(() =>
             ((IDictionary<BbanComponent, ComponentRange>)specification.Positions)
             .Add(BbanComponent.BranchCode, new ComponentRange(0, 1)));
@@ -196,8 +196,8 @@ public sealed class BuiltInIbanSpecificationRegistryTests
 
         Assert.Equal("37040044", iban.GetComponent(specification, BbanComponent.BankCode));
         Assert.Equal("0532013000", iban.GetComponent(specification, BbanComponent.AccountCode));
-        Assert.Equal("COBADEFF", iban.FindBic(specification, BankRegistry.Default));
-        Assert.Contains("COBADEFF", iban.GetBicCandidates(specification, BankRegistry.Default));
+        Assert.Equal("COBADEFF", iban.FindBic(specification, BankRegistry.Default)?.Value);
+        Assert.Contains("COBADEFF", iban.GetBicCandidates(specification, BankRegistry.Default).Select(bic => bic.Value));
     }
 
     /// <summary>Checks unknown-country and null behavior for lookup, parse, and try-parse operations.</summary>

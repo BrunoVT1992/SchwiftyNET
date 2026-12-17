@@ -266,4 +266,60 @@ public sealed class IbanParsingTests
     {
         Assert.Throws<ArgumentNullException>(() => Iban.Parse(null!));
     }
+
+    /// <summary>Checks that generic IBAN parsing reports each reason with its own message.</summary>
+    /// <param name="value">The invalid IBAN.</param>
+    /// <param name="message">The expected start of the exception message.</param>
+    [Theory]
+    [InlineData("DE8", "Invalid IBAN length 3; an IBAN has 15 to 34 characters.")]
+    [InlineData("DE89370400440", "Invalid IBAN length 13; an IBAN has 15 to 34 characters.")]
+    [InlineData("DE8937040044053201300012345678901234", "Invalid IBAN length 36; an IBAN has 15 to 34 characters.")]
+    [InlineData("D189370400440532013000", "Invalid IBAN country code; the first two characters must be ASCII letters.")]
+    [InlineData("DEA9370400440532013000", "Invalid IBAN check digits; the third and fourth characters must be ASCII digits.")]
+    [InlineData("DE89370400440532013-00", "Invalid IBAN characters; the BBAN may only contain ASCII letters and digits.")]
+    [InlineData("DE99370400440532013000", "Invalid IBAN check digits 99.")]
+    public void ParseReportsTheReasonInTheMessage(string value, string message)
+    {
+        Assert.Equal(message, Assert.Throws<IbanFormatException>(() => Iban.Parse(value)).Message);
+    }
+
+    /// <summary>
+    /// Checks that layout-checked parsing reports the country, length and BBAN format before the check digits,
+    /// like schwifty, so an unknown country is not reported as invalid check digits.
+    /// </summary>
+    [Fact]
+    public void LayoutCheckedParsingReportsTheCountryBeforeTheCheckDigits()
+    {
+        var registry = IbanSpecificationRegistry.Default;
+        var french = registry.GetSpecification("FR")!;
+
+        Assert.Equal("Unknown IBAN country code DX.",
+            Assert.Throws<IbanFormatException>(() => registry.ParseIban("DX89 3704 0044 0532 0130 00")).Message);
+        Assert.Equal("Invalid IBAN length 21 for DE; expected 22.",
+            Assert.Throws<IbanFormatException>(() => registry.ParseIban("DE99370400440532013000"[..21])).Message);
+        Assert.Equal("IBAN does not match the BBAN format 8!n10!n of DE.",
+            Assert.Throws<IbanFormatException>(() => registry.ParseIban("DE99A70400440532013000")).Message);
+        Assert.Equal("Invalid IBAN check digits 99.",
+            Assert.Throws<IbanFormatException>(() => registry.ParseIban("DE99370400440532013000")).Message);
+        Assert.Equal("IBAN country code DE does not match the FR specification.",
+            Assert.Throws<IbanFormatException>(() => Iban.Parse("DE99370400440532013000", french)).Message);
+        Assert.Equal("IBAN country code DE does not match the FR specification.",
+            Assert.Throws<IbanFormatException>(() => Iban.Parse("DE89370400440532013000").Validate(french)).Message);
+        Assert.False(registry.TryParseIban("DX89370400440532013000", out _));
+    }
+
+    /// <summary>Checks, for every built-in layout, that <c>Numeric</c> is the ISO 7064 number of the IBAN, whose remainder modulo 97 is 1.</summary>
+    [Fact]
+    public void NumericIsTheIso7064NumberForEveryLayout()
+    {
+        foreach (var fixture in IbanSpecificationFixtures.All)
+        {
+            var iban = Iban.FromBban(fixture.CountryCode, new Bban(fixture.CountryCode, fixture.ValidBban));
+
+            Assert.Equal(1, (int)(iban.Numeric % 97));
+            Assert.Equal(Tools.NationalChecksumPrimitives.Numerify(iban.Bban.Value + iban.Value[..4]), iban.Numeric);
+        }
+
+        Assert.Equal(System.Numerics.BigInteger.Parse("370400440532013000131489"), Iban.Parse("DE89370400440532013000").Numeric);
+    }
 }

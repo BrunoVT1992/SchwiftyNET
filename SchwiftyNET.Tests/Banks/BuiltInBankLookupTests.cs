@@ -281,8 +281,8 @@ public sealed class BuiltInBankLookupTests
             else
             {
                 Assert.NotEmpty(candidates);
-                Assert.Equal(canonicalBic, account.FindBic(specification));
-                Assert.Equal(canonicalBic, candidates[0]);
+                Assert.Equal(canonicalBic, account.FindBic(specification)?.Value);
+                Assert.Equal(canonicalBic, candidates[0].Value);
             }
         }
     }
@@ -341,8 +341,8 @@ public sealed class BuiltInBankLookupTests
         {
             var candidates = account.GetBicCandidates(specification!);
             Assert.NotEmpty(candidates);
-            Assert.Equal(expectedBic, account.FindBic(specification!));
-            Assert.Equal(expectedBic, candidates[0]);
+            Assert.Equal(expectedBic, account.FindBic(specification!)?.Value);
+            Assert.Equal(expectedBic, candidates[0].Value);
         }
     }
 
@@ -439,9 +439,9 @@ public sealed class BuiltInBankLookupTests
                 }
 
                 Assert.Same(key.Length == 0 ? null : active, account.FindBank(specification, banks));
-                Assert.Equal(key.Length == 0 ? null : "TESTDEFFABC", account.FindBic(specification, banks));
+                Assert.Equal(key.Length == 0 ? null : "TESTDEFFABC", account.FindBic(specification, banks)?.Value);
                 Assert.Equal(key.Length == 0 ? [] : new[] { "TESTDEFFABC", "TESTDEFF" },
-                    account.GetBicCandidates(specification, banks));
+                    account.GetBicCandidates(specification, banks).Select(bic => bic.Value));
                 Assert.True(account.GetSepaSchemes(specification, banks, sepa).SetEquals(
                     key.Length == 0 ? [] : new[] { SepaScheme.CoreDirectDebit }), fixture.CountryCode);
                 Assert.Null(account.FindBank(specification, new BankRegistry([])));

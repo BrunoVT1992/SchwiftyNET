@@ -47,7 +47,7 @@ public sealed class CountryTests
             Assert.Equal(country, fromProperty);
             Assert.NotSame(country, fromProperty);
             Assert.NotSame(fromProperty, property.GetValue(null));
-            Assert.Same(country, Country.GetByAlpha2(country.Alpha2));
+            Assert.Same(country, Country.GetByAlpha2(country.Alpha2.Value));
             Assert.Same(country, Country.GetByAlpha3(country.Alpha3));
             Assert.Same(country, Country.GetByNumeric(country.Numeric));
             Assert.False(string.IsNullOrWhiteSpace(country.Name));
@@ -67,7 +67,7 @@ public sealed class CountryTests
     public void AllContainsEveryCountryOnceInCodeOrderAndCannotBeModified()
     {
         var countries = Country.All;
-        var alpha2Codes = countries.Select(country => country.Alpha2).ToArray();
+        var alpha2Codes = countries.Select(country => country.Alpha2.Value).ToArray();
         var collection = Assert.IsAssignableFrom<IList<Country>>(countries);
 
         Assert.Equal(249, countries.Count);
@@ -138,7 +138,7 @@ public sealed class CountryTests
         foreach (var country in Country.All)
         {
             var bic = Bic.ParseWithIsoCountry($"AAAA{country.Alpha2}01");
-            var iban = Iban.FromBban(country.Alpha2, new Bban(country.Alpha2, "000000000000001"));
+            var iban = Iban.FromBban(country.Alpha2.Value, new Bban(country.Alpha2.Value, "000000000000001"));
             Assert.Same(country, bic.GetCountry());
             Assert.Same(country, iban.GetCountry());
             Assert.Same(country, iban.Bban.GetCountry());
@@ -151,7 +151,7 @@ public sealed class CountryTests
     public void UnknownAndXkCountriesHaveNoBuiltInMetadata()
     {
         var bic = Bic.Parse("AAAAXK01");
-        var unknown = Bic.Parse("AAAAZZ01");
+        var unknown = Bic.FromBankCode("ZZ", "01", new BankRegistry([new Bank("ZZ", "01", "AAAAZZ01", "Fictitious")]));
         var iban = Iban.FromBban("ZZ", new Bban("ZZ", "000000000000001"));
 
         Assert.Null(bic.GetCountry());

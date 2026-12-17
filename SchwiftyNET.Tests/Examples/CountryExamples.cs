@@ -20,7 +20,7 @@ public sealed class CountryExamples
     {
         var belgium = Country.Belgium;
 
-        Assert.Equal("BE", belgium.Alpha2);
+        Assert.Equal(new CountryCode("BE"), belgium.Alpha2);
         Assert.Equal("BEL", belgium.Alpha3);
         Assert.Equal("056", belgium.Numeric);
         Assert.Equal("Belgium", belgium.Name);
@@ -32,7 +32,7 @@ public sealed class CountryExamples
     {
         var country = new Country("zz", "zzz", "999", "Example", officialName: "Republic of Example");
 
-        Assert.Equal("ZZ", country.Alpha2);
+        Assert.Equal(new CountryCode("ZZ"), country.Alpha2);
         Assert.Equal("ZZZ", country.Alpha3);
         Assert.Equal("999", country.Numeric);
         Assert.Equal("Republic of Example", country.OfficialName);

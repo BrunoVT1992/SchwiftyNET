@@ -16,7 +16,7 @@ internal static class BbanGeneration
             throw new KeyNotFoundException("No bank-registry countries are available for random selection.");
         }
         var country = bankRegistry.Countries[random.Next(bankRegistry.Countries.Count)];
-        return specifications.GetSpecification(country)
+        return specifications.GetSpecification(country.Value)
             ?? throw new KeyNotFoundException("No IBAN specification is available for the selected country.");
     }
 
