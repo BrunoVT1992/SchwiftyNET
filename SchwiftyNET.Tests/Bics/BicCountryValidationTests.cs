@@ -7,9 +7,9 @@ namespace SchwiftyNET.Tests.Bics;
 /// <summary>Checks the BIC ISO-country checks and the XK exception (README: Bic, Parsing and validation).</summary>
 public sealed class BicCountryValidationTests
 {
-    /// <summary>Checks ISO-country parsing for every two-letter country code with 8- and 11-character BICs: listed codes and XK are accepted, all others are rejected.</summary>
+    /// <summary>Checks parsing for every two-letter country code with 8- and 11-character BICs: listed codes and XK are accepted, all others are rejected.</summary>
     [Fact]
-    public void IsoCountryParsingChecksAllTwoLetterCodesAndBothBicLengths()
+    public void ParsingChecksAllTwoLetterCodesAndBothBicLengths()
     {
         var assignedCodes = Country.All.Select(country => country.Alpha2.Value).ToHashSet(StringComparer.Ordinal);
         for (var first = 'A'; first <= 'Z'; first++)
@@ -21,49 +21,47 @@ public sealed class BicCountryValidationTests
                 foreach (var suffix in new[] { "", "ABC" })
                 {
                     var value = $"AAAA{country}01{suffix}";
-                    Assert.Equal(expected, Bic.TryParse(value, out _));
-                    Assert.Equal(expected, Bic.TryParseWithIsoCountry(value, out var bic));
+                    Assert.Equal(expected, Bic.TryParse(value, out var bic));
                     if (expected)
                     {
-                        Assert.Equal(value, Bic.ParseWithIsoCountry(value).Value);
+                        Assert.Equal(value, Bic.Parse(value).Value);
                         Assert.NotNull(bic);
                     }
                     else
                     {
                         Assert.Null(bic);
-                        Assert.Throws<FormatException>(() => Bic.ParseWithIsoCountry(value));
+                        Assert.Throws<FormatException>(() => Bic.Parse(value));
                     }
                 }
             }
         }
     }
 
-    /// <summary>Checks that ISO-country parsing accepts the XK exception and rejects reserved or obsolete codes, and that <c>Country.IsAssigned</c> rejects null and malformed codes.</summary>
+    /// <summary>Checks that parsing accepts the XK exception and rejects reserved or obsolete codes, and that <c>Country.IsAssigned</c> rejects null and malformed codes.</summary>
     [Fact]
-    public void IsoCountryParsingDistinguishesExceptionReservedAndObsoleteCodes()
+    public void ParsingDistinguishesExceptionReservedAndObsoleteCodes()
     {
         Assert.False(Country.IsAssigned("XK"));
-        Assert.True(Bic.TryParseWithIsoCountry("AAAAXK01", out _));
-        Assert.True(Bic.TryParseWithIsoCountry("AAAAUS01", out _));
-        Assert.False(Bic.TryParseWithIsoCountry("AAAACQ01", out _));
-        Assert.False(Bic.TryParseWithIsoCountry("AAAASU01", out _));
-        Assert.False(Bic.TryParseWithIsoCountry("AAAAYU01", out _));
-        Assert.False(Bic.TryParseWithIsoCountry("AAAAAN01", out _));
+        Assert.True(Bic.TryParse("AAAAXK01", out _));
+        Assert.True(Bic.TryParse("AAAAUS01", out _));
+        Assert.False(Bic.TryParse("AAAACQ01", out _));
+        Assert.False(Bic.TryParse("AAAASU01", out _));
+        Assert.False(Bic.TryParse("AAAAYU01", out _));
+        Assert.False(Bic.TryParse("AAAAAN01", out _));
         Assert.Throws<ArgumentNullException>(() => Country.IsAssigned(null!));
         Assert.Throws<ArgumentException>(() => Country.IsAssigned("A1"));
     }
 
-    /// <summary>Checks that ISO-country parsing keeps the optional SWIFT-prefix check, handles null input and, like plain parsing, rejects an unassigned country.</summary>
+    /// <summary>Checks that parsing keeps the optional SWIFT-prefix check, handles null input and rejects an unassigned country.</summary>
     [Fact]
-    public void IsoCountryParsingPreservesBasicAndStrictValidationModes()
+    public void ParsingPreservesBasicAndStrictValidationModes()
     {
-        Assert.True(Bic.TryParseWithIsoCountry("A1AAUS01", out _));
-        Assert.False(Bic.TryParseWithIsoCountry("A1AAUS01", true, out _));
-        Assert.Throws<FormatException>(() => Bic.ParseWithIsoCountry("A1AAUS01", true));
-        Assert.False(Bic.TryParseWithIsoCountry(null, out _));
-        Assert.Throws<ArgumentNullException>(() => Bic.ParseWithIsoCountry(null!));
+        Assert.True(Bic.TryParse("A1AAUS01", out _));
+        Assert.False(Bic.TryParse("A1AAUS01", true, out _));
+        Assert.Throws<FormatException>(() => Bic.Parse("A1AAUS01", true));
+        Assert.False(Bic.TryParse(null, out _));
+        Assert.Throws<ArgumentNullException>(() => Bic.Parse(null!));
         Assert.False(Bic.TryParse("AAAAZZ01", out _));
-        Assert.False(Bic.TryParseWithIsoCountry("AAAAZZ01", out _));
     }
 
     /// <summary>

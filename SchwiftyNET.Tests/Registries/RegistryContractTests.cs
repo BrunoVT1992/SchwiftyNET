@@ -78,7 +78,7 @@ public sealed class RegistryContractTests
                 Assert.Same(country, Country.GetByAlpha2(country.Alpha2.Value));
                 Assert.Same(country, Country.GetByAlpha3(country.Alpha3));
                 Assert.Same(country, Country.GetByNumeric(country.Numeric));
-                Assert.Same(country, Bic.ParseWithIsoCountry($"AAAA{country.Alpha2}01").GetCountry());
+                Assert.Same(country, Bic.Parse($"AAAA{country.Alpha2}01").GetCountry());
                 Assert.Same(specification, specifications.GetSpecification("aq"));
                 Assert.Same(bank, iban.FindBank(specification, bankRegistry));
                 Assert.Equal(["AAAAAQ01ABC", "BBBBAQ01", "DDDDAQ01", "CCCCAQ01"],

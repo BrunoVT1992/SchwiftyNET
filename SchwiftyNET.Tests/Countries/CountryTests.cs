@@ -137,7 +137,7 @@ public sealed class CountryTests
     {
         foreach (var country in Country.All)
         {
-            var bic = Bic.ParseWithIsoCountry($"AAAA{country.Alpha2}01");
+            var bic = Bic.Parse($"AAAA{country.Alpha2}01");
             var iban = Iban.FromBban(country.Alpha2.Value, new Bban(country.Alpha2.Value, "000000000000001"));
             Assert.Same(country, bic.GetCountry());
             Assert.Same(country, iban.GetCountry());

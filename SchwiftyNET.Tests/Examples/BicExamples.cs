@@ -79,15 +79,13 @@ public sealed class BicExamples
         Assert.Throws<FormatException>(() => new Bic("1OBADEFF", enforceSwiftStructure: true));
     }
 
-    /// <summary>Parsing requires a country from the built-in snapshot, or XK; <c>ParseWithIsoCountry</c> is equivalent.</summary>
+    /// <summary>Parsing requires a country from the built-in snapshot, or XK.</summary>
     [Fact]
     public void ParseRejectsUnassignedCountries()
     {
+        Assert.Equal("COBADEFF", Bic.Parse("COBADEFF").Value);
         Assert.Equal("AAAAXKPR", Bic.Parse("AAAAXKPR").Value);
         Assert.Throws<FormatException>(() => Bic.Parse("COBAZZFF"));
-        Assert.Equal("COBADEFF", Bic.ParseWithIsoCountry("COBADEFF").Value);
-        Assert.Throws<FormatException>(() => Bic.ParseWithIsoCountry("COBAZZFF"));
-        Assert.Throws<FormatException>(() => Bic.ParseWithIsoCountry("1OBADEFF", enforceSwiftStructure: true));
     }
 
     /// <summary>The <c>TryParse</c> methods return <c>false</c> and a <c>null</c> result instead of throwing.</summary>
@@ -96,15 +94,12 @@ public sealed class BicExamples
     {
         Assert.True(Bic.TryParse("COBADEFF", out var parsed));
         Assert.Equal("COBADEFF", parsed!.Value);
-        Assert.True(Bic.TryParseWithIsoCountry("COBADEFF", out _));
-        Assert.True(Bic.TryParseWithIsoCountry("COBADEFF", true, out _));
+        Assert.True(Bic.TryParse("COBADEFF", true, out _));
 
         Assert.False(Bic.TryParse("COBADEF", out var invalid));
         Assert.Null(invalid);
         Assert.False(Bic.TryParse("1OBADEFF", true, out _));
         Assert.False(Bic.TryParse("COBAZZFF", out _));
-        Assert.False(Bic.TryParseWithIsoCountry("COBAZZFF", out _));
-        Assert.False(Bic.TryParseWithIsoCountry("1OBADEFF", true, out _));
         Assert.False(Bic.TryParse(null, out _));
     }
 

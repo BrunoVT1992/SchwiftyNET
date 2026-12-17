@@ -109,6 +109,6 @@ public sealed class CountryExamples
     {
         Assert.False(Country.IsAssigned("XK"));
         Assert.Null(Bic.Parse("AAAAXKPR").GetCountry());
-        Assert.Equal("AAAAXKPR", Bic.ParseWithIsoCountry("AAAAXKPR").Value);
+        Assert.Equal("AAAAXKPR", Bic.Parse("AAAAXKPR").Value);
     }
 }

@@ -33,14 +33,19 @@ public sealed class TypeConverterExamples
         Assert.Equal("COBADEFFXXX", converter.ConvertToInvariantString(bic));
     }
 
-    /// <summary>The converters use generic parsing, so invalid text throws the usual format exceptions.</summary>
+    /// <summary>
+    /// The converters parse with <c>Iban.Parse</c> and <c>Bic.Parse</c>: an IBAN is not checked against its country
+    /// layout, while a BIC with an unassigned country is rejected. Invalid text throws the usual format exceptions.
+    /// </summary>
     [Fact]
-    public void ConvertersUseGenericParsing()
+    public void ConvertersUseIbanParseAndBicParse()
     {
         var ibanConverter = TypeDescriptor.GetConverter(typeof(Iban));
         var bicConverter = TypeDescriptor.GetConverter(typeof(Bic));
 
         Assert.Throws<IbanFormatException>(() => ibanConverter.ConvertFromInvariantString("DE00370400440532013000"));
         Assert.Throws<FormatException>(() => bicConverter.ConvertFromInvariantString("COBADEF"));
+        Assert.Throws<FormatException>(() => bicConverter.ConvertFromInvariantString("COBAZZFF"));
+        Assert.Equal("ZZ49010000000000000", ((Iban)ibanConverter.ConvertFromInvariantString("ZZ49010000000000000")!).Value);
     }
 }

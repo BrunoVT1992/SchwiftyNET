@@ -1023,7 +1023,6 @@ var fromCode = Bic.FromBankCode("DE", "37040044"); // COBADEFF
 | `static Bic Parse(string value)`, `static Bic Parse(string value, bool enforceSwiftStructure)` | Same as the constructors. |
 | `static bool TryParse(string? value, out Bic? bic)` | Non-throwing parse. |
 | `static bool TryParse(string? value, bool enforceSwiftStructure, out Bic? bic)` | Non-throwing parse with the SWIFT check. |
-| `static Bic ParseWithIsoCountry(string value, bool enforceSwiftStructure = false)`, `static bool TryParseWithIsoCountry(…)` | Same as `Parse` and `TryParse`, which also validate the country; kept for compatibility. |
 | `void Validate(bool enforceSwiftStructure = false)` | Validates the ISO country and optionally the SWIFT prefix, for example of a BIC returned from a bank registry. |
 | `void ValidateCountry()`, `void ValidateIsoCountry()` | Validates the ISO country only. |
 | `Country? GetCountry()` | Built-in country record, or `null`. |
@@ -1579,8 +1578,12 @@ var digits = IbanCheckDigits.Calculate("DE", "370400440532013000"); // "89"
 Runnable examples: [`TypeConverterExamples.cs`](SchwiftyNET.Tests/Examples/TypeConverterExamples.cs)
 
 - `IbanTypeConverter` and `BicTypeConverter` (`SchwiftyNET.Tools`) convert
-  between `string` and `Iban`/`Bic`.
-- They use generic parsing and the normalized `Value`.
+  between `string` and `Iban`/`Bic`, using the normalized `Value`.
+- They parse with `Iban.Parse` and `Bic.Parse`. An IBAN is checked for its
+  generic structure and check digits only, not for its country layout; use
+  `IbanSpecificationRegistry.ParseIban` for that. A BIC is checked for its
+  structure and its country, so an unassigned country (for example `ZZ`)
+  throws `FormatException`.
 - They are attached to the types through `[TypeConverter]`.
 - **Not included:** serialization adapters (for example `System.Text.Json`
   converters), DataAnnotations attributes and framework model validation are

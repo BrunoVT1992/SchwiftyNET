@@ -31,7 +31,7 @@ public sealed class ErrorHandlingExamples
     public void InvalidBicThrowsFormatException()
     {
         Assert.Throws<FormatException>(() => Bic.Parse("COBADEF"));
-        Assert.Throws<FormatException>(() => Bic.ParseWithIsoCountry("COBAZZFF"));
+        Assert.Throws<FormatException>(() => Bic.Parse("COBAZZFF"));
         Assert.Throws<FormatException>(() => Bic.Parse("1OBADEFF", enforceSwiftStructure: true));
     }
 

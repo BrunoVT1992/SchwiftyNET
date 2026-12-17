@@ -97,13 +97,6 @@ public sealed class Bic : IEquatable<Bic>, IComparable<Bic>
     /// <exception cref="FormatException">The length, structure, country or requested SWIFT party prefix is invalid.</exception>
     public static Bic Parse(string value, bool enforceSwiftStructure) => new(value, enforceSwiftStructure);
 
-    /// <summary>Same as <see cref="Parse(string, bool)"/>, which also validates the country.</summary>
-    /// <param name="value">The BIC to parse.</param>
-    /// <param name="enforceSwiftStructure">Whether to require four ASCII letters in the party prefix.</param>
-    /// <exception cref="FormatException">The length, structure, country or requested SWIFT party prefix is invalid.</exception>
-    public static Bic ParseWithIsoCountry(string value, bool enforceSwiftStructure = false) =>
-        new(value, enforceSwiftStructure);
-
     /// <summary>Attempts to parse a BIC, validating its structure and country.</summary>
     /// <param name="value">The BIC to parse, or null.</param>
     /// <param name="bic">Receives the parsed BIC, or null if parsing fails.</param>
@@ -131,19 +124,6 @@ public sealed class Bic : IEquatable<Bic>, IComparable<Bic>
             return false;
         }
     }
-
-    /// <summary>Same as <see cref="TryParse(string?, out Bic?)"/>, which also validates the country.</summary>
-    /// <param name="value">The BIC to parse, or null.</param>
-    /// <param name="bic">Receives the parsed BIC, or null if parsing fails.</param>
-    public static bool TryParseWithIsoCountry(string? value, out Bic? bic) =>
-        TryParseWithIsoCountry(value, false, out bic);
-
-    /// <summary>Same as <see cref="TryParse(string?, bool, out Bic?)"/>, which also validates the country.</summary>
-    /// <param name="value">The BIC to parse, or null.</param>
-    /// <param name="enforceSwiftStructure">Whether to require four ASCII letters in the party prefix.</param>
-    /// <param name="bic">Receives the parsed BIC, or null if parsing fails.</param>
-    public static bool TryParseWithIsoCountry(string? value, bool enforceSwiftStructure, out Bic? bic) =>
-        TryParse(value, enforceSwiftStructure, out bic);
 
     /// <summary>Returns the built-in country record for this BIC, or null when it is not listed.</summary>
     public Country? GetCountry() => Country.GetByAlpha2(CountryCode.Value);
